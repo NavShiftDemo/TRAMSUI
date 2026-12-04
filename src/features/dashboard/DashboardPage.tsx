@@ -19,7 +19,7 @@ import { ROUTES } from '@/constants';
 import { expensesService, jobsService, reportsService } from '@/services/modules.service';
 import { DashboardSummaryDto, ExpenseDto, ExpenseSummaryDto, JobDto } from '@/types';
 import { extractErrorMessage, formatCurrency, formatDateTime } from '@/utils';
-import { useAuth, usePaginatedResource } from '@/hooks';
+import { useAuth, usePaginatedResource, useTranslation } from '@/hooks';
 import { useToastStore } from '@/store';
 
 const categoryBarColors = [
@@ -33,6 +33,7 @@ const categoryBarColors = [
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const toastError = useToastStore((s) => s.error);
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummaryDto | null>(null);
@@ -85,9 +86,9 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        badge={user?.tenantCode ? `Tenant: ${user.tenantCode}` : 'Live Fleet Overview'}
-        title={`Welcome back, ${user?.name || 'Operator'}`}
-        description={`Real-time fleet operations, billing receivables, and maintenance insights for ${user?.tenantName || 'your organization'}.`}
+        badge={user?.tenantCode ? `${t('Tenant')}: ${user.tenantCode}` : 'Live Fleet Overview'}
+        title={`${t('Welcome back')}, ${user?.name || t('Operator')}`}
+        description={`${t('Real-time fleet operations, billing receivables, and maintenance insights for')} ${user?.tenantName || t('your organization')}.`}
         actions={
           <>
             <Link to={ROUTES.JOBS}>
@@ -115,28 +116,28 @@ export const DashboardPage: React.FC = () => {
             value={summary?.totalVehicles ?? 0}
             icon={<Truck className="w-5 h-5" />}
             accent="indigo"
-            subtext={`${summary?.activeDrivers ?? 0} active drivers/operators`}
+            subtext={`${summary?.activeDrivers ?? 0} ${t('active drivers/operators')}`}
           />
           <StatCard
             label="Total Jobs Revenue"
             value={formatCurrency(summary?.totalJobRevenue)}
             icon={<ClipboardList className="w-5 h-5" />}
             accent="emerald"
-            subtext={`${summary?.totalJobs ?? 0} total jobs executed`}
+            subtext={`${summary?.totalJobs ?? 0} ${t('total jobs executed')}`}
           />
           <StatCard
             label="Collected Payments"
             value={formatCurrency(summary?.totalCollectedPayments)}
             icon={<Wallet className="w-5 h-5" />}
             accent="blue"
-            subtext={`Pending: ${formatCurrency(summary?.pendingReceivables)}`}
+            subtext={`${t('Pending')}: ${formatCurrency(summary?.pendingReceivables)}`}
           />
           <StatCard
             label="Operating Balance"
             value={formatCurrency(summary?.netOperatingBalance)}
             icon={<TrendingUp className="w-5 h-5" />}
             accent={(summary?.netOperatingBalance ?? 0) >= 0 ? 'emerald' : 'rose'}
-            subtext={`Expenses: ${formatCurrency(summary?.totalExpenses)}`}
+            subtext={`${t('Expenses')}: ${formatCurrency(summary?.totalExpenses)}`}
           />
         </div>
       )}
@@ -152,14 +153,14 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.REPORTS}
               className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
             >
-              Full reports
+              {t('Full reports')}
             </Link>
           }
         >
           <div className="space-y-5">
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-slate-700">Payment Collection Rate</span>
+                <span className="font-medium text-slate-700">{t('Payment Collection Rate')}</span>
                 <span className="font-semibold text-emerald-700 tabular-nums">{collectionPct}%</span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
@@ -169,14 +170,14 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 tabular-nums">
-                <span>Collected: {formatCurrency(totalCollected)}</span>
-                <span>Pending: {formatCurrency(summary?.pendingReceivables)}</span>
+                <span>{t('Collected')}: {formatCurrency(totalCollected)}</span>
+                <span>{t('Pending')}: {formatCurrency(summary?.pendingReceivables)}</span>
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-slate-700">Expense-to-Revenue Ratio</span>
+                <span className="font-medium text-slate-700">{t('Expense-to-Revenue Ratio')}</span>
                 <span className="font-semibold text-amber-700 tabular-nums">{expensePct}%</span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
@@ -186,22 +187,22 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 tabular-nums">
-                <span>Expenses: {formatCurrency(totalExpenses)}</span>
-                <span>Net: {formatCurrency(summary?.netOperatingBalance)}</span>
+                <span>{t('Expenses')}: {formatCurrency(totalExpenses)}</span>
+                <span>{t('Net')}: {formatCurrency(summary?.netOperatingBalance)}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center tabular-nums">
               <div className="rounded-xl bg-slate-50 p-2.5">
-                <p className="text-[11px] text-slate-500">Total Jobs</p>
+                <p className="text-[11px] text-slate-500">{t('Total Jobs')}</p>
                 <p className="text-sm font-bold text-slate-900 mt-0.5">{summary?.totalJobs ?? 0}</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-2.5">
-                <p className="text-[11px] text-slate-500">Active Drivers</p>
+                <p className="text-[11px] text-slate-500">{t('Active Drivers')}</p>
                 <p className="text-sm font-bold text-slate-900 mt-0.5">{summary?.activeDrivers ?? 0}</p>
               </div>
               <div className="rounded-xl bg-slate-50 p-2.5">
-                <p className="text-[11px] text-slate-500">Maintenance</p>
+                <p className="text-[11px] text-slate-500">{t('Maintenance')}</p>
                 <p className="text-sm font-bold text-slate-900 mt-0.5">
                   {summary?.maintenanceRecordsCount ?? 0}
                 </p>
@@ -215,7 +216,7 @@ export const DashboardPage: React.FC = () => {
           title="Expense Category Breakdown"
           subtitle={
             expenseSummary
-              ? `${expenseSummary.totalCount} categorized entries totaling ${formatCurrency(expenseSummary.totalAmount)}`
+              ? `${expenseSummary.totalCount} ${t('categorized entries totaling')} ${formatCurrency(expenseSummary.totalAmount)}`
               : 'Live spend distribution across cost centers'
           }
           action={
@@ -223,20 +224,20 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.EXPENSES}
               className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
             >
-              Inspect expenses
+              {t('Inspect expenses')}
             </Link>
           }
         >
           {sortedCategories.length === 0 ? (
             <div className="py-8 text-center space-y-2">
               <p className="text-xs text-slate-500">
-                No categorized expenses recorded yet for this organization.
+                {t('No categorized expenses recorded yet for this organization.')}
               </p>
               <Link
                 to={ROUTES.EXPENSES}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
               >
-                Add first expense <ArrowUpRight className="w-3.5 h-3.5" />
+                {t('Add first expense')} <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           ) : (
@@ -250,7 +251,7 @@ export const DashboardPage: React.FC = () => {
                     <div className="flex items-center justify-between text-xs gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${barColor}`} />
-                        <span className="font-medium text-slate-800 truncate">{cat.categoryName}</span>
+                        <span className="font-medium text-slate-800 truncate">{t(cat.categoryName)}</span>
                         <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
                           ({cat.count})
                         </span>
@@ -286,14 +287,14 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.JOBS}
               className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
             >
-              View all
+              {t('View all')}
             </Link>
           }
         >
           {recentJobs.loading ? (
             <Spinner />
           ) : (recentJobs.data?.items.length ?? 0) === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">No jobs recorded yet.</p>
+            <p className="text-xs text-slate-500 py-6 text-center">{t('No jobs recorded yet.')}</p>
           ) : (
             <div className="divide-y divide-slate-100 -mx-5 px-5">
               {recentJobs.data?.items.map((j) => (
@@ -307,7 +308,7 @@ export const DashboardPage: React.FC = () => {
                       <Badge color="indigo">{j.vehicleNumber || `#${j.vehicleId}`}</Badge>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 truncate">
-                      Driver: {j.driverName || `#${j.driverId}`} • {formatDateTime(j.createdAt)}
+                      {t('Driver')}: {j.driverName ? t(j.driverName) : `#${j.driverId}`} • {formatDateTime(j.createdAt)}
                     </p>
                   </div>
                   <div className="text-right shrink-0 tabular-nums">
@@ -316,7 +317,7 @@ export const DashboardPage: React.FC = () => {
                     </p>
                     {j.waitingTotalAmount > 0 && (
                       <p className="text-[11px] text-amber-600">
-                        +{formatCurrency(j.waitingTotalAmount)} waiting
+                        +{formatCurrency(j.waitingTotalAmount)} {t('waiting')}
                       </p>
                     )}
                   </div>
@@ -334,14 +335,14 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.EXPENSES}
               className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
             >
-              View all
+              {t('View all')}
             </Link>
           }
         >
           {recentExpenses.loading ? (
             <Spinner />
           ) : (recentExpenses.data?.items.length ?? 0) === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">No expenses recorded yet.</p>
+            <p className="text-xs text-slate-500 py-6 text-center">{t('No expenses recorded yet.')}</p>
           ) : (
             <div className="divide-y divide-slate-100 -mx-5 px-5">
               {recentExpenses.data?.items.map((ex) => (
@@ -351,13 +352,13 @@ export const DashboardPage: React.FC = () => {
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-slate-900 truncate">{ex.title}</span>
+                      <span className="text-sm font-medium text-slate-900 truncate">{t(ex.title)}</span>
                       <Badge color={ex.isForVehicle ? 'amber' : 'slate'}>
                         {ex.vehicleNumber || ex.categoryName || 'General'}
                       </Badge>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      {ex.paymentMode} • {ex.expenseDate}
+                      {t(ex.paymentMode)} • {ex.expenseDate}
                     </p>
                   </div>
                   <p className="text-sm font-semibold text-rose-600 tabular-nums shrink-0">
@@ -382,10 +383,10 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-slate-900 tabular-nums">
-                Maintenance Records ({summary?.maintenanceRecordsCount ?? 0})
+                {t('Maintenance Records')} ({summary?.maintenanceRecordsCount ?? 0})
               </p>
               <p className="text-xs text-slate-500 truncate">
-                Track vehicle servicing &amp; next reading alerts
+                {t('Track vehicle servicing & next reading alerts')}
               </p>
             </div>
           </div>
@@ -402,10 +403,10 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-slate-900 tabular-nums">
-                Drivers &amp; Operators ({summary?.activeDrivers ?? 0})
+                {t('Drivers & Operators')} ({summary?.activeDrivers ?? 0})
               </p>
               <p className="text-xs text-slate-500 truncate">
-                Manage licenses, specializations &amp; payroll
+                {t('Manage licenses, specializations & payroll')}
               </p>
             </div>
           </div>
@@ -421,9 +422,9 @@ export const DashboardPage: React.FC = () => {
               <AlertCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">Audit Trail &amp; Error Logs</p>
+              <p className="text-sm font-semibold text-slate-900">{t('Audit Trail & Error Logs')}</p>
               <p className="text-xs text-slate-500 truncate">
-                Inspect table changes, login history &amp; errors
+                {t('Inspect table changes, login history & errors')}
               </p>
             </div>
           </div>

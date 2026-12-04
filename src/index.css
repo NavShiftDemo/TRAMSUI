@@ -96,6 +96,7 @@
 
 [data-theme]:not([data-theme='indigo']) .border-indigo-500,
 [data-theme]:not([data-theme='indigo']) .border-indigo-600,
+[data-theme]:not([data-theme='indigo']) .border-l-indigo-600,
 [data-theme]:not([data-theme='indigo']) .focus\:border-indigo-500:focus {
   border-color: var(--trams-brand) !important;
 }

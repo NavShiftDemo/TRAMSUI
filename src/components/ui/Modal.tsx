@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { Button } from './Button';
 
 interface ModalProps {
@@ -28,6 +29,8 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   size = 'md',
 }) => {
+  const { t } = useTranslation();
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -46,8 +49,8 @@ export const Modal: React.FC<ModalProps> = ({
       >
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-start justify-between gap-4 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold text-slate-900 truncate">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5 break-words">{subtitle}</p>}
+            <h3 className="text-base font-semibold text-slate-900 truncate">{t(title)}</h3>
+            {subtitle && <p className="text-xs text-slate-500 mt-0.5 break-words">{t(subtitle)}</p>}
           </div>
           <button
             type="button"
@@ -89,23 +92,26 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   message,
   confirmLabel = 'Delete',
   isLoading = false,
-}) => (
-  <Modal
-    isOpen={isOpen}
-    onClose={onClose}
-    title={title}
-    size="sm"
-    footer={
-      <>
-        <Button variant="outline" onClick={onClose} disabled={isLoading}>
-          Cancel
-        </Button>
-        <Button variant="danger" onClick={onConfirm} isLoading={isLoading}>
-          {confirmLabel}
-        </Button>
-      </>
-    }
-  >
-    <p className="text-sm text-slate-600">{message}</p>
-  </Modal>
-);
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t(title)}
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isLoading}>
+            {t('Cancel')}
+          </Button>
+          <Button variant="danger" onClick={onConfirm} isLoading={isLoading}>
+            {t(confirmLabel)}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">{t(message)}</p>
+    </Modal>
+  );
+};

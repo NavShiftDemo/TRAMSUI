@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 import { useToastStore, type ToastType } from '@/store/toastStore';
 
 const styles: Record<ToastType, { wrap: string; icon: React.ReactNode }> = {
@@ -23,25 +24,26 @@ const styles: Record<ToastType, { wrap: string; icon: React.ReactNode }> = {
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useToastStore();
+  const { t } = useTranslation();
   if (toasts.length === 0) return null;
 
   return (
     <div className="fixed top-3 left-3 right-3 sm:left-auto sm:top-4 sm:right-4 z-[60] flex flex-col gap-2 sm:w-full sm:max-w-sm pointer-events-none">
-      {toasts.map((t) => {
-        const cfg = styles[t.type];
+      {toasts.map((item) => {
+        const cfg = styles[item.type];
         return (
           <div
-            key={t.id}
+            key={item.id}
             className={`pointer-events-auto border rounded-xl p-3.5 shadow-lg flex items-start gap-3 transition-all ${cfg.wrap}`}
           >
             {cfg.icon}
             <div className="flex-1 min-w-0">
-              {t.title && <p className="text-xs font-semibold">{t.title}</p>}
-              <p className="text-xs leading-relaxed break-words">{t.message}</p>
+              {item.title && <p className="text-xs font-semibold">{t(item.title)}</p>}
+              <p className="text-xs leading-relaxed break-words">{t(item.message)}</p>
             </div>
             <button
               type="button"
-              onClick={() => removeToast(t.id)}
+              onClick={() => removeToast(item.id)}
               className="opacity-60 hover:opacity-100 p-0.5"
             >
               <X className="w-3.5 h-3.5" />

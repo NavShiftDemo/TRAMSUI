@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/feedback';
 import { ROUTES } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { useAuthStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
@@ -13,6 +14,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LoginForm: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const setSession = useAuthStore((s) => s.setSession);
   const toastSuccess = useToastStore((s) => s.success);
 
@@ -57,11 +59,11 @@ export const LoginForm: React.FC = () => {
       <div className="mb-6">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 mb-1.5">
           <Shield className="w-3.5 h-3.5" />
-          <span>Workspace Sign In</span>
+          <span>{t('Workspace Sign In')}</span>
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Access your fleet portal</h2>
+        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{t('Access your fleet portal')}</h2>
         <p className="text-xs text-slate-500 mt-1">
-          Sign in with your organization credentials to manage assets and dispatch.
+          {t('Sign in with your organization credentials to manage assets and dispatch.')}
         </p>
       </div>
 
@@ -71,11 +73,12 @@ export const LoginForm: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+      <form noValidate onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
         <Input
           id="email"
           label="Email Address"
           type="email"
+          required
           autoComplete="email"
           placeholder="operator@company.com"
           value={email}
@@ -87,6 +90,7 @@ export const LoginForm: React.FC = () => {
           id="password"
           label="Password"
           type={showPassword ? 'text' : 'password'}
+          required
           autoComplete="current-password"
           placeholder="Enter your password"
           value={password}
@@ -106,10 +110,10 @@ export const LoginForm: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
           <Link to={ROUTES.FORGOT_PASSWORD} className="font-medium text-slate-600 hover:text-slate-950">
-            Forgot password?
+            {t('Forgot password?')}
           </Link>
           <Link to={ROUTES.REGISTER} className="font-semibold text-indigo-600 hover:text-indigo-700">
-            Create organization →
+            {t('Create organization →')}
           </Link>
         </div>
 
@@ -120,7 +124,7 @@ export const LoginForm: React.FC = () => {
       </form>
 
       <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>Role-based session enforcement</span>
+        <span>{t('Role-based session enforcement')}</span>
         <span>v2.0 Enterprise</span>
       </div>
     </div>

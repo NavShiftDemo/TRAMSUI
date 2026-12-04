@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface DatePickerProps {
   id?: string;
@@ -69,6 +70,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   compact = false,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const today = useMemo(() => new Date(), []);
   const todayIso = toIso(today.getFullYear(), today.getMonth(), today.getDate());
   const selectedParsed = useMemo(() => parseIsoDate(value), [value]);
@@ -181,8 +183,18 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   return (
     <div className="w-full flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={id} className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          {label}
+        <label
+          htmlFor={id}
+          className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1 ${
+            required ? 'text-indigo-950' : 'text-slate-700'
+          }`}
+        >
+          <span>{t(label)}</span>
+          {required && (
+            <span className="text-rose-600 font-bold text-sm leading-none" title={t('Required')} aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
 
@@ -210,14 +222,18 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           disabled
             ? 'bg-slate-50 text-slate-500 cursor-not-allowed border-slate-200'
             : error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
+              ? 'border-rose-400 border-l-[3px] border-l-rose-500 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
               : open
-                ? 'border-indigo-500 ring-2 ring-indigo-500/15'
-                : 'border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'
+                ? required
+                  ? 'border-indigo-500 border-l-[3px] border-l-indigo-600 ring-2 ring-indigo-500/15'
+                  : 'border-indigo-500 ring-2 ring-indigo-500/15'
+                : required
+                  ? 'border-slate-300 border-l-[3px] border-l-indigo-600 hover:border-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'
+                  : 'border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'
         } ${className}`}
       >
         <span className={`truncate tabular-nums ${displayValue ? 'text-slate-900 font-medium' : 'text-slate-400'}`}>
-          {displayValue || placeholder}
+          {displayValue || t(placeholder)}
         </span>
 
         <span className="flex items-center gap-1 shrink-0">
@@ -239,7 +255,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600">{error}</span>}
+      {error && <span className="text-xs text-rose-600">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -275,7 +291,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 >
                   {MONTH_NAMES.map((mName, idx) => (
                     <option key={mName} value={idx}>
-                      {mName}
+                      {t(mName)}
                     </option>
                   ))}
                 </select>
@@ -355,7 +371,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 }}
                 className="font-semibold text-indigo-600 hover:text-indigo-700 px-2 py-1 rounded-lg hover:bg-indigo-50"
               >
-                Today
+                {t('Today')}
               </button>
               {clearable && (
                 <button
@@ -366,7 +382,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   }}
                   className="font-medium text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100"
                 >
-                  Clear
+                  {t('Clear')}
                 </button>
               )}
             </div>

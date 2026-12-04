@@ -39,7 +39,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
           </span>
         </div>
         <span className="text-[11px] text-indigo-700">
-          Switch organization in the top header to inspect any tenant&apos;s database mutations.
+          {t('Switch organization in the top header to inspect any tenant database mutations.')}
         </span>
       </div>
 
@@ -207,7 +207,7 @@ export const AuditLogsPage: React.FC = () => {
           }
         >
           {cachedErrors.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-6">No client errors cached in localStorage.</p>
+            <p className="text-xs text-slate-500 text-center py-6">{t('No client errors cached in localStorage.')}</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {cachedErrors.map((e) => (

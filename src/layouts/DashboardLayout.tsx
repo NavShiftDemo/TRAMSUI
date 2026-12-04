@@ -101,8 +101,8 @@ export const DashboardLayout: React.FC = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    document.title = `${activeNav.label} — ${APP_NAME}`;
-  }, [activeNav.label]);
+    document.title = `${t(activeNav.label)} — ${APP_NAME}`;
+  }, [activeNav.label, t]);
 
   const handleLogout = async () => {
     await logout();

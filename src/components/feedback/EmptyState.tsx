@@ -38,6 +38,7 @@ export const Alert: React.FC<{
   type?: 'error' | 'success' | 'info' | 'warning';
   message: string;
 }> = ({ type = 'info', message }) => {
+  const { t } = useTranslation();
   const palette = {
     error: 'bg-rose-50 border-rose-200 text-rose-700',
     success: 'bg-emerald-50 border-emerald-200 text-emerald-700',
@@ -45,5 +46,5 @@ export const Alert: React.FC<{
     info: 'bg-sky-50 border-sky-200 text-sky-700',
   }[type];
 
-  return <div className={`border rounded-xl px-4 py-3 text-xs font-medium ${palette}`}>{message}</div>;
+  return <div className={`border rounded-xl px-4 py-3 text-xs font-medium ${palette}`}>{t(message)}</div>;
 };

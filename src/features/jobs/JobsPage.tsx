@@ -23,7 +23,8 @@ import {
   VehicleDto,
 } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatCurrency, formatDateTime } from '@/utils';
+import { useTranslation } from '@/hooks';
+import { extractErrorMessage, formatCurrency, formatDateTime, formatVehicleOptionLabel } from '@/utils';
 
 const unitOptions = [
   { value: UnitsType.Hours, label: 'Hours' },
@@ -39,6 +40,7 @@ const settlementOptions = [
 ];
 
 export const JobsPage: React.FC = () => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState('jobs');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -109,22 +111,22 @@ export const JobsPage: React.FC = () => {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-emerald-950">
-                      Job created — share this Job Key for Client / Trip reference:
+                      {t('Job created — share this Job Key for Client / Trip reference:')}
                     </p>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-white border border-emerald-300 font-mono text-xs sm:text-sm font-bold text-emerald-800 select-all">
                       {lastCreatedJob.jobKey}
                     </span>
                   </div>
                   <p className="text-xs text-emerald-800/90 break-words">
-                    Trip #{lastCreatedJob.jobId} • Client #{lastCreatedJob.customerId} • Vehicle:{' '}
+                    {t('Trip')} #{lastCreatedJob.jobId} • {t('Client')} #{lastCreatedJob.customerId} • {t('Vehicle')}:{' '}
                     <span className="font-semibold">
                       {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
                     </span>{' '}
-                    • Driver:{' '}
+                    • {t('Driver')}:{' '}
                     <span className="font-semibold">
-                      {lastCreatedJob.driverName || `#${lastCreatedJob.driverId}`}
+                      {lastCreatedJob.driverName ? t(lastCreatedJob.driverName) : `#${lastCreatedJob.driverId}`}
                     </span>{' '}
-                    • Amount: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
+                    • {t('Amount')}: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
                   </p>
                 </div>
               </div>
@@ -180,7 +182,7 @@ export const JobsPage: React.FC = () => {
                 type: 'select',
                 numericSelect: true,
                 required: true,
-                options: vehicles.map((v) => ({ value: v.vehicleId, label: `${v.vehicleNumber} ${v.modelName || ''}` })),
+                options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
               },
               {
                 name: 'driverId',
@@ -258,7 +260,7 @@ export const JobsPage: React.FC = () => {
               type: 'select',
               numericSelect: true,
               required: true,
-              options: vehicles.map((v) => ({ value: v.vehicleId, label: v.vehicleNumber })),
+              options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
             },
             {
               name: 'implementAssetId',

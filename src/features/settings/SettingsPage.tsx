@@ -18,12 +18,13 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -252,15 +253,15 @@ export const SettingsPage: React.FC = () => {
                       className="mt-0.5 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-slate-900">{act.actionName}</p>
-                      {act.description && <p className="text-[11px] text-slate-500 mt-0.5">{act.description}</p>}
+                      <p className="text-xs font-semibold text-slate-900">{t(act.actionName)}</p>
+                      {act.description && <p className="text-[11px] text-slate-500 mt-0.5">{t(act.description)}</p>}
                     </div>
                   </label>
                 );
               })}
             </div>
           ) : (
-            <p className="text-xs text-slate-500 py-4">Select a role above to configure granular permissions.</p>
+            <p className="text-xs text-slate-500 py-4">{t('Select a role above to configure granular permissions.')}</p>
           )}
         </Card>
       )}

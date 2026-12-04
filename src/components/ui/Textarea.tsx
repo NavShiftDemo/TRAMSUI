@@ -23,6 +23,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       placeholder,
       disabled,
       readOnly,
+      required,
       ...props
     },
     ref
@@ -49,8 +50,18 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       <div className="w-full flex flex-col gap-1.5">
         {label && (
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={id} className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-              {t(label)}
+            <label
+              htmlFor={id}
+              className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1 ${
+                required ? 'text-indigo-950' : 'text-slate-700'
+              }`}
+            >
+              <span>{t(label)}</span>
+              {required && (
+                <span className="text-rose-600 font-bold text-sm leading-none" title={t('Required')} aria-hidden="true">
+                  *
+                </span>
+              )}
             </label>
             {showVoice && isSupported && (
               <button
@@ -77,13 +88,16 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             rows={rows}
             disabled={disabled}
             readOnly={readOnly}
+            required={required}
             placeholder={placeholder ? t(placeholder) : undefined}
             className={`w-full px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 bg-white border rounded-xl outline-none transition focus:ring-2 ${
               !label && showVoice && isSupported ? 'pr-9' : ''
             } ${
               error
-                ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/15'
+                ? 'border-rose-400 border-l-[3px] border-l-rose-500 focus:border-rose-500 focus:ring-rose-500/15'
+                : required
+                  ? 'border-slate-300 border-l-[3px] border-l-indigo-600 focus:border-indigo-500 focus:ring-indigo-500/15'
+                  : 'border-slate-200 focus:border-indigo-500 focus:ring-indigo-500/15'
             } ${className}`}
             {...props}
           />

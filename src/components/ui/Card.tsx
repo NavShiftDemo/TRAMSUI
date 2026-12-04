@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface CardProps {
   children: React.ReactNode;
@@ -8,22 +9,25 @@ interface CardProps {
   action?: React.ReactNode;
 }
 
-export const Card: React.FC<CardProps> = ({ children, className = '', title, subtitle, action }) => (
-  <div
-    className={`bg-white border border-slate-200/90 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden ${className}`}
-  >
-    {(title || action) && (
-      <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
-        <div className="min-w-0 flex-1">
-          {title && <h3 className="text-sm font-semibold text-slate-900 tracking-tight truncate">{title}</h3>}
-          {subtitle && <p className="text-xs text-slate-500 mt-0.5 break-words">{subtitle}</p>}
+export const Card: React.FC<CardProps> = ({ children, className = '', title, subtitle, action }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={`bg-white border border-slate-200/90 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden ${className}`}
+    >
+      {(title || action) && (
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
+          <div className="min-w-0 flex-1">
+            {title && <h3 className="text-sm font-semibold text-slate-900 tracking-tight truncate">{t(title)}</h3>}
+            {subtitle && <p className="text-xs text-slate-500 mt-0.5 break-words">{t(subtitle)}</p>}
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
-      </div>
-    )}
-    <div className="p-4 sm:p-5">{children}</div>
-  </div>
-);
+      )}
+      <div className="p-4 sm:p-5">{children}</div>
+    </div>
+  );
+};
 
 interface StatCardProps {
   label: string;
@@ -57,16 +61,21 @@ export const StatCard: React.FC<StatCardProps> = ({
   icon,
   subtext,
   accent = 'slate',
-}) => (
-  <div className="relative overflow-hidden bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300/90 hover:shadow-sm transition-all flex items-start justify-between gap-4">
-    <span className={`absolute inset-x-0 top-0 h-0.5 ${accentTopBar[accent]}`} />
-    <div className="min-w-0">
-      <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{label}</p>
-      <p className="text-2xl font-bold text-slate-900 mt-1.5 tracking-tight tabular-nums truncate">{value}</p>
-      {subtext && <p className="text-xs text-slate-500 mt-1.5 truncate">{subtext}</p>}
+}) => {
+  const { t } = useTranslation();
+  return (
+    <div className="relative overflow-hidden bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300/90 hover:shadow-sm transition-all flex items-start justify-between gap-4">
+      <span className={`absolute inset-x-0 top-0 h-0.5 ${accentTopBar[accent]}`} />
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{t(label)}</p>
+        <p className="text-2xl font-bold text-slate-900 mt-1.5 tracking-tight tabular-nums truncate">
+          {typeof value === 'string' ? t(value) : value}
+        </p>
+        {subtext && <p className="text-xs text-slate-500 mt-1.5 truncate">{t(subtext)}</p>}
+      </div>
+      {icon && (
+        <div className={`p-2.5 rounded-xl shrink-0 ring-1 ring-inset ${accentBg[accent]}`}>{icon}</div>
+      )}
     </div>
-    {icon && (
-      <div className={`p-2.5 rounded-xl shrink-0 ring-1 ring-inset ${accentBg[accent]}`}>{icon}</div>
-    )}
-  </div>
-);
+  );
+};

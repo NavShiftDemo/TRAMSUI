@@ -5,12 +5,14 @@ import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
 import { ROUTES } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const toastSuccess = useToastStore((s) => s.success);
 
   const [step, setStep] = useState<'email' | 'otp' | 'reset'>('email');
@@ -95,13 +97,13 @@ export const ForgotPasswordPage: React.FC = () => {
             {step === 'reset' ? <ShieldCheck className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Reset Password</h2>
+            <h2 className="text-lg font-bold text-slate-900">{t('Reset Password')}</h2>
             <p className="text-xs text-slate-500">
               {step === 'email'
-                ? 'Request email verification OTP'
+                ? t('Request email verification OTP')
                 : step === 'otp'
-                  ? 'Validate 6-digit OTP code'
-                  : 'Choose a new strong password'}
+                  ? t('Validate 6-digit OTP code')
+                  : t('Choose a new strong password')}
             </p>
           </div>
         </div>
@@ -174,7 +176,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
       <div className="mt-5 pt-4 border-t border-slate-100 text-center">
         <Link to={ROUTES.LOGIN} className="text-xs font-medium text-slate-600 hover:text-slate-950">
-          ← Back to Sign In
+          {t('← Back to Sign In')}
         </Link>
       </div>
     </AuthShell>

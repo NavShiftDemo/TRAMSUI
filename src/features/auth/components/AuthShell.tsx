@@ -2,6 +2,7 @@ import React from 'react';
 import { BarChart3, CarFront, ShieldCheck, Wrench } from 'lucide-react';
 import { Navbar } from '@/components/common';
 import { APP_FULL_NAME, POSTER_SRC, VIDEO_SRC } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface AuthShellProps {
   children: React.ReactNode;
@@ -29,6 +30,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
   subtext = 'Unified multi-tenant control for vehicles, implements, driver operations, maintenance tracking, and reconciled job billing.',
   cardMaxWidth = 'max-w-md',
 }) => {
+  const { t } = useTranslation();
   const isWideCard = cardMaxWidth === 'max-w-2xl';
 
   return (
@@ -63,18 +65,18 @@ export const AuthShell: React.FC<AuthShellProps> = ({
             >
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] sm:text-xs font-medium text-indigo-200 backdrop-blur-md">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                <span>{badgeText}</span>
+                <span>{t(badgeText)}</span>
               </div>
 
               <h1 className="text-2xl sm:text-3xl lg:text-4xl xl:text-[2.75rem] font-semibold leading-[1.12] tracking-tight">
-                {headlineTop}
+                {t(headlineTop)}
                 <br />
-                {headlineBottom}
-                <span className="font-serif-accent text-indigo-300">{headlineAccent}</span>.
+                {t(headlineBottom)}
+                <span className="font-serif-accent text-indigo-300">{t(headlineAccent)}</span>.
               </h1>
 
               <p className="text-xs sm:text-sm xl:text-base text-slate-300 leading-relaxed max-w-xl">
-                {subtext}
+                {t(subtext)}
               </p>
 
               <div className="hidden lg:grid grid-cols-2 gap-2.5 xl:gap-3 pt-1">
@@ -87,8 +89,8 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white">{title}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{desc}</p>
+                      <p className="text-xs font-semibold text-white">{t(title)}</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{t(desc)}</p>
                     </div>
                   </div>
                 ))}
@@ -130,8 +132,8 @@ export const AuthShell: React.FC<AuthShellProps> = ({
           </div>
 
           <footer className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] text-slate-400 border-t border-white/10 pt-3">
-            <span>{APP_FULL_NAME}</span>
-            <span>Secured with JWT Bearer Auth, Audit Trail &amp; Encrypted Credentials</span>
+            <span>{t(APP_FULL_NAME)}</span>
+            <span>{t('Secured with JWT Bearer Auth, Audit Trail & Encrypted Credentials')}</span>
           </footer>
         </div>
       </div>

@@ -46,6 +46,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       placeholder,
       disabled,
       readOnly,
+      required,
       ...props
     },
     ref
@@ -73,16 +74,25 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={id}
-            className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-slate-700 uppercase tracking-wider`}
+            className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold uppercase tracking-wider flex items-center gap-1 ${
+              required ? 'text-indigo-950' : 'text-slate-700'
+            }`}
           >
-            {t(label)}
+            <span>{t(label)}</span>
+            {required && (
+              <span className="text-rose-600 font-bold text-sm leading-none" title={t('Required')} aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
         )}
         <div
           className={`flex items-center gap-2 border rounded-xl px-3 bg-white transition focus-within:ring-2 ${
             error
-              ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/15'
-              : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-indigo-500/15'
+              ? 'border-rose-400 border-l-[3px] border-l-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/15'
+              : required
+                ? 'border-slate-300 border-l-[3px] border-l-indigo-600 focus-within:border-indigo-500 focus-within:ring-indigo-500/15'
+                : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-indigo-500/15'
           }`}
         >
           {leftIcon}
@@ -92,6 +102,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             type={type}
             disabled={disabled}
             readOnly={readOnly}
+            required={required}
             placeholder={placeholder ? t(placeholder) : undefined}
             className={`w-full ${compact ? 'py-1.5 sm:py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-slate-900 placeholder:text-slate-400 bg-transparent outline-none disabled:text-slate-500 ${className}`}
             {...props}

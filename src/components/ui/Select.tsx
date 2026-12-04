@@ -270,8 +270,18 @@ export const Select: React.FC<SelectProps> = ({
   return (
     <div className="w-full flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={id} className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          {t(label)}
+        <label
+          htmlFor={id}
+          className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1 ${
+            required ? 'text-indigo-950' : 'text-slate-700'
+          }`}
+        >
+          <span>{t(label)}</span>
+          {required && (
+            <span className="text-rose-600 font-bold text-sm leading-none" title={t('Required')} aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
 
@@ -302,10 +312,14 @@ export const Select: React.FC<SelectProps> = ({
           disabled
             ? 'bg-slate-50 text-slate-500 cursor-not-allowed border-slate-200'
             : error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
+              ? 'border-rose-400 border-l-[3px] border-l-rose-500 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15'
               : open
-                ? 'border-indigo-500 ring-2 ring-indigo-500/15'
-                : 'border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'
+                ? required
+                  ? 'border-indigo-500 border-l-[3px] border-l-indigo-600 ring-2 ring-indigo-500/15'
+                  : 'border-indigo-500 ring-2 ring-indigo-500/15'
+                : required
+                  ? 'border-slate-300 border-l-[3px] border-l-indigo-600 hover:border-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'
+                  : 'border-slate-200 hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15'
         } ${className}`}
       >
         <span className={`truncate ${selectedOption ? 'text-slate-900 font-medium' : 'text-slate-400'}`}>
