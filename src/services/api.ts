@@ -1,6 +1,8 @@
 import axios from 'axios';
 import {
   ACTIVE_TENANT_STORAGE_KEY,
+  API_BASE_URL,
+  IS_NGROK_API,
   LANGUAGE_STORAGE_KEY,
   TOKEN_STORAGE_KEY,
   USER_STORAGE_KEY,
@@ -9,9 +11,10 @@ import { errorLogger } from './errorLogger.service';
 import { extractErrorMessage } from '../utils';
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    ...(IS_NGROK_API ? { 'ngrok-skip-browser-warning': 'true' } : {}),
   },
   timeout: 45000,
 });

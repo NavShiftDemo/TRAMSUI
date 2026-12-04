@@ -29,3 +29,15 @@ export const LANGUAGE_STORAGE_KEY = 'trams_language';
 export const THEME_STORAGE_KEY = 'trams_theme';
 export const VOICE_LANG_STORAGE_KEY = 'trams_voice_lang';
 export const ACTIVE_TENANT_STORAGE_KEY = 'trams_active_tenant_id';
+
+export const API_BASE_URL = (() => {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+
+  const origin = import.meta.env.VITE_API_ORIGIN?.trim();
+  if (origin) return `${origin.replace(/\/+$/, '')}/api`;
+
+  return '/api';
+})();
+
+export const IS_NGROK_API = /ngrok/i.test(API_BASE_URL);
