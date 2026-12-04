@@ -1,14 +1,158 @@
-﻿import React from 'react';
+import React, { useState } from 'react';
+import { DataTable, PageHeader } from '@/components/common';
+import { Badge, Button, DatePicker, Tabs } from '@/components/ui';
+import { usePaginatedResource } from '@/hooks/usePaginatedResource';
+import { reportsService } from '@/services/modules.service';
+import {
+  DriverPayrollReportRowDto,
+  FinancialReportRowDto,
+  VehicleUtilizationReportRowDto,
+} from '@/types';
+import { formatCurrency, formatDateTime, toApiDateOnly } from '@/utils';
 
 export const ReportsPage: React.FC = () => {
+  const [tab, setTab] = useState<'financial' | 'vehicles' | 'drivers'>('financial');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+
+  const financial = usePaginatedResource<FinancialReportRowDto>(reportsService.getFinancial);
+  const vehicles = usePaginatedResource<VehicleUtilizationReportRowDto>(reportsService.getVehicleUtilization);
+  const drivers = usePaginatedResource<DriverPayrollReportRowDto>(reportsService.getDriverPayroll);
+
+  const applyDates = () => {
+    financial.updateFilter({
+      fromDate: toApiDateOnly(fromDate),
+      toDate: toApiDateOnly(toDate),
+    });
+  };
+
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 border border-slate-200">
-      <h2 className="text-xl font-bold text-slate-800">Analytics & Reports</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        Feature module: reports
-      </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Analytical Reports"
+        description="Paginated financial reconciliation, vehicle profitability, and driver payroll statements."
+      />
+
+      <Tabs
+        activeKey={tab}
+        onChange={(k) => setTab(k as typeof tab)}
+        tabs={[
+          { key: 'financial', label: 'Financial Statement' },
+          { key: 'vehicles', label: 'Vehicle Utilization' },
+          { key: 'drivers', label: 'Driver Payroll' },
+        ]}
+      />
+
+      {tab === 'financial' && (
+        <DataTable
+          data={financial.data}
+          loading={financial.loading}
+          pageNumber={financial.pageNumber}
+          pageSize={financial.pageSize}
+          search={financial.search}
+          searchPlaceholder="Search job key, vehicle, driver..."
+          onSearchChange={financial.handleSearchChange}
+          onPageChange={financial.setPageNumber}
+          onPageSizeChange={financial.handlePageSizeChange}
+          rowKey={(r) => r.jobKey}
+          filters={
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-2 w-full sm:w-auto">
+              <div className="w-full sm:w-44">
+                <DatePicker
+                  compact
+                  placeholder="From date"
+                  value={fromDate}
+                  onChange={setFromDate}
+                />
+              </div>
+              <div className="w-full sm:w-44">
+                <DatePicker
+                  compact
+                  placeholder="To date"
+                  value={toDate}
+                  onChange={setToDate}
+                />
+              </div>
+              <Button size="sm" variant="secondary" onClick={applyDates} className="w-full sm:w-auto">
+                Apply Dates
+              </Button>
+            </div>
+          }
+          columns={[
+            { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold">{r.jobKey}</span> },
+            { key: 'dt', header: 'Date', render: (r) => formatDateTime(r.jobDate) },
+            { key: 'veh', header: 'Vehicle', render: (r) => r.vehicleNumber || '-' },
+            { key: 'drv', header: 'Driver', render: (r) => r.driverName || '-' },
+            { key: 'amt', header: 'Job Amt', render: (r) => formatCurrency(r.jobAmount) },
+            { key: 'wait', header: 'Waiting', render: (r) => formatCurrency(r.waitingCharges) },
+            { key: 'col', header: 'Collected', render: (r) => <span className="text-emerald-700 font-semibold">{formatCurrency(r.collectedAmount)}</span> },
+            { key: 'bal', header: 'Balance', render: (r) => <span className="text-rose-600 font-semibold">{formatCurrency(r.balanceAmount)}</span> },
+            {
+              key: 'st',
+              header: 'Status',
+              render: (r) => (
+                <Badge color={r.settlementStatus === 'Fully Paid' ? 'green' : r.settlementStatus === 'Partially Paid' ? 'amber' : 'red'}>
+                  {r.settlementStatus}
+                </Badge>
+              ),
+            },
+          ]}
+        />
+      )}
+
+      {tab === 'vehicles' && (
+        <DataTable
+          data={vehicles.data}
+          loading={vehicles.loading}
+          pageNumber={vehicles.pageNumber}
+          pageSize={vehicles.pageSize}
+          search={vehicles.search}
+          searchPlaceholder="Search vehicle number or model..."
+          onSearchChange={vehicles.handleSearchChange}
+          onPageChange={vehicles.setPageNumber}
+          onPageSizeChange={vehicles.handlePageSizeChange}
+          rowKey={(r) => r.vehicleId}
+          columns={[
+            { key: 'veh', header: 'Vehicle Number', render: (r) => <span className="font-mono font-semibold">{r.vehicleNumber}</span> },
+            { key: 'mdl', header: 'Model', render: (r) => r.modelName || '-' },
+            { key: 'jc', header: 'Jobs Count', render: (r) => r.jobsCount },
+            { key: 'rev', header: 'Gross Revenue', render: (r) => <span className="text-emerald-700 font-semibold">{formatCurrency(r.totalJobRevenue)}</span> },
+            { key: 'exp', header: 'Expenses', render: (r) => <span className="text-rose-600 font-semibold">{formatCurrency(r.totalExpenses)}</span> },
+            { key: 'mnt', header: 'Services', render: (r) => r.maintenanceCount },
+            {
+              key: 'net',
+              header: 'Net Profit',
+              render: (r) => (
+                <Badge color={r.netProfit >= 0 ? 'green' : 'red'}>{formatCurrency(r.netProfit)}</Badge>
+              ),
+            },
+          ]}
+        />
+      )}
+
+      {tab === 'drivers' && (
+        <DataTable
+          data={drivers.data}
+          loading={drivers.loading}
+          pageNumber={drivers.pageNumber}
+          pageSize={drivers.pageSize}
+          search={drivers.search}
+          searchPlaceholder="Search driver name or phone..."
+          onSearchChange={drivers.handleSearchChange}
+          onPageChange={drivers.setPageNumber}
+          onPageSizeChange={drivers.handlePageSizeChange}
+          rowKey={(r) => r.userId}
+          columns={[
+            { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-slate-900">{r.driverName}</span> },
+            { key: 'ph', header: 'Phone', render: (r) => r.phoneNo },
+            { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${r.salaryType}` : '-' },
+            { key: 'jobs', header: 'Completed Jobs', render: (r) => r.completedJobs },
+            { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-emerald-700 font-semibold">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },
+            { key: 'inc', header: 'Incentives', render: (r) => formatCurrency(r.totalIncentives) },
+            { key: 'ded', header: 'Fines / Withdrawals', render: (r) => <span className="text-rose-600">{formatCurrency(r.totalDeductions)}</span> },
+          ]}
+        />
+      )}
     </div>
   );
 };
-
-export default ReportsPage;

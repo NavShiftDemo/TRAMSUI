@@ -1,25 +1,164 @@
 import { create } from 'zustand';
-import { User, UserRole } from '../types';
+import {
+  ACTIVE_TENANT_STORAGE_KEY,
+  TOKEN_STORAGE_KEY,
+  USER_STORAGE_KEY,
+} from '../constants';
+import { AuthUser } from '../types';
+import { authService } from '../services/auth.service';
+import { useCacheStore } from './cacheStore';
 
-interface AuthState {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  setUser: (user: User | null) => void;
-  setToken: (token: string | null) => void;
-  logout: () => void;
+function readStoredUser(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: {
-    id: '1',
-    name: 'Admin User',
-    email: 'admin@trams.com',
-    role: 'ADMIN' as UserRole,
+function readStoredActiveTenantId(): number | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY);
+    if (raw === null || raw === '') return null;
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function checkIsActiveSystemDeveloper(user: AuthUser | null): boolean {
+  if (!user || !user.isSystemUser || user.isActive === false) return false;
+  const roles = user.roles || [];
+  return roles.some((r) => r.toLowerCase() === 'developer');
+}
+
+interface AuthState {
+  user: AuthUser | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  hydrating: boolean;
+  activeTenantId: number | null;
+  setSession: (token: string, user: AuthUser) => void;
+  setUser: (user: AuthUser | null) => void;
+  setActiveTenantId: (tenantId: number | null) => void;
+  hydrateSession: () => Promise<void>;
+  logout: () => Promise<void>;
+  hasRole: (...roles: string[]) => boolean;
+  isActiveSystemDeveloper: () => boolean;
+}
+
+const initialToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+const initialUser = readStoredUser();
+const initialActiveTenant = checkIsActiveSystemDeveloper(initialUser) ? readStoredActiveTenantId() : null;
+if (!checkIsActiveSystemDeveloper(initialUser)) {
+  localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: initialUser,
+  token: initialToken,
+  isAuthenticated: Boolean(initialToken),
+  hydrating: false,
+  activeTenantId: initialActiveTenant,
+
+  setSession: (token, user) => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    const canSwitch = checkIsActiveSystemDeveloper(user);
+    if (!canSwitch) {
+      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+    }
+    set({
+      token,
+      user,
+      isAuthenticated: true,
+      activeTenantId: canSwitch ? get().activeTenantId : null,
+    });
   },
-  token: 'mock-jwt-token',
-  isAuthenticated: true,
-  setUser: (user) => set({ user, isAuthenticated: !!user }),
-  setToken: (token) => set({ token }),
-  logout: () => set({ user: null, token: null, isAuthenticated: false }),
+
+  setUser: (user) => {
+    if (user) {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(USER_STORAGE_KEY);
+    }
+    const canSwitch = checkIsActiveSystemDeveloper(user);
+    if (!canSwitch) {
+      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+    }
+    set({
+      user,
+      isAuthenticated: Boolean(user && get().token),
+      activeTenantId: canSwitch ? get().activeTenantId : null,
+    });
+  },
+
+  setActiveTenantId: (tenantId) => {
+    if (!get().isActiveSystemDeveloper()) {
+      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      set({ activeTenantId: null });
+      return;
+    }
+
+    if (tenantId === null) {
+      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+    } else {
+      localStorage.setItem(ACTIVE_TENANT_STORAGE_KEY, String(tenantId));
+    }
+    useCacheStore.getState().invalidate();
+    set({ activeTenantId: tenantId });
+  },
+
+  hydrateSession: async () => {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!token) {
+      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      set({ user: null, token: null, isAuthenticated: false, hydrating: false, activeTenantId: null });
+      return;
+    }
+
+    set({ hydrating: true });
+    try {
+      const res = await authService.getCurrentUser();
+      if (res.success && res.data) {
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.data));
+        const canSwitch = checkIsActiveSystemDeveloper(res.data);
+        if (!canSwitch) {
+          localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+        }
+        set({
+          user: res.data,
+          token,
+          isAuthenticated: true,
+          hydrating: false,
+          activeTenantId: canSwitch ? get().activeTenantId : null,
+        });
+      } else {
+        throw new Error('Failed to load profile');
+      }
+    } catch {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      set({ user: null, token: null, isAuthenticated: false, hydrating: false, activeTenantId: null });
+    }
+  },
+
+  logout: async () => {
+    await authService.logout();
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+    useCacheStore.getState().invalidate();
+    set({ user: null, token: null, isAuthenticated: false, activeTenantId: null });
+  },
+
+  hasRole: (...roles) => {
+    const userRoles = get().user?.roles || [];
+    return roles.some((r) => userRoles.some((ur) => ur.toLowerCase() === r.toLowerCase()));
+  },
+
+  isActiveSystemDeveloper: () => checkIsActiveSystemDeveloper(get().user),
 }));

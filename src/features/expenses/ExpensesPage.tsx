@@ -1,14 +1,208 @@
-﻿import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Receipt, Wallet } from 'lucide-react';
+import { CrudPanel, PageHeader } from '@/components/common';
+import { Badge, StatCard, Tabs } from '@/components/ui';
+import {
+  expenseCategoriesService,
+  expensesService,
+  maintenanceRecordsService,
+  vehiclesService,
+} from '@/services/modules.service';
+import {
+  ExpenseCategoryDto,
+  ExpenseDto,
+  ExpenseSummaryDto,
+  VehicleDto,
+  VehicleMaintenanceRecordDto,
+} from '@/types';
+import { useAuth } from '@/hooks';
+import { useCacheStore, useToastStore } from '@/store';
+import { extractErrorMessage, formatCurrency, todayInputDate } from '@/utils';
 
 export const ExpensesPage: React.FC = () => {
+  const { hasRole } = useAuth();
+  const isDeveloper = hasRole('Developer');
+  const [tab, setTab] = useState('expenses');
+  const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const invalidate = useCacheStore((s) => s.invalidate);
+  const toastSuccess = useToastStore((s) => s.success);
+  const toastError = useToastStore((s) => s.error);
+
+  const [categories, setCategories] = useState<ExpenseCategoryDto[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
+  const [maintRecords, setMaintRecords] = useState<VehicleMaintenanceRecordDto[]>([]);
+  const [summary, setSummary] = useState<ExpenseSummaryDto | null>(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [cats, vehs, mrs, sum] = await Promise.all([
+        getOrFetch('lookup:exp-categories', () => expenseCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:maint-records', () => maintenanceRecordsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        expensesService.getSummary(),
+      ]);
+      setCategories(cats);
+      setVehicles(vehs);
+      setMaintRecords(mrs);
+      setSummary(sum);
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Could not load expense lookups.'));
+    }
+  }, [getOrFetch, toastError]);
+
+  const handleQuickCreateCategory = async (categoryName: string): Promise<number | undefined> => {
+    try {
+      const res = await expenseCategoriesService.create({ categoryName });
+      const created = res.data;
+      if (!created) return undefined;
+      invalidate('lookup:exp-categories');
+      setCategories((prev) => [...prev, created]);
+      toastSuccess(`Expense category "${created.categoryName}" added.`);
+      return created.expenseCategoryId;
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Could not create expense category.'));
+      return undefined;
+    }
+  };
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData, tab]);
+
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 border border-slate-200">
-      <h2 className="text-xl font-bold text-slate-800">Fleet Expenses & Fuel</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        Feature module: expenses
-      </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Expenses & Categories"
+        description="Track vehicle and general expenses, vendor bills, and category cost breakdowns."
+      />
+
+      {summary && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard
+            label="Total Expenses"
+            value={formatCurrency(summary.totalAmount)}
+            icon={<Receipt className="w-5 h-5" />}
+            accent="rose"
+            subtext={`${summary.totalCount} total vouchers`}
+          />
+          <StatCard
+            label="Top Spend Category"
+            value={summary.byCategory[0]?.categoryName || 'N/A'}
+            icon={<Wallet className="w-5 h-5" />}
+            accent="amber"
+            subtext={summary.byCategory[0] ? formatCurrency(summary.byCategory[0].totalAmount) : 'No spend recorded'}
+          />
+          <StatCard
+            label="Active Categories"
+            value={categories.filter((c) => c.isActive).length}
+            accent="slate"
+            subtext={`${categories.length} configured categories`}
+          />
+        </div>
+      )}
+
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        tabs={[
+          { key: 'expenses', label: 'Expenses' },
+          { key: 'categories', label: 'Expense Categories' },
+        ]}
+      />
+
+      {tab === 'expenses' && (
+        <CrudPanel<ExpenseDto>
+          title="Expenses"
+          addLabel="Record Expense"
+          service={expensesService}
+          rowKey={(r) => r.expenseId}
+          onSaved={() => void loadData()}
+          columns={[
+            { key: 'title', header: 'Title', render: (r) => <span className="font-medium text-slate-900">{r.title}</span> },
+            { key: 'cat', header: 'Category', render: (r) => <Badge color="indigo">{r.categoryName || `#${r.expenseCategoryId}`}</Badge> },
+            { key: 'veh', header: 'Scope', render: (r) => (r.isForVehicle ? <Badge color="amber">{r.vehicleNumber || 'Vehicle'}</Badge> : <Badge color="slate">General</Badge>) },
+            { key: 'date', header: 'Date', render: (r) => r.expenseDate },
+            { key: 'mode', header: 'Mode', render: (r) => r.paymentMode },
+            { key: 'vendor', header: 'Vendor / Bill', render: (r) => [r.vendorName, r.billNumber].filter(Boolean).join(' • ') || '-' },
+            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-rose-600">{formatCurrency(r.amount)}</span> },
+          ]}
+          fields={[
+            { name: 'title', label: 'Expense Title', type: 'text', required: true },
+            {
+              name: 'expenseCategoryId',
+              label: 'Category',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              placeholder: 'Search or type new category...',
+              onCreateOption: handleQuickCreateCategory,
+              options: categories.map((c) => ({ value: c.expenseCategoryId, label: c.categoryName })),
+            },
+            { name: 'expenseDate', label: 'Expense Date', type: 'date', required: true, defaultValue: todayInputDate() },
+            { name: 'amount', label: 'Amount', type: 'number', required: true },
+            {
+              name: 'paymentMode',
+              label: 'Payment Mode',
+              type: 'select',
+              required: true,
+              defaultValue: 'Cash',
+              options: [
+                { value: 'Cash', label: 'Cash' },
+                { value: 'UPI', label: 'UPI' },
+                { value: 'Bank Transfer', label: 'Bank Transfer' },
+                { value: 'Card', label: 'Card' },
+                { value: 'Credit', label: 'Credit' },
+              ],
+            },
+            { name: 'isForVehicle', label: 'Vehicle Specific Expense', type: 'checkbox', defaultValue: true },
+            {
+              name: 'vehicleId',
+              label: 'Vehicle',
+              type: 'select',
+              numericSelect: true,
+              options: vehicles.map((v) => ({ value: v.vehicleId, label: v.vehicleNumber })),
+            },
+            {
+              name: 'vehicleMaintenanceRecordId',
+              label: 'Maintenance Record (Optional)',
+              type: 'select',
+              numericSelect: true,
+              options: maintRecords.map((m) => ({
+                value: m.vehicleMaintenanceRecordId,
+                label: `#${m.vehicleMaintenanceRecordId} - ${m.vehicleNumber || m.vehicleId} (${m.serviceDate})`,
+              })),
+            },
+            { name: 'vendorName', label: 'Vendor Name', type: 'text' },
+            { name: 'billNumber', label: 'Bill / Invoice No.', type: 'text' },
+            { name: 'description', label: 'Description', type: 'textarea' },
+          ]}
+        />
+      )}
+
+      {tab === 'categories' && (
+        <CrudPanel<ExpenseCategoryDto>
+          title="Expense Categories"
+          addLabel="Add Category"
+          service={expenseCategoriesService}
+          rowKey={(r) => r.expenseCategoryId}
+          cacheInvalidatePrefix="lookup:exp-categories"
+          allowGlobalTenantToggle={isDeveloper}
+          canEditRow={(r) => isDeveloper || r.tenantId !== 0}
+          canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
+          onSaved={() => void loadData()}
+          columns={[
+            { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-slate-900">{r.categoryName}</span> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
+            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            { name: 'categoryName', label: 'Category Name', type: 'text', required: true },
+            { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
+            { name: 'description', label: 'Description', type: 'textarea' },
+          ]}
+        />
+      )}
     </div>
   );
 };
-
-export default ExpensesPage;

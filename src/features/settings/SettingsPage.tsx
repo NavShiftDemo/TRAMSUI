@@ -1,14 +1,346 @@
-﻿import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CrudPanel, PageHeader } from '@/components/common';
+import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
+import {
+  accessPermissionsService,
+  actionsService,
+  menuActionsService,
+  menusService,
+  rolesService,
+  userRolesService,
+  usersService,
+} from '@/services/modules.service';
+import {
+  ActionDto,
+  MenuActionMappingDto,
+  MenuDto,
+  RoleDto,
+  UserDto,
+  UserRoleMappingDto,
+} from '@/types';
+import { useAuth } from '@/hooks';
+import { useCacheStore, useToastStore } from '@/store';
+import { extractErrorMessage } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
+  const { hasRole } = useAuth();
+  const isDeveloper = hasRole('Developer');
+  const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const toastSuccess = useToastStore((s) => s.success);
+  const toastError = useToastStore((s) => s.error);
+
+  const [tab, setTab] = useState('users');
+  const [roles, setRoles] = useState<RoleDto[]>([]);
+  const [users, setUsers] = useState<UserDto[]>([]);
+  const [menus, setMenus] = useState<MenuDto[]>([]);
+  const [actions, setActions] = useState<ActionDto[]>([]);
+
+  // Permission Sync Matrix state
+  const [selectedRoleId, setSelectedRoleId] = useState<string>('');
+  const [selectedActionIds, setSelectedActionIds] = useState<number[]>([]);
+  const [savingMatrix, setSavingMatrix] = useState(false);
+
+  const loadLookups = useCallback(async () => {
+    try {
+      const [rList, uList, mList, aList] = await Promise.all([
+        getOrFetch('lookup:roles', () => rolesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:menus', () => menusService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:actions', () => actionsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      ]);
+      setRoles(rList);
+      setUsers(uList);
+      setMenus(mList);
+      setActions(aList);
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Could not load access control settings.'));
+    }
+  }, [getOrFetch, toastError]);
+
+  useEffect(() => {
+    void loadLookups();
+  }, [loadLookups, tab]);
+
+  useEffect(() => {
+    if (!selectedRoleId) {
+      setSelectedActionIds([]);
+      return;
+    }
+    void accessPermissionsService
+      .getAll({ roleId: Number(selectedRoleId), pageNumber: 1, pageSize: 100 })
+      .then((res) => {
+        setSelectedActionIds(res.items.filter((p) => p.isActive).map((p) => p.actionId));
+      })
+      .catch(() => setSelectedActionIds([]));
+  }, [selectedRoleId]);
+
+  const toggleMatrixAction = (actionId: number) => {
+    setSelectedActionIds((prev) =>
+      prev.includes(actionId) ? prev.filter((id) => id !== actionId) : [...prev, actionId]
+    );
+  };
+
+  const handleSaveMatrix = async () => {
+    if (!selectedRoleId) return;
+    setSavingMatrix(true);
+    try {
+      const res = await accessPermissionsService.sync({
+        roleId: Number(selectedRoleId),
+        actionIds: selectedActionIds,
+      });
+      toastSuccess(res.message || 'Permissions synchronized.');
+    } catch (err) {
+      toastError(extractErrorMessage(err));
+    } finally {
+      setSavingMatrix(false);
+    }
+  };
+
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 border border-slate-200">
-      <h2 className="text-xl font-bold text-slate-800">System Settings</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        Feature module: settings
-      </p>
+    <div className="space-y-6">
+      <PageHeader
+        title="Users, Roles & Access Control"
+        description="Manage workspace users, RBAC roles, menu catalogs, action definitions, and permission matrices."
+      />
+
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        tabs={[
+          { key: 'users', label: 'Users' },
+          { key: 'roles', label: 'Roles' },
+          { key: 'user-roles', label: 'User Roles' },
+          { key: 'permissions', label: 'Role Permissions' },
+          { key: 'menus', label: 'Menus' },
+          { key: 'actions', label: 'Actions' },
+          { key: 'menu-actions', label: 'Menu Actions' },
+        ]}
+      />
+
+      {tab === 'users' && (
+        <CrudPanel<UserDto>
+          title="Workspace Users"
+          addLabel="Create User"
+          service={usersService}
+          rowKey={(r) => r.userId}
+          cacheInvalidatePrefix="lookup:users"
+          onSaved={() => void loadLookups()}
+          columns={[
+            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-slate-900">{r.name}</span> },
+            { key: 'email', header: 'Email', render: (r) => r.email || '-' },
+            { key: 'phone', header: 'Phone', render: (r) => r.phoneNo },
+            {
+              key: 'roles',
+              header: 'Roles',
+              render: (r) => (
+                <div className="flex flex-wrap gap-1">
+                  {r.roles.map((role) => (
+                    <Badge key={role.roleId} color="indigo">{role.roleName}</Badge>
+                  ))}
+                </div>
+              ),
+            },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            { name: 'name', label: 'Full Name', type: 'text', required: true },
+            { name: 'email', label: 'Email', type: 'email', required: true },
+            { name: 'phoneNo', label: 'Phone Number', type: 'text', required: true },
+            { name: 'alternatePhoneNo', label: 'Alternate Phone', type: 'text' },
+            { name: 'password', label: 'Password', type: 'password', required: true, hideOnEdit: true },
+            { name: 'newPassword', label: 'New Password (optional)', type: 'password', hideOnCreate: true },
+            { name: 'address', label: 'Address', type: 'text', fullWidth: true },
+            { name: 'isActive', label: 'Account Active', type: 'checkbox', defaultValue: true },
+          ]}
+        />
+      )}
+
+      {tab === 'roles' && (
+        <CrudPanel<RoleDto>
+          title="Roles"
+          addLabel="Create Role"
+          service={rolesService}
+          rowKey={(r) => r.roleId}
+          cacheInvalidatePrefix="lookup:roles"
+          allowGlobalTenantToggle={isDeveloper}
+          canEditRow={(r) => r.tenantId !== 0}
+          canDeleteRow={(r) => !r.isSystemRole && r.tenantId !== 0}
+          onSaved={() => void loadLookups()}
+          columns={[
+            { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-slate-900">{r.roleName}</span> },
+            { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
+            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.tenantId === 0 || r.isSystemRole ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : r.isSystemRole ? 'System' : 'Organization'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            { name: 'roleName', label: 'Role Name', type: 'text', required: true },
+            { name: 'isActive', label: 'Role Active', type: 'checkbox', defaultValue: true },
+            { name: 'description', label: 'Description', type: 'textarea' },
+          ]}
+        />
+      )}
+
+      {tab === 'user-roles' && (
+        <CrudPanel<UserRoleMappingDto>
+          title="User Role Assignments"
+          addLabel="Assign Role"
+          service={userRolesService}
+          rowKey={(r) => r.userRoleId}
+          columns={[
+            { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
+            { key: 'role', header: 'Role', render: (r) => <Badge color="indigo">{r.roleName || `#${r.roleId}`}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            {
+              name: 'userId',
+              label: 'User',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              disabledOnEdit: true,
+              options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.email || u.phoneNo})` })),
+            },
+            {
+              name: 'roleId',
+              label: 'Role',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              disabledOnEdit: true,
+              options: roles.map((r) => ({ value: r.roleId, label: r.roleName })),
+            },
+          ]}
+        />
+      )}
+
+      {tab === 'permissions' && (
+        <Card
+          title="Role Permission Sync Matrix"
+          subtitle="Select a role to view and synchronize allowed actions across menus."
+          action={
+            <Button size="sm" disabled={!selectedRoleId} isLoading={savingMatrix} onClick={() => void handleSaveMatrix()}>
+              Save Permissions
+            </Button>
+          }
+        >
+          <div className="max-w-sm mb-5">
+            <Select
+              label="Target Role"
+              placeholder="Choose role..."
+              value={selectedRoleId}
+              onChange={(e) => setSelectedRoleId(e.target.value)}
+              options={roles.map((r) => ({ value: r.roleId, label: r.roleName }))}
+            />
+          </div>
+
+          {selectedRoleId ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {actions.map((act) => {
+                const checked = selectedActionIds.includes(act.actionId);
+                return (
+                  <label
+                    key={act.actionId}
+                    className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${
+                      checked ? 'border-slate-900 bg-slate-50' : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleMatrixAction(act.actionId)}
+                      className="mt-0.5 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                    />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900">{act.actionName}</p>
+                      {act.description && <p className="text-[11px] text-slate-500 mt-0.5">{act.description}</p>}
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500 py-4">Select a role above to configure granular permissions.</p>
+          )}
+        </Card>
+      )}
+
+      {tab === 'menus' && (
+        <CrudPanel<MenuDto>
+          title="Navigation Menus"
+          addLabel="Add Menu"
+          service={menusService}
+          rowKey={(r) => r.menuId}
+          canWrite={isDeveloper}
+          cacheInvalidatePrefix="lookup:menus"
+          onSaved={() => void loadLookups()}
+          columns={[
+            { key: 'name', header: 'Menu Name', render: (r) => <span className="font-medium text-slate-900">{r.menuName}</span> },
+            { key: 'key', header: 'Menu Key', render: (r) => <span className="font-mono text-xs">{r.menuKey}</span> },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            { name: 'menuName', label: 'Menu Name', type: 'text', required: true },
+            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true },
+          ]}
+        />
+      )}
+
+      {tab === 'actions' && (
+        <CrudPanel<ActionDto>
+          title="System Actions"
+          addLabel="Add Action"
+          service={actionsService}
+          rowKey={(r) => r.actionId}
+          canWrite={isDeveloper}
+          cacheInvalidatePrefix="lookup:actions"
+          onSaved={() => void loadLookups()}
+          columns={[
+            { key: 'name', header: 'Action Name', render: (r) => <span className="font-mono text-xs font-semibold text-slate-900">{r.actionName}</span> },
+            { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            { name: 'actionName', label: 'Action Name', type: 'text', required: true },
+            { name: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
+            { name: 'description', label: 'Description', type: 'textarea' },
+          ]}
+        />
+      )}
+
+      {tab === 'menu-actions' && (
+        <CrudPanel<MenuActionMappingDto>
+          title="Menu-Action Mappings"
+          addLabel="Link Menu & Action"
+          service={menuActionsService}
+          rowKey={(r) => r.menuActionMappingId}
+          canWrite={isDeveloper}
+          columns={[
+            { key: 'menu', header: 'Menu', render: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
+            { key: 'act', header: 'Action', render: (r) => <Badge color="indigo">{r.actionName || `#${r.actionId}`}</Badge> },
+            { key: 'st', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            {
+              name: 'menuId',
+              label: 'Menu',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              options: menus.map((m) => ({ value: m.menuId, label: `${m.menuName} (${m.menuKey})` })),
+            },
+            {
+              name: 'actionId',
+              label: 'Action',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              options: actions.map((a) => ({ value: a.actionId, label: a.actionName })),
+            },
+            { name: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
+          ]}
+        />
+      )}
     </div>
   );
 };
-
-export default SettingsPage;

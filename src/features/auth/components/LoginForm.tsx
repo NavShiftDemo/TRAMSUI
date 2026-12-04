@@ -1,22 +1,24 @@
 import React, { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Mail, LockKeyhole, Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, LockKeyhole, Eye, EyeOff, ArrowRight, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Alert } from '@/components/feedback';
 import { ROUTES } from '@/constants';
-import { useAuthStore } from '@/store/authStore';
+import { authService } from '@/services/auth.service';
+import { useAuthStore, useToastStore } from '@/store';
+import { extractErrorMessage } from '@/utils';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LoginForm: React.FC = () => {
   const navigate = useNavigate();
-  const setUser = useAuthStore((s) => s.setUser);
-  const setToken = useAuthStore((s) => s.setToken);
+  const setSession = useAuthStore((s) => s.setSession);
+  const toastSuccess = useToastStore((s) => s.success);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,93 +32,97 @@ export const LoginForm: React.FC = () => {
 
     setLoading(true);
     try {
-      // Mock login or connect to authService
-      setUser({
-        id: '1',
-        name: 'Demo User',
-        email: email.trim(),
-        role: 'ADMIN',
-      });
-      setToken('mock-jwt-token');
-      navigate(ROUTES.DASHBOARD);
-    } catch {
-      setError('Something went wrong. Please try again.');
+      const res = await authService.login({ email: email.trim(), password });
+      if (!res.success || !res.data?.token) {
+        return setError(res.message || 'Invalid credentials.');
+      }
+
+      const { token, ...userProfile } = res.data;
+      setSession(token, userProfile);
+      toastSuccess(`Welcome back, ${userProfile.name}!`);
+
+      const isDriverOnly =
+        userProfile.roles.length > 0 &&
+        userProfile.roles.every((r) => r.toLowerCase() === 'driver');
+      navigate(isDriverOnly ? ROUTES.DRIVER_PORTAL : ROUTES.DASHBOARD, { replace: true });
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Invalid email or password.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-md shrink-0">
+    <div>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
-        <p className="text-sm text-gray-500 mt-1">
-          Enter your credentials to access your fleet dashboard.
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 mb-1.5">
+          <Shield className="w-3.5 h-3.5" />
+          <span>Workspace Sign In</span>
+        </div>
+        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Access your fleet portal</h2>
+        <p className="text-xs text-slate-500 mt-1">
+          Sign in with your organization credentials to manage assets and dispatch.
         </p>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm">
-          {error}
+        <div className="mb-4">
+          <Alert type="error" message={error} />
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
         <Input
           id="email"
-          label="Email address"
+          label="Email Address"
           type="email"
-          placeholder="name@company.com"
+          autoComplete="email"
+          placeholder="operator@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          leftIcon={<Mail className="w-5 h-5 text-gray-400 shrink-0" />}
+          leftIcon={<Mail className="w-4 h-4 text-slate-400 shrink-0" />}
         />
 
         <Input
           id="password"
           label="Password"
           type={showPassword ? 'text' : 'password'}
-          placeholder="••••••••"
+          autoComplete="current-password"
+          placeholder="Enter your password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          leftIcon={<LockKeyhole className="w-5 h-5 text-gray-400 shrink-0" />}
+          leftIcon={<LockKeyhole className="w-4 h-4 text-slate-400 shrink-0" />}
           rightIcon={
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-gray-400 hover:text-gray-600 focus:outline-none"
+              className="text-slate-400 hover:text-slate-700 focus:outline-none p-1"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           }
         />
 
-        <div className="flex items-center justify-between text-sm">
-          <label className="flex items-center gap-2 cursor-pointer text-gray-600 select-none">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-black focus:ring-black"
-            />
-            Remember me
-          </label>
-          <a
-            href={ROUTES.FORGOT_PASSWORD}
-            className="text-black font-medium hover:underline"
-          >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
+          <Link to={ROUTES.FORGOT_PASSWORD} className="font-medium text-slate-600 hover:text-slate-950">
             Forgot password?
-          </a>
+          </Link>
+          <Link to={ROUTES.REGISTER} className="font-semibold text-indigo-600 hover:text-indigo-700">
+            Create organization →
+          </Link>
         </div>
 
-        <Button
-          type="submit"
-          isLoading={loading}
-          className="w-full py-3 mt-2"
-        >
-          Sign In
+        <Button type="submit" isLoading={loading} size="lg" className="w-full mt-2 shadow-sm">
+          <span>Sign In to Workspace</span>
+          {!loading && <ArrowRight className="w-4 h-4" />}
         </Button>
       </form>
+
+      <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span>Role-based session enforcement</span>
+        <span>v2.0 Enterprise</span>
+      </div>
     </div>
   );
 };

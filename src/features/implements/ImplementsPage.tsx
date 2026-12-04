@@ -1,0 +1,188 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { CrudPanel, PageHeader } from '@/components/common';
+import { Badge, Tabs } from '@/components/ui';
+import {
+  implementAssetsService,
+  implementationMastersService,
+  vehicleCategoriesService,
+} from '@/services/modules.service';
+import {
+  AssetStatus,
+  ImplementAssetDto,
+  ImplementationMasterDto,
+  OwnerShipType,
+  VehicleCategoryDto,
+} from '@/types';
+import { useAuth } from '@/hooks';
+import { useCacheStore, useToastStore } from '@/store';
+import { extractErrorMessage } from '@/utils';
+
+export const ImplementsPage: React.FC = () => {
+  const { hasRole } = useAuth();
+  const isDeveloper = hasRole('Developer');
+  const [tab, setTab] = useState('assets');
+  const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const invalidate = useCacheStore((s) => s.invalidate);
+  const toastSuccess = useToastStore((s) => s.success);
+  const toastError = useToastStore((s) => s.error);
+  const [masters, setMasters] = useState<ImplementationMasterDto[]>([]);
+  const [categories, setCategories] = useState<VehicleCategoryDto[]>([]);
+
+  const loadLookups = useCallback(async () => {
+    try {
+      const [m, c] = await Promise.all([
+        getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      ]);
+      setMasters(m);
+      setCategories(c);
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Could not load implement lookup options.'));
+    }
+  }, [getOrFetch, toastError]);
+
+  const handleQuickCreateMaster = async (implementationName: string): Promise<number | undefined> => {
+    try {
+      const res = await implementationMastersService.create({ implementationName, isActive: true });
+      const created = res.data;
+      if (!created) return undefined;
+      invalidate('lookup:impl-masters');
+      setMasters((prev) => [...prev, created]);
+      toastSuccess(`Implementation master "${created.implementationName}" added.`);
+      return created.implementationMasterId;
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Could not create implementation master.'));
+      return undefined;
+    }
+  };
+
+  const handleQuickCreateCategory = async (categoryName: string): Promise<number | undefined> => {
+    try {
+      const res = await vehicleCategoriesService.create({ categoryName });
+      const created = res.data;
+      if (!created) return undefined;
+      invalidate('lookup:vehicle-categories');
+      setCategories((prev) => [...prev, created]);
+      toastSuccess(`Vehicle category "${created.categoryName}" added.`);
+      return created.vehicleCategoryId;
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Could not create vehicle category.'));
+      return undefined;
+    }
+  };
+
+  useEffect(() => {
+    void loadLookups();
+  }, [loadLookups, tab]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Implements & Attachments"
+        description="Manage physical attachments, implement assets, and master templates."
+      />
+
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        tabs={[
+          { key: 'assets', label: 'Implement Assets' },
+          { key: 'masters', label: 'Implementation Masters' },
+        ]}
+      />
+
+      {tab === 'assets' && (
+        <CrudPanel<ImplementAssetDto>
+          title="Implement Assets"
+          addLabel="Add Implement Asset"
+          service={implementAssetsService}
+          rowKey={(r) => r.implementAssetId}
+          cacheInvalidatePrefix="lookup:impl-assets"
+          columns={[
+            { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.implementCode}</span> },
+            { key: 'name', header: 'Name', render: (r) => r.name || '-' },
+            { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge color="indigo">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'status', header: 'Status', render: (r) => <Badge color={r.status === AssetStatus.Active || r.status === AssetStatus.Available ? 'green' : 'slate'}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
+          ]}
+          fields={[
+            { name: 'implementCode', label: 'Implement Code', type: 'text', required: true },
+            { name: 'name', label: 'Display Name', type: 'text' },
+            {
+              name: 'implementMasterId',
+              label: 'Implementation Master',
+              type: 'select',
+              numericSelect: true,
+              placeholder: 'Search or type new implement...',
+              onCreateOption: handleQuickCreateMaster,
+              options: masters.map((m) => ({ value: m.implementationMasterId, label: m.implementationName })),
+            },
+            {
+              name: 'ownershipType',
+              label: 'Ownership Type',
+              type: 'select',
+              numericSelect: true,
+              defaultValue: OwnerShipType.Own,
+              options: [
+                { value: OwnerShipType.Own, label: 'Own' },
+                { value: OwnerShipType.Rental, label: 'Rental' },
+                { value: OwnerShipType.Lease, label: 'Lease' },
+              ],
+            },
+            {
+              name: 'status',
+              label: 'Status',
+              type: 'select',
+              numericSelect: true,
+              defaultValue: AssetStatus.Active,
+              options: [
+                { value: AssetStatus.Active, label: 'Active' },
+                { value: AssetStatus.Available, label: 'Available' },
+                { value: AssetStatus.Assigned, label: 'Assigned' },
+                { value: AssetStatus.Maintenance, label: 'Maintenance' },
+                { value: AssetStatus.Inactive, label: 'Inactive' },
+              ],
+            },
+            { name: 'imageUrl', label: 'Image URL', type: 'text' },
+            { name: 'description', label: 'Description', type: 'textarea' },
+          ]}
+        />
+      )}
+
+      {tab === 'masters' && (
+        <CrudPanel<ImplementationMasterDto>
+          title="Implementation Masters"
+          addLabel="Add Implementation Master"
+          service={implementationMastersService}
+          rowKey={(r) => r.implementationMasterId}
+          cacheInvalidatePrefix="lookup:impl-masters"
+          allowGlobalTenantToggle={isDeveloper}
+          canEditRow={(r) => isDeveloper || r.tenantId !== 0}
+          canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
+          onSaved={() => void loadLookups()}
+          columns={[
+            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-slate-900">{r.implementationName}</span> },
+            { key: 'cat', header: 'Vehicle Category', render: (r) => r.categoryName || '-' },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
+            { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          ]}
+          fields={[
+            { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true },
+            {
+              name: 'vehicleCategoryId',
+              label: 'Vehicle Category',
+              type: 'select',
+              numericSelect: true,
+              placeholder: 'Search or type new category...',
+              onCreateOption: handleQuickCreateCategory,
+              options: categories.map((c) => ({ value: c.vehicleCategoryId, label: c.categoryName })),
+            },
+            { name: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
+            { name: 'description', label: 'Description', type: 'textarea' },
+          ]}
+        />
+      )}
+    </div>
+  );
+};

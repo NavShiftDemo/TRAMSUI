@@ -1,15 +1,168 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  font-family: 'Inter', sans-serif;
+:root,
+[data-theme='indigo'] {
+  --trams-brand: #4f46e5;
+  --trams-brand-hover: #4338ca;
+  --trams-brand-soft: #eef2ff;
+  --trams-brand-text: #4338ca;
+  --trams-sidebar-bg: #0f172a;
+  --trams-sidebar-active: #4f46e5;
+}
+
+[data-theme='teal'] {
+  --trams-brand: #0d9488;
+  --trams-brand-hover: #0f766e;
+  --trams-brand-soft: #f0fdfa;
+  --trams-brand-text: #0f766e;
+  --trams-sidebar-bg: #042f2e;
+  --trams-sidebar-active: #0d9488;
+}
+
+[data-theme='violet'] {
+  --trams-brand: #7c3aed;
+  --trams-brand-hover: #6d28d9;
+  --trams-brand-soft: #f5f3ff;
+  --trams-brand-text: #6d28d9;
+  --trams-sidebar-bg: #1e1b4b;
+  --trams-sidebar-active: #7c3aed;
+}
+
+[data-theme='amber'] {
+  --trams-brand: #d97706;
+  --trams-brand-hover: #b45309;
+  --trams-brand-soft: #fffbeb;
+  --trams-brand-text: #b45309;
+  --trams-sidebar-bg: #1c1917;
+  --trams-sidebar-active: #d97706;
+}
+
+[data-theme='dark'] {
+  --trams-brand: #0ea5e9;
+  --trams-brand-hover: #0284c7;
+  --trams-brand-soft: #0f172a;
+  --trams-brand-text: #38bdf8;
+  --trams-sidebar-bg: #090d16;
+  --trams-sidebar-active: #0ea5e9;
+}
+
+@layer base {
+  html {
+    font-family: 'Inter', 'Noto Sans Tamil', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}
+
+/* Multi-theme accent & sidebar mappings across existing components */
+[data-theme]:not([data-theme='indigo']) .bg-indigo-600 {
+  background-color: var(--trams-brand) !important;
+}
+
+[data-theme]:not([data-theme='indigo']) .hover\:bg-indigo-700:hover {
+  background-color: var(--trams-brand-hover) !important;
+}
+
+[data-theme]:not([data-theme='indigo']) .text-indigo-600,
+[data-theme]:not([data-theme='indigo']) .text-indigo-700 {
+  color: var(--trams-brand-text) !important;
+}
+
+[data-theme]:not([data-theme='indigo']) .bg-indigo-50 {
+  background-color: var(--trams-brand-soft) !important;
+}
+
+[data-theme]:not([data-theme='indigo']) .border-indigo-500,
+[data-theme]:not([data-theme='indigo']) .border-indigo-600,
+[data-theme]:not([data-theme='indigo']) .focus\:border-indigo-500:focus {
+  border-color: var(--trams-brand) !important;
+}
+
+[data-theme]:not([data-theme='indigo']) .trams-sidebar-shell {
+  background-color: var(--trams-sidebar-bg) !important;
+}
+
+/* Dark Obsidian Theme Surface Overrides */
+[data-theme='dark'] body,
+[data-theme='dark'] .bg-slate-50 {
+  background-color: #0b1120 !important;
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .bg-white,
+[data-theme='dark'] .bg-white\/95,
+[data-theme='dark'] .bg-white\/90 {
+  background-color: #111827 !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme='dark'] .bg-slate-100,
+[data-theme='dark'] .bg-slate-50\/80 {
+  background-color: #1e293b !important;
+}
+
+[data-theme='dark'] .border-slate-200,
+[data-theme='dark'] .border-slate-200\/80,
+[data-theme='dark'] .border-slate-300,
+[data-theme='dark'] .border-slate-100 {
+  border-color: #1f2937 !important;
+}
+
+[data-theme='dark'] .text-slate-900,
+[data-theme='dark'] .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .text-slate-700,
+[data-theme='dark'] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+[data-theme='dark'] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] textarea,
+[data-theme='dark'] select {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 }
 
 .font-serif-accent {
   font-family: 'Instrument Serif', serif;
   font-style: italic;
-  font-weight: 400;
 }

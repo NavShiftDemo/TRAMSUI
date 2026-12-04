@@ -1,2 +1,3 @@
 export * from './LoginPage';
-export * from './components/LoginForm';
+export * from './RegisterPage';
+export * from './ForgotPasswordPage';

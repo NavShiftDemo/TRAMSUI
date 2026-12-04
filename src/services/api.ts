@@ -1,17 +1,34 @@
 import axios from 'axios';
+import {
+  ACTIVE_TENANT_STORAGE_KEY,
+  LANGUAGE_STORAGE_KEY,
+  TOKEN_STORAGE_KEY,
+  USER_STORAGE_KEY,
+} from '../constants';
+import { errorLogger } from './errorLogger.service';
+import { extractErrorMessage } from '../utils';
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 45000,
 });
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const activeTenant = localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY);
+    if (activeTenant !== null && activeTenant !== '' && config.headers) {
+      config.headers['X-Tenant-Id'] = activeTenant;
+    }
+    const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (language && config.headers) {
+      config.headers['Accept-Language'] = language;
     }
     return config;
   },
@@ -21,9 +38,40 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
+    if (axios.isAxiosError(error) && error.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
     }
+
+    const status = error.response?.status as number | undefined;
+    const reqUrl = error.config?.url as string | undefined;
+    const method = (error.config?.method as string | undefined)?.toUpperCase();
+
+    if (status === 401) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+
+      const currentPath = window.location.pathname;
+      if (
+        currentPath !== '/login' &&
+        currentPath !== '/register' &&
+        currentPath !== '/forgot-password' &&
+        !reqUrl?.includes('/auth/login')
+      ) {
+        window.location.href = '/login';
+      }
+    } else if (!status || status >= 500 || status === 408) {
+      const friendlyMessage = extractErrorMessage(error, 'API network or server error.');
+      const diagnosticSuffix = axios.isAxiosError(error) && error.code ? ` (${error.code}: ${error.message})` : '';
+      void errorLogger.logClientError({
+        errorMessage: `${friendlyMessage}${diagnosticSuffix}`,
+        exceptionType: error.code || (status ? `Http${status}` : 'NetworkError'),
+        requestPath: reqUrl || window.location.pathname,
+        httpMethod: method,
+        statusCode: status,
+        source: 'UI-API',
+      });
+    }
+
     return Promise.reject(error);
   }
 );

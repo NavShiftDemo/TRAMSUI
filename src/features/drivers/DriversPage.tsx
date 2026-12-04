@@ -1,14 +1,60 @@
-﻿import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { CrudPanel, PageHeader } from '@/components/common';
+import { Badge } from '@/components/ui';
+import { driversService, usersService } from '@/services/modules.service';
+import { DriverOperatorDto, UserDto } from '@/types';
+import { useCacheStore, useToastStore } from '@/store';
+import { extractErrorMessage } from '@/utils';
 
 export const DriversPage: React.FC = () => {
+  const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const [users, setUsers] = useState<UserDto[]>([]);
+
+  useEffect(() => {
+    void getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items))
+      .then(setUsers)
+      .catch((err) => useToastStore.getState().error(extractErrorMessage(err, 'Could not load user directory.')));
+  }, [getOrFetch]);
+
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 border border-slate-200">
-      <h2 className="text-xl font-bold text-slate-800">Driver Management</h2>
-      <p className="mt-2 text-sm text-slate-500">
-        Feature module: drivers
-      </p>
+    <div>
+      <PageHeader
+        title="Drivers & Operators"
+        description="Manage driver operator profiles, driving licenses, expiry tracking, and equipment specializations."
+      />
+
+      <CrudPanel<DriverOperatorDto>
+        title="Driver Profiles"
+        addLabel="Add Driver Profile"
+        service={driversService}
+        rowKey={(r) => r.driverOperatorId}
+        cacheInvalidatePrefix="lookup:drivers"
+        columns={[
+          { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-slate-900">{r.driverName || `User #${r.userId}`}</span> },
+          { key: 'phone', header: 'Phone', render: (r) => r.driverPhone || '-' },
+          { key: 'lic', header: 'License No.', render: (r) => <span className="font-mono">{r.licenseNo || '-'}</span> },
+          { key: 'exp', header: 'License Expiry', render: (r) => r.licenseExpiryDate || '-' },
+          { key: 'yrs', header: 'Experience', render: (r) => (r.experienceYears != null ? `${r.experienceYears} yrs` : '-') },
+          { key: 'spec', header: 'Specialization', render: (r) => r.specialization || '-' },
+          { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+        ]}
+        fields={[
+          {
+            name: 'userId',
+            label: 'User Account',
+            type: 'select',
+            numericSelect: true,
+            required: true,
+            disabledOnEdit: true,
+            options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
+          },
+          { name: 'licenseNo', label: 'License Number', type: 'text' },
+          { name: 'licenseExpiryDate', label: 'License Expiry Date', type: 'date' },
+          { name: 'experienceYears', label: 'Experience (Years)', type: 'number' },
+          { name: 'specialization', label: 'Specialization', type: 'text', placeholder: 'e.g. Excavator / Heavy Crane' },
+          { name: 'isActive', label: 'Driver Active', type: 'checkbox', defaultValue: true },
+        ]}
+      />
     </div>
   );
 };
-
-export default DriversPage;

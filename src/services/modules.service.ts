@@ -1,0 +1,151 @@
+import api from './api';
+import { createCrudService } from './crud.service';
+import { buildQueryParams } from '../utils';
+import {
+  AccessPermissionDto,
+  AccountNumberDto,
+  ActionDto,
+  AdditionalJobDto,
+  AmountTallyDto,
+  ApiResponse,
+  DashboardSummaryDto,
+  DataAuditDto,
+  DriverOperatorDto,
+  DriverPayrollReportRowDto,
+  ErrorLogDto,
+  ExpenseCategoryDto,
+  ExpenseDto,
+  ExpenseSummaryDto,
+  FinancialReportRowDto,
+  FuelTypeDto,
+  ImplementAssetDto,
+  ImplementationMasterDto,
+  JobDto,
+  JobPaymentDto,
+  MaintenanceTypeDto,
+  MenuActionMappingDto,
+  MenuDto,
+  PagedResult,
+  PaginationQuery,
+  RateCardDto,
+  RoleDto,
+  SalaryConfigDto,
+  TableListDto,
+  TenantDto,
+  UserDto,
+  UserLoginHistoryDto,
+  UserRoleMappingDto,
+  VehicleBrandDto,
+  VehicleCategoryDto,
+  VehicleDto,
+  VehicleMaintenanceRecordDto,
+  VehicleTypeDto,
+  VehicleUtilizationReportRowDto,
+} from '../types';
+
+export const tenantsService = createCrudService<TenantDto>('/tenants');
+export const usersService = createCrudService<UserDto>('/users');
+export const rolesService = createCrudService<RoleDto>('/roles');
+export const userRolesService = {
+  ...createCrudService<UserRoleMappingDto>('/user-roles'),
+  async toggleStatus(id: number, isActive: boolean) {
+    const res = await api.patch<ApiResponse<boolean>>(`/user-roles/${id}/status?isActive=${isActive}`);
+    return res.data;
+  },
+};
+export const driversService = createCrudService<DriverOperatorDto>('/drivers');
+
+export const menusService = {
+  ...createCrudService<MenuDto>('/menus'),
+  async toggleStatus(id: number, isActive: boolean) {
+    const res = await api.patch<ApiResponse<boolean>>(`/menus/${id}/status`, { isActive });
+    return res.data;
+  },
+};
+export const actionsService = createCrudService<ActionDto>('/actions');
+export const menuActionsService = {
+  ...createCrudService<MenuActionMappingDto>('/menu-actions'),
+  async toggleStatus(id: number, isActive: boolean) {
+    const res = await api.patch<ApiResponse<boolean>>(`/menu-actions/${id}/status?isActive=${isActive}`);
+    return res.data;
+  },
+};
+export const accessPermissionsService = {
+  ...createCrudService<AccessPermissionDto>('/access-permissions'),
+  async sync(payload: { roleId?: number; userId?: number; actionIds: number[] }) {
+    const res = await api.post<ApiResponse<boolean>>('/access-permissions/sync', payload);
+    return res.data;
+  },
+  async toggleStatus(id: number, isActive: boolean) {
+    const res = await api.patch<ApiResponse<boolean>>(`/access-permissions/${id}/status?isActive=${isActive}`);
+    return res.data;
+  },
+};
+
+export const fuelTypesService = createCrudService<FuelTypeDto>('/vehicle-master/fuel-types');
+export const vehicleBrandsService = createCrudService<VehicleBrandDto>('/vehicle-master/vehicle-brands');
+export const vehicleCategoriesService = createCrudService<VehicleCategoryDto>('/vehicle-master/vehicle-categories');
+export const vehicleTypesService = createCrudService<VehicleTypeDto>('/vehicle-master/vehicle-types');
+export const vehiclesService = createCrudService<VehicleDto>('/vehicle-master/vehicles');
+
+export const implementationMastersService = createCrudService<ImplementationMasterDto>('/implementation-masters');
+export const implementAssetsService = createCrudService<ImplementAssetDto>('/implement-assets');
+
+export const maintenanceTypesService = createCrudService<MaintenanceTypeDto>('/maintenance-types');
+export const maintenanceRecordsService = createCrudService<VehicleMaintenanceRecordDto>('/vehicle-maintenance-records');
+
+export const expenseCategoriesService = createCrudService<ExpenseCategoryDto>('/expense-categories');
+export const expensesService = {
+  ...createCrudService<ExpenseDto>('/expenses'),
+  async getSummary(filter?: PaginationQuery): Promise<ExpenseSummaryDto> {
+    const res = await api.get<ApiResponse<ExpenseSummaryDto>>(`/expenses/summary${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+};
+
+export const rateCardsService = createCrudService<RateCardDto>('/rate-cards');
+export const jobsService = createCrudService<JobDto>('/jobs');
+export const additionalJobsService = createCrudService<AdditionalJobDto>('/additional-jobs');
+export const jobPaymentsService = createCrudService<JobPaymentDto>('/job-payments');
+
+export const accountNumbersService = createCrudService<AccountNumberDto>('/accounts');
+export const amountTalliesService = createCrudService<AmountTallyDto>('/amount-tallies');
+export const salaryConfigsService = createCrudService<SalaryConfigDto>('/salary-configs');
+
+export const reportsService = {
+  async getDashboard(): Promise<DashboardSummaryDto> {
+    const res = await api.get<ApiResponse<DashboardSummaryDto>>('/reports/dashboard');
+    return res.data.data;
+  },
+  async getFinancial(filter?: PaginationQuery): Promise<PagedResult<FinancialReportRowDto>> {
+    const res = await api.get<ApiResponse<PagedResult<FinancialReportRowDto>>>(`/reports/financial${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+  async getVehicleUtilization(filter?: PaginationQuery): Promise<PagedResult<VehicleUtilizationReportRowDto>> {
+    const res = await api.get<ApiResponse<PagedResult<VehicleUtilizationReportRowDto>>>(`/reports/vehicle-utilization${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+  async getDriverPayroll(filter?: PaginationQuery): Promise<PagedResult<DriverPayrollReportRowDto>> {
+    const res = await api.get<ApiResponse<PagedResult<DriverPayrollReportRowDto>>>(`/reports/driver-payroll${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+};
+
+export const systemLogsService = {
+  async getErrorLogs(filter?: PaginationQuery): Promise<PagedResult<ErrorLogDto>> {
+    const res = await api.get<ApiResponse<PagedResult<ErrorLogDto>>>(`/system/error-logs${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+  async getDataAudits(filter?: PaginationQuery): Promise<PagedResult<DataAuditDto>> {
+    const res = await api.get<ApiResponse<PagedResult<DataAuditDto>>>(`/system/data-audits${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+  async getTables(filter?: PaginationQuery): Promise<PagedResult<TableListDto>> {
+    const res = await api.get<ApiResponse<PagedResult<TableListDto>>>(`/system/tables${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+  async getLoginHistories(filter?: PaginationQuery): Promise<PagedResult<UserLoginHistoryDto>> {
+    const res = await api.get<ApiResponse<PagedResult<UserLoginHistoryDto>>>(`/system/login-histories${buildQueryParams(filter)}`);
+    return res.data.data;
+  },
+};
