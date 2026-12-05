@@ -2,6 +2,7 @@ import React from 'react';
 import { BarChart3, CarFront, ShieldCheck, Truck, Wrench } from 'lucide-react';
 import { Navbar } from '@/components/common';
 import { APP_FULL_NAME, APP_NAME } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface AuthShellProps {
   children: React.ReactNode;
@@ -85,7 +86,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#191B17] border border-[#30342C] text-[11px] sm:text-xs font-medium text-[#C4F000]">
                   <span className="w-2 h-2 rounded-full bg-[#C4F000] shrink-0" />
-                  <span>{badgeText}</span>
+                  <span>{t(badgeText)}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#20221D] border border-[#30342C] text-[11px] font-semibold tracking-wide text-[#E5E8E2]">
                   <Truck className="w-3.5 h-3.5 text-[#C4F000]" />
@@ -94,14 +95,14 @@ export const AuthShell: React.FC<AuthShellProps> = ({
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-5xl font-semibold text-white leading-[1.1] tracking-tight">
-                {headlineTop}
+                {t(headlineTop)}
                 <br />
-                {headlineBottom}
-                <span className="text-[#C4F000]">{headlineAccent}</span>.
+                {t(headlineBottom)}
+                <span className="text-[#C4F000]">{t(headlineAccent)}</span>.
               </h1>
 
               <p className="text-sm xl:text-base text-[#A5AAA0] leading-relaxed max-w-xl">
-                {subtext}
+                {t(subtext)}
               </p>
 
               <div className="hidden lg:grid grid-cols-2 gap-3 pt-2">
@@ -114,8 +115,8 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white">{title}</p>
-                      <p className="text-[11px] text-[#A5AAA0] mt-0.5 leading-snug">{desc}</p>
+                      <p className="text-xs font-semibold text-white">{t(title)}</p>
+                      <p className="text-[11px] text-[#A5AAA0] mt-0.5 leading-snug">{t(desc)}</p>
                     </div>
                   </div>
                 ))}
@@ -146,8 +147,8 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">{title}</p>
-                    <p className="text-[11px] text-[#A5AAA0] mt-0.5 leading-snug">{desc}</p>
+                    <p className="text-xs font-semibold text-white">{t(title)}</p>
+                    <p className="text-[11px] text-[#A5AAA0] mt-0.5 leading-snug">{t(desc)}</p>
                   </div>
                 </div>
               ))}

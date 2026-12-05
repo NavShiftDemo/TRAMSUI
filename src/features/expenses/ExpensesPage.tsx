@@ -15,13 +15,12 @@ import {
   VehicleDto,
   VehicleMaintenanceRecordDto,
 } from '@/types';
-import { useAuth, useTranslation } from '@/hooks';
+import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage, formatCurrency, formatVehicleOptionLabel, todayInputDate } from '@/utils';
 
 export const ExpensesPage: React.FC = () => {
   const { hasRole } = useAuth();
-  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const [tab, setTab] = useState('expenses');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);

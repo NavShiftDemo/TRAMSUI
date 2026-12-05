@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
-import { useTranslation } from '@/hooks/useTranslation';
 import { Button } from './Button';
 
 interface ModalProps {
@@ -29,8 +28,6 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   size = 'md',
 }) => {
-  const { t } = useTranslation();
-
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {

@@ -40,6 +40,7 @@ import { ExpenseDonutChart } from './components/ExpenseDonutChart';
 
 export const DashboardPage: React.FC = () => {
   const { user, activeTenantId } = useAuth();
+  const { t } = useTranslation();
   const toastError = useToastStore((s) => s.error);
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummaryDto | null>(null);

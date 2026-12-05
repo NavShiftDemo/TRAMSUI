@@ -38,12 +38,12 @@ export const ToastContainer: React.FC = () => {
           >
             {cfg.icon}
             <div className="flex-1 min-w-0">
-              {t.title && <p className="text-xs font-semibold">{t.title}</p>}
-              <p className="text-xs leading-relaxed text-secondary break-words">{t.message}</p>
+              {item.title && <p className="text-xs font-semibold">{t(item.title)}</p>}
+              <p className="text-xs leading-relaxed text-secondary break-words">{t(item.message)}</p>
             </div>
             <button
               type="button"
-              onClick={() => removeToast(t.id)}
+              onClick={() => removeToast(item.id)}
               className="text-muted hover:text-ink p-0.5 transition-colors"
             >
               <X className="w-3.5 h-3.5" />

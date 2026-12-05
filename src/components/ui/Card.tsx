@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from '@/hooks/useTranslation';
 
 interface CardProps {
   children: React.ReactNode;

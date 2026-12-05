@@ -18,13 +18,12 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
-import { useAuth, useTranslation } from '@/hooks';
+import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
   const { hasRole } = useAuth();
-  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
