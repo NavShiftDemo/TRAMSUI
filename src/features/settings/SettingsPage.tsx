@@ -18,12 +18,13 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -241,9 +242,8 @@ export const SettingsPage: React.FC = () => {
                 return (
                   <label
                     key={act.actionId}
-                    className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${
-                      checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
-                    }`}
+                    className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
+                      }`}
                   >
                     <input
                       type="checkbox"

@@ -23,7 +23,8 @@ import {
   VehicleDto,
 } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatCurrency, formatDateTime } from '@/utils';
+import { useTranslation } from '@/hooks';
+import { extractErrorMessage, formatCurrency, formatDateTime, formatVehicleOptionLabel } from '@/utils';
 
 const unitOptions = [
   { value: UnitsType.Hours, label: 'Hours' },
@@ -39,6 +40,7 @@ const settlementOptions = [
 ];
 
 export const JobsPage: React.FC = () => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState('jobs');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -120,11 +122,11 @@ export const JobsPage: React.FC = () => {
                     <span className="font-semibold">
                       {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
                     </span>{' '}
-                    • Driver:{' '}
+                    • {t('Driver')}:{' '}
                     <span className="font-semibold">
-                      {lastCreatedJob.driverName || `#${lastCreatedJob.driverId}`}
+                      {lastCreatedJob.driverName ? t(lastCreatedJob.driverName) : `#${lastCreatedJob.driverId}`}
                     </span>{' '}
-                    • Amount: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
+                    • {t('Amount')}: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
                   </p>
                 </div>
               </div>
@@ -180,7 +182,7 @@ export const JobsPage: React.FC = () => {
                 type: 'select',
                 numericSelect: true,
                 required: true,
-                options: vehicles.map((v) => ({ value: v.vehicleId, label: `${v.vehicleNumber} ${v.modelName || ''}` })),
+                options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
               },
               {
                 name: 'driverId',
@@ -258,7 +260,7 @@ export const JobsPage: React.FC = () => {
               type: 'select',
               numericSelect: true,
               required: true,
-              options: vehicles.map((v) => ({ value: v.vehicleId, label: v.vehicleNumber })),
+              options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
             },
             {
               name: 'implementAssetId',

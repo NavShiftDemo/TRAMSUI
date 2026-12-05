@@ -9,7 +9,7 @@ import {
 import { MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
 import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, todayInputDate } from '@/utils';
+import { extractErrorMessage, formatVehicleOptionLabel, todayInputDate } from '@/utils';
 
 export const MaintenancePage: React.FC = () => {
   const { hasRole } = useAuth();
@@ -92,7 +92,7 @@ export const MaintenancePage: React.FC = () => {
               type: 'select',
               numericSelect: true,
               required: true,
-              options: vehicles.map((v) => ({ value: v.vehicleId, label: `${v.vehicleNumber} ${v.modelName || ''}` })),
+              options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
             },
             {
               name: 'maintenanceTypeId',

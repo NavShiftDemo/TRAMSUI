@@ -15,12 +15,13 @@ import {
   VehicleDto,
   VehicleMaintenanceRecordDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatCurrency, todayInputDate } from '@/utils';
+import { extractErrorMessage, formatCurrency, formatVehicleOptionLabel, todayInputDate } from '@/utils';
 
 export const ExpensesPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const [tab, setTab] = useState('expenses');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
@@ -160,17 +161,23 @@ export const ExpensesPage: React.FC = () => {
               label: 'Vehicle',
               type: 'select',
               numericSelect: true,
-              options: vehicles.map((v) => ({ value: v.vehicleId, label: v.vehicleNumber })),
+              options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
             },
             {
               name: 'vehicleMaintenanceRecordId',
               label: 'Maintenance Record (Optional)',
               type: 'select',
               numericSelect: true,
-              options: maintRecords.map((m) => ({
-                value: m.vehicleMaintenanceRecordId,
-                label: `#${m.vehicleMaintenanceRecordId} - ${m.vehicleNumber || m.vehicleId} (${m.serviceDate})`,
-              })),
+              options: maintRecords.map((m) => {
+                const matchedVehicle = vehicles.find((v) => v.vehicleId === m.vehicleId);
+                const vehicleLabel = matchedVehicle
+                  ? formatVehicleOptionLabel(matchedVehicle)
+                  : m.vehicleNumber || String(m.vehicleId);
+                return {
+                  value: m.vehicleMaintenanceRecordId,
+                  label: `#${m.vehicleMaintenanceRecordId} - ${vehicleLabel} (${m.serviceDate})`,
+                };
+              }),
             },
             { name: 'vendorName', label: 'Vendor Name', type: 'text' },
             { name: 'billNumber', label: 'Bill / Invoice No.', type: 'text' },

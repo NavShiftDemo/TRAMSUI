@@ -296,17 +296,15 @@ export const Select: React.FC<SelectProps> = ({
         onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${
-          compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
-        } ${
-          disabled
+        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
+          } ${disabled
             ? 'bg-subtle text-muted cursor-not-allowed border-line'
             : error
               ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
               : open
                 ? 'border-accent-border ring-2 ring-accent/40'
                 : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
-        } ${className}`}
+          } ${className}`}
       >
         <span className={`truncate ${selectedOption ? 'text-ink font-medium' : 'text-muted'}`}>
           {selectedOption ? selectedOption.translatedLabel : t(placeholder)}
@@ -328,9 +326,8 @@ export const Select: React.FC<SelectProps> = ({
             </span>
           )}
           <ChevronDown
-            className={`w-4 h-4 text-muted transition-transform duration-150 ${
-              open ? 'rotate-180 text-accent-text' : ''
-            }`}
+            className={`w-4 h-4 text-muted transition-transform duration-150 ${open ? 'rotate-180 text-accent-text' : ''
+              }`}
           />
         </span>
       </button>
@@ -376,11 +373,10 @@ export const Select: React.FC<SelectProps> = ({
                         onClick={toggleVoiceSearch}
                         title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
                         aria-label={t('Voice input')}
-                        className={`p-0.5 rounded transition ${
-                          isVoiceListening
+                        className={`p-0.5 rounded transition ${isVoiceListening
                             ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
                             : 'text-muted hover:text-accent-text'
-                        }`}
+                          }`}
                       >
                         {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
                       </button>
@@ -416,13 +412,12 @@ export const Select: React.FC<SelectProps> = ({
                       type="button"
                       onClick={() => handleSelect(opt)}
                       onMouseEnter={() => setHighlightIdx(idx)}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm text-left transition-colors ${
-                        isSelected
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm text-left transition-colors ${isSelected
                           ? 'bg-accent-soft text-accent-text font-semibold'
                           : isHighlighted
                             ? 'bg-subtle text-ink'
                             : 'text-secondary hover:bg-elevated hover:text-ink'
-                      }`}
+                        }`}
                     >
                       <span className="truncate">{opt.translatedLabel}</span>
                       {isSelected && <Check className="w-4 h-4 text-accent-text shrink-0" />}
@@ -438,11 +433,10 @@ export const Select: React.FC<SelectProps> = ({
                     disabled={creating}
                     onClick={() => void handleCreate()}
                     onMouseEnter={() => setHighlightIdx(filteredOptions.length)}
-                    className={`w-full flex items-center gap-2 px-3 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-left transition-colors ${
-                      highlightIdx === filteredOptions.length || filteredOptions.length === 0
+                    className={`w-full flex items-center gap-2 px-3 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-left transition-colors ${highlightIdx === filteredOptions.length || filteredOptions.length === 0
                         ? 'bg-accent text-accent-ink'
                         : 'bg-accent-soft text-accent-text hover:bg-accent/25'
-                    }`}
+                      }`}
                   >
                     {creating ? (
                       <Loader2 className="w-4 h-4 animate-spin shrink-0" />

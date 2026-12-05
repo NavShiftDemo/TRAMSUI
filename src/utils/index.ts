@@ -195,3 +195,17 @@ export function buildQueryParams(params?: Record<string, string | number | boole
   const str = search.toString();
   return str ? `?${str}` : '';
 }
+
+export function formatVehicleOptionLabel(v: {
+  brandName?: string | null;
+  modelName?: string | null;
+  vehicleNumber?: string | null;
+  vehicleId?: number;
+}): string {
+  const parts = [v.brandName, v.modelName, v.vehicleNumber]
+    .map((s) => (typeof s === 'string' ? s.trim() : ''))
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(' - ') : `#${v.vehicleId ?? ''}`;
+}
+
+export * from './translateNode';

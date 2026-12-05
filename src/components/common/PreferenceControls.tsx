@@ -122,7 +122,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
               className="pl-7 pr-2 py-1.5 rounded-xl text-xs font-medium bg-accent-soft text-accent-text border border-accent-border hover:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 max-w-[175px] sm:max-w-[220px] truncate"
             >
               <option value="">
-                {user?.tenantName ? `${user.tenantName} (Home)` : 'Default Tenant'}
+                {user?.tenantName ? `${user.tenantName} (${t('Home')})` : t('Default Tenant')}
               </option>
               <option value="0">{t('All Tenants (System)')}</option>
               {tenants.map((tenant) => (
@@ -174,7 +174,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
               className="w-2.5 h-2.5 rounded-full border border-obsidian/30 shrink-0"
               style={{ backgroundColor: currentThemeObj.swatch }}
             />
-            <span className="hidden xl:inline">{currentThemeObj.label}</span>
+            <span className="hidden xl:inline">{t(currentThemeObj.label)}</span>
           </button>
 
           {themeMenuOpen && (
@@ -208,7 +208,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
                               style={{ backgroundColor: item.swatch }}
                             />
                           </span>
-                          <span>{item.label}</span>
+                          <span>{t(item.label)}</span>
                         </span>
                         {selected && <ShieldCheck className="w-3.5 h-3.5 text-accent-text" />}
                       </button>

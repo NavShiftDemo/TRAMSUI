@@ -5,12 +5,14 @@ import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
 import { ROUTES } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const toastSuccess = useToastStore((s) => s.success);
 
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -131,8 +133,8 @@ export const RegisterPage: React.FC = () => {
             </h2>
             <p className="text-xs text-[#A5AAA0] truncate">
               {step === 'form'
-                ? 'Step 1 of 2 — Enter organization and primary owner account details'
-                : `Step 2 of 2 — Enter the 6-digit OTP sent to ${form.ownerEmail}`}
+                ? t('Step 1 of 2 — Enter organization and primary owner account details')
+                : `${t('Step 2 of 2 — Enter the 6-digit OTP sent to')} ${form.ownerEmail}`}
             </p>
           </div>
         </div>
@@ -246,7 +248,7 @@ export const RegisterPage: React.FC = () => {
                 }}
                 className="font-semibold text-[#C4F000] hover:underline"
               >
-                Verify pending OTP →
+                {t('Verify pending OTP →')}
               </button>
             </div>
             <Button type="submit" isLoading={loading} className="w-full sm:w-auto">
@@ -286,7 +288,7 @@ export const RegisterPage: React.FC = () => {
               onClick={() => setStep('form')}
               className="text-secondary hover:text-ink"
             >
-              ← Back to registration details
+              {t('← Back to registration details')}
             </button>
             <button
               type="button"
@@ -294,7 +296,7 @@ export const RegisterPage: React.FC = () => {
               onClick={() => void handleResend()}
               className="font-semibold text-accent-text hover:underline disabled:opacity-40"
             >
-              {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
+              {cooldown > 0 ? `${t('Resend OTP in')} ${cooldown}s` : t('Resend OTP')}
             </button>
           </div>
         </form>

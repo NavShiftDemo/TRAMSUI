@@ -45,6 +45,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
   subtext = 'Unified multi-tenant control for vehicles, implements, driver operations, maintenance tracking, and reconciled job billing.',
   cardMaxWidth = 'max-w-md',
 }) => {
+  const { t } = useTranslation();
   const isWideCard = cardMaxWidth === 'max-w-2xl';
 
   return (
@@ -78,9 +79,8 @@ export const AuthShell: React.FC<AuthShellProps> = ({
           <div className="flex-1 my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 items-start lg:items-center">
             {/* Left Section: Brand Identity, Headline & Highlights */}
             <div
-              className={`text-[#F5F6F6] space-y-4 sm:space-y-5 ${
-                isWideCard ? 'lg:col-span-5' : 'lg:col-span-7'
-              }`}
+              className={`text-[#F5F6F6] space-y-4 sm:space-y-5 ${isWideCard ? 'lg:col-span-5' : 'lg:col-span-7'
+                }`}
             >
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#191B17] border border-[#30342C] text-[11px] sm:text-xs font-medium text-[#C4F000]">
@@ -124,14 +124,12 @@ export const AuthShell: React.FC<AuthShellProps> = ({
 
             {/* Right Section: Auth Form Card */}
             <div
-              className={`w-full ${cardMaxWidth} mx-auto ${
-                isWideCard ? 'lg:col-span-7 lg:max-w-2xl lg:ml-auto lg:mr-0' : 'lg:col-span-5 lg:ml-auto lg:mr-0'
-              }`}
+              className={`w-full ${cardMaxWidth} mx-auto ${isWideCard ? 'lg:col-span-7 lg:max-w-2xl lg:ml-auto lg:mr-0' : 'lg:col-span-5 lg:ml-auto lg:mr-0'
+                }`}
             >
               <div
-                className={`bg-[#191B17] text-[#F5F6F6] rounded-2xl sm:rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] border border-[#30342C] ring-1 ring-white/[0.05] ${
-                  isWideCard ? 'p-5 sm:p-6' : 'p-5 sm:p-7'
-                }`}
+                className={`bg-[#191B17] text-[#F5F6F6] rounded-2xl sm:rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] border border-[#30342C] ring-1 ring-white/[0.05] ${isWideCard ? 'p-5 sm:p-6' : 'p-5 sm:p-7'
+                  }`}
               >
                 {children}
               </div>

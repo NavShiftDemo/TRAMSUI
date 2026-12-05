@@ -297,7 +297,7 @@ export function CrudPanel<T>({
                     disabled={disabled}
                     searchable={field.searchable ?? true}
                     clearable={field.clearable ?? !field.required}
-                    placeholder={field.placeholder || `Select ${field.label}`}
+                    placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
                     value={val === undefined || val === null ? '' : String(val)}
                     options={field.options || []}
                     onCreateOption={field.onCreateOption}
@@ -314,7 +314,7 @@ export function CrudPanel<T>({
                     label={field.label}
                     required={field.required}
                     disabled={disabled}
-                    placeholder={field.placeholder || `Select ${field.label}`}
+                    placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
                     value={String(val ?? '')}
                     onChange={(nextIso) => setFormState((s) => ({ ...s, [field.name]: nextIso }))}
                   />

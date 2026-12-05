@@ -46,6 +46,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       placeholder,
       disabled,
       readOnly,
+      required,
       ...props
     },
     ref
@@ -75,17 +76,21 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             htmlFor={id}
             className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-secondary uppercase tracking-wider`}
           >
-            {t(label)}
+            <span>{t(label)}</span>
+            {required && (
+              <span className="text-rose-600 font-bold text-sm leading-none" title={t('Required')} aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
         )}
         <div
-          className={`flex items-center gap-2 border rounded-xl px-3 bg-input-bg transition focus-within:ring-2 ${
-            disabled
+          className={`flex items-center gap-2 border rounded-xl px-3 bg-input-bg transition focus-within:ring-2 ${disabled
               ? 'bg-subtle border-line text-muted'
               : error
                 ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/20'
                 : 'border-input-border hover:border-line-strong focus-within:border-accent-border focus-within:ring-accent/40'
-          }`}
+            }`}
         >
           {leftIcon}
           <input
@@ -94,6 +99,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             type={type}
             disabled={disabled}
             readOnly={readOnly}
+            required={required}
             placeholder={placeholder ? t(placeholder) : undefined}
             className={`w-full ${compact ? 'py-1.5 sm:py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-muted ${className}`}
             {...props}
@@ -104,11 +110,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               onClick={toggleListening}
               title={isListening ? t('Listening... Speak now') : t('Voice input')}
               aria-label={t('Voice input')}
-              className={`p-1 rounded-lg transition shrink-0 ${
-                isListening
+              className={`p-1 rounded-lg transition shrink-0 ${isListening
                   ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse ring-1 ring-rose-300 dark:ring-rose-500/40'
                   : 'text-muted hover:text-accent-text hover:bg-accent-soft'
-              }`}
+                }`}
             >
               {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
             </button>

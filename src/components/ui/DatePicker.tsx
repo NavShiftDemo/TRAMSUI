@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface DatePickerProps {
   id?: string;
@@ -69,6 +70,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   compact = false,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const today = useMemo(() => new Date(), []);
   const todayIso = toIso(today.getFullYear(), today.getMonth(), today.getDate());
   const selectedParsed = useMemo(() => parseIsoDate(value), [value]);
@@ -204,17 +206,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
-        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${
-          compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
-        } ${
-          disabled
+        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
+          } ${disabled
             ? 'bg-subtle text-muted cursor-not-allowed border-line'
             : error
               ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
               : open
                 ? 'border-accent-border ring-2 ring-accent/40'
                 : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
-        } ${className}`}
+          } ${className}`}
       >
         <span className={`truncate tabular-nums ${displayValue ? 'text-ink font-medium' : 'text-muted'}`}>
           {displayValue || placeholder}
@@ -275,7 +275,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 >
                   {MONTH_NAMES.map((mName, idx) => (
                     <option key={mName} value={idx}>
-                      {mName}
+                      {t(mName)}
                     </option>
                   ))}
                 </select>
@@ -331,13 +331,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                       onChange?.(cellIso);
                       setOpen(false);
                     }}
-                    className={`h-9 sm:h-8 w-full rounded-lg text-xs font-medium transition-colors flex items-center justify-center ${
-                      isSelected
+                    className={`h-9 sm:h-8 w-full rounded-lg text-xs font-medium transition-colors flex items-center justify-center ${isSelected
                         ? 'bg-accent text-accent-ink font-semibold shadow-sm'
                         : isToday
                           ? 'bg-accent-soft text-accent-text font-semibold ring-1 ring-accent-border'
                           : 'text-ink hover:bg-subtle'
-                    }`}
+                      }`}
                   >
                     {day}
                   </button>
@@ -355,7 +354,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 }}
                 className="font-semibold text-accent-text hover:bg-accent-soft px-2 py-1 rounded-lg transition-colors"
               >
-                Today
+                {t('Today')}
               </button>
               {clearable && (
                 <button
@@ -366,7 +365,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   }}
                   className="font-medium text-secondary hover:text-ink px-2 py-1 rounded-lg hover:bg-subtle transition-colors"
                 >
-                  Clear
+                  {t('Clear')}
                 </button>
               )}
             </div>

@@ -34,7 +34,7 @@ import {
   VehicleMaintenanceRecordDto,
 } from '@/types';
 import { extractErrorMessage, formatCurrency, formatDateTime } from '@/utils';
-import { useAuth, usePaginatedResource } from '@/hooks';
+import { useAuth, usePaginatedResource, useTranslation } from '@/hooks';
 import { useToastStore } from '@/store';
 import { ExpenseDonutChart } from './components/ExpenseDonutChart';
 
@@ -228,7 +228,7 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.REPORTS}
               className="text-xs font-semibold text-accent-text hover:underline"
             >
-              Full reports
+              {t('Full reports')}
             </Link>
           }
         >
@@ -291,7 +291,7 @@ export const DashboardPage: React.FC = () => {
           title="Expense Category Breakdown"
           subtitle={
             expenseSummary
-              ? `${expenseSummary.totalCount} categorized entries totaling ${formatCurrency(expenseSummary.totalAmount)}`
+              ? `${expenseSummary.totalCount} ${t('categorized entries totaling')} ${formatCurrency(expenseSummary.totalAmount)}`
               : 'Live spend distribution across cost centers'
           }
           action={
@@ -299,7 +299,7 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.EXPENSES}
               className="text-xs font-semibold text-accent-text hover:underline"
             >
-              Inspect expenses
+              {t('Inspect expenses')}
             </Link>
           }
         >
@@ -338,7 +338,7 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.JOBS}
               className="text-xs font-semibold text-accent-text hover:underline"
             >
-              View all
+              {t('View all')}
             </Link>
           }
         >
@@ -396,7 +396,7 @@ export const DashboardPage: React.FC = () => {
               to={ROUTES.EXPENSES}
               className="text-xs font-semibold text-accent-text hover:underline"
             >
-              View all
+              {t('View all')}
             </Link>
           }
         >

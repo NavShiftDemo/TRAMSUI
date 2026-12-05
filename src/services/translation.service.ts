@@ -2,7 +2,7 @@ import api from './api';
 import { ApiResponse, AppLanguage, TranslateBatchResponse } from '../types';
 
 const STORAGE_CACHE_KEY = 'trams_i18n_dynamic_cache_v1';
-const MAX_CACHE_ENTRIES = 800;
+const MAX_CACHE_ENTRIES = 1200;
 
 type Listener = () => void;
 
@@ -37,9 +37,10 @@ function loadStorageCache(): void {
 function persistStorageCache(): void {
   try {
     const entries = Array.from(memoryCache.entries());
-    const trimmed = entries.length > MAX_CACHE_ENTRIES
-      ? entries.slice(entries.length - MAX_CACHE_ENTRIES)
-      : entries;
+    const trimmed =
+      entries.length > MAX_CACHE_ENTRIES
+        ? entries.slice(entries.length - MAX_CACHE_ENTRIES)
+        : entries;
     localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(Object.fromEntries(trimmed)));
   } catch {
     // Ignore quota errors
@@ -73,42 +74,44 @@ async function flushQueue(): Promise<void> {
 
   await Promise.all(
     batches.map(async ([targetLanguage, textsSet]) => {
-      const texts = Array.from(textsSet).slice(0, 100);
-      if (texts.length === 0) return;
+      const allTexts = Array.from(textsSet);
+      if (allTexts.length === 0) return;
 
-      texts.forEach((t) => inFlight.add(makeKey(targetLanguage, t)));
+      for (let i = 0; i < allTexts.length; i += 80) {
+        const chunk = allTexts.slice(i, i + 80);
+        chunk.forEach((t) => inFlight.add(makeKey(targetLanguage, t)));
 
-      try {
-        const res = await api.post<ApiResponse<TranslateBatchResponse>>('/system/translate', {
-          targetLanguage,
-          sourceLanguage: 'auto',
-          texts,
-        });
-        const map = res.data?.data?.translations ?? {};
-        let updated = false;
-        Object.entries(map).forEach(([source, translated]) => {
-          if (typeof translated === 'string' && translated.trim()) {
-            memoryCache.set(makeKey(targetLanguage, source), translated);
-            updated = true;
+        try {
+          const res = await api.post<ApiResponse<TranslateBatchResponse>>('/system/translate', {
+            targetLanguage,
+            sourceLanguage: 'auto',
+            texts: chunk,
+          });
+          const map = res.data?.data?.translations ?? {};
+          let updated = false;
+          Object.entries(map).forEach(([source, translated]) => {
+            if (typeof translated === 'string' && translated.trim()) {
+              memoryCache.set(makeKey(targetLanguage, source), translated);
+              updated = true;
+            }
+          });
+
+          chunk.forEach((source) => {
+            const key = makeKey(targetLanguage, source);
+            if (!memoryCache.has(key)) {
+              memoryCache.set(key, source);
+            }
+          });
+
+          if (updated) {
+            persistStorageCache();
+            notifyListeners();
           }
-        });
-
-        // Cache fallbacks so unchanged items are not repeatedly re-requested
-        texts.forEach((source) => {
-          const key = makeKey(targetLanguage, source);
-          if (!memoryCache.has(key)) {
-            memoryCache.set(key, source);
-          }
-        });
-
-        if (updated) {
-          persistStorageCache();
-          notifyListeners();
+        } catch {
+          // Leave original fallback values intact on transient network failure
+        } finally {
+          chunk.forEach((t) => inFlight.delete(makeKey(targetLanguage, t)));
         }
-      } catch {
-        // Leave original fallback values intact on transient network failure
-      } finally {
-        texts.forEach((t) => inFlight.delete(makeKey(targetLanguage, t)));
       }
     })
   );
@@ -142,10 +145,8 @@ export const translationService = {
         set = new Set<string>();
         pendingByLang.set(targetLanguage, set);
       }
-      if (set.size < 100) {
-        set.add(trimmed);
-        queuedAny = true;
-      }
+      set.add(trimmed);
+      queuedAny = true;
     });
 
     if (queuedAny && flushTimer === null) {
