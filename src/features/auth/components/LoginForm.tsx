@@ -55,12 +55,12 @@ export const LoginForm: React.FC = () => {
   return (
     <div>
       <div className="mb-6">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 mb-1.5">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C4F000] mb-1.5">
           <Shield className="w-3.5 h-3.5" />
           <span>Workspace Sign In</span>
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Access your fleet portal</h2>
-        <p className="text-xs text-slate-500 mt-1">
+        <h2 className="text-2xl font-bold text-white tracking-tight">Access your fleet portal</h2>
+        <p className="text-xs text-[#A5AAA0] mt-1">
           Sign in with your organization credentials to manage assets and dispatch.
         </p>
       </div>
@@ -80,7 +80,7 @@ export const LoginForm: React.FC = () => {
           placeholder="operator@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          leftIcon={<Mail className="w-4 h-4 text-slate-400 shrink-0" />}
+          leftIcon={<Mail className="w-4 h-4 text-[#A5AAA0] shrink-0" />}
         />
 
         <Input
@@ -91,12 +91,12 @@ export const LoginForm: React.FC = () => {
           placeholder="Enter your password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          leftIcon={<LockKeyhole className="w-4 h-4 text-slate-400 shrink-0" />}
+          leftIcon={<LockKeyhole className="w-4 h-4 text-[#A5AAA0] shrink-0" />}
           rightIcon={
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-slate-400 hover:text-slate-700 focus:outline-none p-1"
+              className="text-[#A5AAA0] hover:text-white focus:outline-none p-1"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -105,10 +105,10 @@ export const LoginForm: React.FC = () => {
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
-          <Link to={ROUTES.FORGOT_PASSWORD} className="font-medium text-slate-600 hover:text-slate-950">
+          <Link to={ROUTES.FORGOT_PASSWORD} className="font-medium text-[#A5AAA0] hover:text-white transition-colors">
             Forgot password?
           </Link>
-          <Link to={ROUTES.REGISTER} className="font-semibold text-indigo-600 hover:text-indigo-700">
+          <Link to={ROUTES.REGISTER} className="font-semibold text-[#C4F000] hover:underline">
             Create organization →
           </Link>
         </div>
@@ -119,7 +119,7 @@ export const LoginForm: React.FC = () => {
         </Button>
       </form>
 
-      <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+      <div className="mt-5 pt-4 border-t border-[#30342C] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#92988C]">
         <span>Role-based session enforcement</span>
         <span>v2.0 Enterprise</span>
       </div>

@@ -26,9 +26,9 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-xs text-indigo-900">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-accent-soft border border-accent-border text-xs text-ink">
         <div className="flex items-center gap-2 font-medium">
-          <Building2 className="w-4 h-4 text-indigo-600 shrink-0" />
+          <Building2 className="w-4 h-4 text-accent-text shrink-0" />
           <span>
             {t('Active Scope')}:{' '}
             <strong>
@@ -38,7 +38,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             </strong>
           </span>
         </div>
-        <span className="text-[11px] text-indigo-700">
+        <span className="text-[11px] text-accent-text">
           Switch organization in the top header to inspect any tenant&apos;s database mutations.
         </span>
       </div>
@@ -58,7 +58,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
           <button
             type="button"
             onClick={() => onSelectAudit(row)}
-            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+            className="p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
             title="View JSON diff"
           >
             <Eye className="w-4 h-4" />
@@ -69,7 +69,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             key: 'tnt',
             header: 'Tenant',
             render: (r) => (
-              <Badge color={r.tenantId && r.tenantId > 0 ? 'indigo' : 'slate'}>
+              <Badge color={r.tenantId && r.tenantId > 0 ? 'lime' : 'slate'}>
                 {r.tenantId && r.tenantId > 0 ? `#${r.tenantId}` : 'Global'}
               </Badge>
             ),
@@ -85,7 +85,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
               </Badge>
             ),
           },
-          { key: 'cols', header: 'Changed Columns', render: (r) => <span className="text-xs text-slate-500 break-words md:max-w-xs md:truncate block">{r.changedColumns || '-'}</span> },
+          { key: 'cols', header: 'Changed Columns', render: (r) => <span className="text-xs text-secondary break-words md:max-w-xs md:truncate block">{r.changedColumns || '-'}</span> },
           { key: 'usr', header: 'User ID', render: (r) => r.userId ?? 'System' },
           { key: 'ts', header: 'Timestamp', render: (r) => formatDateTime(r.timestamp) },
         ]}
@@ -173,14 +173,14 @@ export const AuditLogsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedError(row)}
-              className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+              className="p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
               title="View stack trace"
             >
               <Eye className="w-4 h-4" />
             </button>
           )}
           columns={[
-            { key: 'src', header: 'Source', render: (r) => <Badge color={r.source?.startsWith('UI') ? 'indigo' : 'red'}>{r.source || 'API'}</Badge> },
+            { key: 'src', header: 'Source', render: (r) => <Badge color={r.source?.startsWith('UI') ? 'lime' : 'red'}>{r.source || 'API'}</Badge> },
             { key: 'code', header: 'Status', render: (r) => <Badge color={(r.statusCode ?? 500) >= 500 ? 'red' : 'amber'}>{r.statusCode ?? '-'}</Badge> },
             { key: 'path', header: 'Path', render: (r) => <span className="font-mono text-xs">{[r.httpMethodLabel, r.requestPath].filter(Boolean).join(' ') || '-'}</span> },
             { key: 'msg', header: 'Message', render: (r) => <span className="text-xs break-words md:max-w-md md:truncate block">{r.errorMessage || '-'}</span> },
@@ -207,20 +207,20 @@ export const AuditLogsPage: React.FC = () => {
           }
         >
           {cachedErrors.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-6">No client errors cached in localStorage.</p>
+            <p className="text-xs text-secondary text-center py-6">No client errors cached in localStorage.</p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {cachedErrors.map((e) => (
                 <div key={e.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge color={e.synced ? 'green' : 'amber'}>{e.synced ? 'Synced' : 'Pending Sync'}</Badge>
                       <Badge color="slate">{e.source}</Badge>
-                      <span className="font-mono text-xs text-slate-600 break-all">{e.requestPath}</span>
+                      <span className="font-mono text-xs text-secondary break-all">{e.requestPath}</span>
                     </div>
-                    <p className="text-xs font-medium text-slate-900 mt-1 break-words">{e.errorMessage}</p>
+                    <p className="text-xs font-medium text-ink mt-1 break-words">{e.errorMessage}</p>
                   </div>
-                  <span className="text-[11px] text-slate-400 shrink-0">{formatDateTime(e.occurredAt)}</span>
+                  <span className="text-[11px] text-muted shrink-0">{formatDateTime(e.occurredAt)}</span>
                 </div>
               ))}
             </div>
@@ -252,7 +252,7 @@ export const AuditLogsPage: React.FC = () => {
               ),
             },
             { key: 'ip', header: 'IP Address', render: (r) => <span className="font-mono text-xs">{r.ipAddress || '-'}</span> },
-            { key: 'dev', header: 'Device / Agent', render: (r) => <span className="text-xs break-words md:max-w-sm md:truncate block text-slate-500">{r.deviceInfo || '-'}</span> },
+            { key: 'dev', header: 'Device / Agent', render: (r) => <span className="text-xs break-words md:max-w-sm md:truncate block text-secondary">{r.deviceInfo || '-'}</span> },
             { key: 'ts', header: 'Event Time', render: (r) => formatDateTime(r.eventTime) },
           ]}
         />
@@ -272,7 +272,7 @@ export const AuditLogsPage: React.FC = () => {
           rowKey={(r) => r.tableListId}
           columns={[
             { key: 'id', header: 'ID', render: (r) => r.tableListId },
-            { key: 'name', header: 'PostgreSQL Table Name', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.tableName}</span> },
+            { key: 'name', header: 'PostgreSQL Table Name', render: (r) => <span className="font-mono font-semibold text-ink">{r.tableName}</span> },
           ]}
         />
       )}
@@ -288,14 +288,14 @@ export const AuditLogsPage: React.FC = () => {
         {selectedAudit && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <p className="font-semibold text-slate-700 mb-1">{t('Old Values')}</p>
-              <pre className="p-3 bg-slate-100 rounded-xl overflow-auto max-h-64 font-mono">
+              <p className="font-semibold text-secondary mb-1">{t('Old Values')}</p>
+              <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
                 {selectedAudit.oldValues || 'null'}
               </pre>
             </div>
             <div>
-              <p className="font-semibold text-slate-700 mb-1">{t('New Values')}</p>
-              <pre className="p-3 bg-slate-100 rounded-xl overflow-auto max-h-64 font-mono">
+              <p className="font-semibold text-secondary mb-1">{t('New Values')}</p>
+              <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
                 {selectedAudit.newValues || 'null'}
               </pre>
             </div>
@@ -313,8 +313,8 @@ export const AuditLogsPage: React.FC = () => {
       >
         {selectedError && (
           <div className="space-y-3 text-xs">
-            <p className="font-semibold text-rose-700">{selectedError.errorMessage}</p>
-            <pre className="p-3 bg-slate-950 text-slate-100 rounded-xl overflow-auto max-h-80 font-mono">
+            <p className="font-semibold text-rose-700 dark:text-rose-400">{selectedError.errorMessage}</p>
+            <pre className="p-3 bg-obsidian text-[#F5F6F6] border border-[#30342C] rounded-xl overflow-auto max-h-80 font-mono">
               {selectedError.stackTrace || 'No stack trace captured.'}
             </pre>
           </div>

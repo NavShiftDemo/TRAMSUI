@@ -120,23 +120,23 @@ export const RegisterPage: React.FC = () => {
       cardMaxWidth="max-w-2xl"
     >
       {/* Step Progress */}
-      <div className="flex items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-slate-100">
+      <div className="flex items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-line">
         <div className="flex items-center gap-3 min-w-0">
-          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${step === 'form' ? 'bg-slate-900 text-white' : 'bg-emerald-50 text-emerald-600'}`}>
+          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#111310] flex items-center justify-center shrink-0">
             {step === 'form' ? <Building2 className="w-4 h-4" /> : <MailCheck className="w-4 h-4" />}
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
+            <h2 className="text-base sm:text-lg font-bold text-white truncate">
               {step === 'form' ? 'Organization & Owner Setup' : 'Verify Owner Email'}
             </h2>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-[#A5AAA0] truncate">
               {step === 'form'
                 ? 'Step 1 of 2 — Enter organization and primary owner account details'
                 : `Step 2 of 2 — Enter the 6-digit OTP sent to ${form.ownerEmail}`}
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold shrink-0">
+        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold shrink-0">
           {step === 'form' ? '1 / 2' : '2 / 2'}
         </span>
       </div>
@@ -231,9 +231,9 @@ export const RegisterPage: React.FC = () => {
             placeholder="Repeat password"
           />
 
-          <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-100 mt-0.5">
+          <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-line mt-0.5">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs">
-              <Link to={ROUTES.LOGIN} className="font-medium text-slate-600 hover:text-slate-950">
+              <Link to={ROUTES.LOGIN} className="font-medium text-[#A5AAA0] hover:text-white">
                 Already active? Sign in
               </Link>
               <button
@@ -244,7 +244,7 @@ export const RegisterPage: React.FC = () => {
                   setCooldown(0);
                   setStep('otp');
                 }}
-                className="font-semibold text-indigo-600 hover:text-indigo-700"
+                className="font-semibold text-[#C4F000] hover:underline"
               >
                 Verify pending OTP →
               </button>
@@ -284,7 +284,7 @@ export const RegisterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setStep('form')}
-              className="text-slate-500 hover:text-slate-800"
+              className="text-secondary hover:text-ink"
             >
               ← Back to registration details
             </button>
@@ -292,7 +292,7 @@ export const RegisterPage: React.FC = () => {
               type="button"
               disabled={cooldown > 0 || loading}
               onClick={() => void handleResend()}
-              className="font-semibold text-indigo-600 hover:underline disabled:opacity-40"
+              className="font-semibold text-accent-text hover:underline disabled:opacity-40"
             >
               {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
             </button>

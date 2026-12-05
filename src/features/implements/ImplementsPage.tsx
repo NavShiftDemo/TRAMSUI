@@ -99,10 +99,10 @@ export const ImplementsPage: React.FC = () => {
           rowKey={(r) => r.implementAssetId}
           cacheInvalidatePrefix="lookup:impl-assets"
           columns={[
-            { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.implementCode}</span> },
+            { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
             { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="indigo">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge color="lime">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
             { key: 'status', header: 'Status', render: (r) => <Badge color={r.status === AssetStatus.Active || r.status === AssetStatus.Available ? 'green' : 'slate'}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
@@ -161,9 +161,9 @@ export const ImplementsPage: React.FC = () => {
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-slate-900">{r.implementationName}</span> },
+            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.implementationName}</span> },
             { key: 'cat', header: 'Vehicle Category', render: (r) => r.categoryName || '-' },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}

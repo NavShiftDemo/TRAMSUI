@@ -73,16 +73,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={id}
-            className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-slate-700 uppercase tracking-wider`}
+            className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-secondary uppercase tracking-wider`}
           >
             {t(label)}
           </label>
         )}
         <div
-          className={`flex items-center gap-2 border rounded-xl px-3 bg-white transition focus-within:ring-2 ${
-            error
-              ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/15'
-              : 'border-slate-200 focus-within:border-indigo-500 focus-within:ring-indigo-500/15'
+          className={`flex items-center gap-2 border rounded-xl px-3 bg-input-bg transition focus-within:ring-2 ${
+            disabled
+              ? 'bg-subtle border-line text-muted'
+              : error
+                ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/20'
+                : 'border-input-border hover:border-line-strong focus-within:border-accent-border focus-within:ring-accent/40'
           }`}
         >
           {leftIcon}
@@ -93,7 +95,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             readOnly={readOnly}
             placeholder={placeholder ? t(placeholder) : undefined}
-            className={`w-full ${compact ? 'py-1.5 sm:py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-slate-900 placeholder:text-slate-400 bg-transparent outline-none disabled:text-slate-500 ${className}`}
+            className={`w-full ${compact ? 'py-1.5 sm:py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-muted ${className}`}
             {...props}
           />
           {showVoice && isSupported && (
@@ -104,8 +106,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               aria-label={t('Voice input')}
               className={`p-1 rounded-lg transition shrink-0 ${
                 isListening
-                  ? 'bg-rose-100 text-rose-600 animate-pulse ring-1 ring-rose-300'
-                  : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+                  ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse ring-1 ring-rose-300 dark:ring-rose-500/40'
+                  : 'text-muted hover:text-accent-text hover:bg-accent-soft'
               }`}
             >
               {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -113,8 +115,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
           {rightIcon}
         </div>
-        {error && <span className="text-xs text-rose-600">{t(error)}</span>}
-        {!error && hint && <span className="text-xs text-slate-500">{t(hint)}</span>}
+        {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+        {!error && hint && <span className="text-xs text-secondary">{t(hint)}</span>}
       </div>
     );
   }

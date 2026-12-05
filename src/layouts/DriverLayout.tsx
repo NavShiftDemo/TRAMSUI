@@ -17,20 +17,20 @@ export const DriverLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="trams-sidebar-shell bg-slate-950 text-white border-b border-slate-800 px-3 sm:px-6 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
+    <div className="min-h-screen flex flex-col bg-canvas text-ink">
+      <header className="trams-sidebar-shell bg-[#141711] text-[#E5E8DF] border-b border-[#30342C] px-3 sm:px-6 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-500/25">
+          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-[#C4F000]/40">
             T
           </div>
           <div>
-            <div className="font-bold text-sm tracking-wide flex items-center gap-2">
+            <div className="font-bold text-sm tracking-wide flex items-center gap-2 text-white">
               <span>{APP_NAME}</span>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#C4F000]/15 text-[#C4F000] border border-[#C4F000]/35">
                 {t('Driver Portal')}
               </span>
             </div>
-            <div className="text-xs text-slate-400 truncate max-w-[180px]">
+            <div className="text-xs text-[#A5AAA0] truncate max-w-[180px]">
               {user?.tenantName || 'Fleet Operations'}
             </div>
           </div>
@@ -40,7 +40,7 @@ export const DriverLayout: React.FC = () => {
           <PreferenceControls variant="glass" />
           <div className="hidden md:block text-right pl-1">
             <div className="text-xs font-semibold text-white">{user?.name || 'Driver'}</div>
-            <div className="text-[11px] text-slate-400">{user?.email}</div>
+            <div className="text-[11px] text-[#A5AAA0]">{user?.email}</div>
           </div>
           <button
             type="button"

@@ -10,13 +10,13 @@ interface CardProps {
 
 export const Card: React.FC<CardProps> = ({ children, className = '', title, subtitle, action }) => (
   <div
-    className={`bg-white border border-slate-200/90 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden ${className}`}
+    className={`bg-surface border border-line rounded-2xl shadow-card overflow-hidden ${className}`}
   >
     {(title || action) && (
-      <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
+      <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-elevated">
         <div className="min-w-0 flex-1">
-          {title && <h3 className="text-sm font-semibold text-slate-900 tracking-tight truncate">{title}</h3>}
-          {subtitle && <p className="text-xs text-slate-500 mt-0.5 break-words">{subtitle}</p>}
+          {title && <h3 className="text-sm font-semibold text-ink tracking-tight truncate">{title}</h3>}
+          {subtitle && <p className="text-xs text-secondary mt-0.5 break-words">{subtitle}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -25,30 +25,55 @@ export const Card: React.FC<CardProps> = ({ children, className = '', title, sub
   </div>
 );
 
+export type StatCardAccent = 'lime' | 'emerald' | 'info' | 'warning' | 'danger' | 'charcoal' | 'slate';
+
 interface StatCardProps {
   label: string;
   value: string | number;
   icon?: React.ReactNode;
   subtext?: string;
-  accent?: 'slate' | 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose';
+  accent?: StatCardAccent;
+  badgeText?: string;
 }
 
-const accentBg: Record<NonNullable<StatCardProps['accent']>, string> = {
-  slate: 'bg-slate-100 text-slate-700 ring-slate-200/80',
-  blue: 'bg-sky-50 text-sky-600 ring-sky-200/70',
-  indigo: 'bg-indigo-50 text-indigo-600 ring-indigo-200/70',
-  emerald: 'bg-emerald-50 text-emerald-600 ring-emerald-200/70',
-  amber: 'bg-amber-50 text-amber-600 ring-amber-200/70',
-  rose: 'bg-rose-50 text-rose-600 ring-rose-200/70',
+const cardSurfaceStyles: Record<StatCardAccent, string> = {
+  lime: 'bg-[#F5FCE4] border-[#DCECA4] dark:bg-[#1E2316] dark:border-[#414F16]',
+  emerald: 'bg-[#EFFBF5] border-[#C5EEDB] dark:bg-[#16221C] dark:border-[#1F4A35]',
+  info: 'bg-[#EEF8FD] border-[#C1E4F4] dark:bg-[#152026] dark:border-[#1E465B]',
+  warning: 'bg-[#FEF7EC] border-[#F6DFB5] dark:bg-[#231E15] dark:border-[#533D18]',
+  danger: 'bg-[#FDF1F1] border-[#F5C6C6] dark:bg-[#241717] dark:border-[#592626]',
+  charcoal: 'bg-surface border-line',
+  slate: 'bg-surface border-line',
 };
 
-const accentTopBar: Record<NonNullable<StatCardProps['accent']>, string> = {
-  slate: 'bg-slate-400',
-  blue: 'bg-sky-500',
-  indigo: 'bg-indigo-500',
-  emerald: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  rose: 'bg-rose-500',
+const iconBoxStyles: Record<StatCardAccent, string> = {
+  lime: 'bg-[#C4F000] text-[#141711] ring-[#A8CF00]/60',
+  emerald: 'bg-[#16A36A] text-white ring-[#16A36A]/30',
+  info: 'bg-[#159BD0] text-white ring-[#159BD0]/30',
+  warning: 'bg-[#E69A24] text-[#141711] ring-[#E69A24]/30',
+  danger: 'bg-[#DC5252] text-white ring-[#DC5252]/30',
+  charcoal: 'bg-[#141711] text-[#C4F000] ring-[#30342C]',
+  slate: 'bg-elevated text-ink ring-line',
+};
+
+const topBarStyles: Record<StatCardAccent, string> = {
+  lime: 'bg-[#C4F000]',
+  emerald: 'bg-[#16A36A]',
+  info: 'bg-[#159BD0]',
+  warning: 'bg-[#E69A24]',
+  danger: 'bg-[#DC5252]',
+  charcoal: 'bg-[#141711] dark:bg-[#C4F000]',
+  slate: 'bg-line-strong',
+};
+
+const pillStyles: Record<StatCardAccent, string> = {
+  lime: 'bg-[#E7F6AD] text-[#3B4E00] border-[#C8E464] dark:bg-[#C4F000]/15 dark:text-[#C4F000] dark:border-[#C4F000]/30',
+  emerald: 'bg-[#D8F5E7] text-[#0E6A44] border-[#A7E4C7] dark:bg-[#16A36A]/20 dark:text-[#4ADE9B] dark:border-[#16A36A]/35',
+  info: 'bg-[#D9EFF9] text-[#0E6B90] border-[#A6DAF0] dark:bg-[#159BD0]/20 dark:text-[#57C3EC] dark:border-[#159BD0]/35',
+  warning: 'bg-[#FCEAD0] text-[#8E5908] border-[#F0CD8E] dark:bg-[#E69A24]/20 dark:text-[#FBBF5C] dark:border-[#E69A24]/35',
+  danger: 'bg-[#FADADA] text-[#9E2E2E] border-[#EFA8A8] dark:bg-[#DC5252]/20 dark:text-[#FCA5A5] dark:border-[#DC5252]/35',
+  charcoal: 'bg-accent-soft text-accent-text border-accent-border',
+  slate: 'bg-elevated text-secondary border-line',
 };
 
 export const StatCard: React.FC<StatCardProps> = ({
@@ -56,17 +81,41 @@ export const StatCard: React.FC<StatCardProps> = ({
   value,
   icon,
   subtext,
-  accent = 'slate',
+  accent = 'lime',
+  badgeText,
 }) => (
-  <div className="relative overflow-hidden bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300/90 hover:shadow-sm transition-all flex items-start justify-between gap-4">
-    <span className={`absolute inset-x-0 top-0 h-0.5 ${accentTopBar[accent]}`} />
-    <div className="min-w-0">
-      <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{label}</p>
-      <p className="text-2xl font-bold text-slate-900 mt-1.5 tracking-tight tabular-nums truncate">{value}</p>
-      {subtext && <p className="text-xs text-slate-500 mt-1.5 truncate">{subtext}</p>}
+  <div
+    className={`relative h-full overflow-hidden border rounded-2xl p-5 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between gap-3.5 ${cardSurfaceStyles[accent]}`}
+  >
+    <span className={`absolute inset-x-0 top-0 h-[3px] ${topBarStyles[accent]}`} />
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold text-secondary uppercase tracking-wider truncate">
+          {label}
+        </p>
+        <p className="text-2xl sm:text-[26px] font-bold text-ink mt-1.5 tracking-tight tabular-nums truncate">
+          {value}
+        </p>
+      </div>
+      {icon && (
+        <div
+          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-inset shadow-sm ${iconBoxStyles[accent]}`}
+        >
+          {icon}
+        </div>
+      )}
     </div>
-    {icon && (
-      <div className={`p-2.5 rounded-xl shrink-0 ring-1 ring-inset ${accentBg[accent]}`}>{icon}</div>
+    {(subtext || badgeText) && (
+      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line/70">
+        {subtext ? <p className="text-xs text-secondary truncate">{subtext}</p> : <span />}
+        {badgeText && (
+          <span
+            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 tabular-nums ${pillStyles[accent]}`}
+          >
+            {badgeText}
+          </span>
+        )}
+      </div>
     )}
   </div>
 );

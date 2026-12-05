@@ -82,20 +82,20 @@ export const ExpensesPage: React.FC = () => {
             label="Total Expenses"
             value={formatCurrency(summary.totalAmount)}
             icon={<Receipt className="w-5 h-5" />}
-            accent="rose"
+            accent="danger"
             subtext={`${summary.totalCount} total vouchers`}
           />
           <StatCard
             label="Top Spend Category"
             value={summary.byCategory[0]?.categoryName || 'N/A'}
             icon={<Wallet className="w-5 h-5" />}
-            accent="amber"
+            accent="warning"
             subtext={summary.byCategory[0] ? formatCurrency(summary.byCategory[0].totalAmount) : 'No spend recorded'}
           />
           <StatCard
             label="Active Categories"
             value={categories.filter((c) => c.isActive).length}
-            accent="slate"
+            accent="lime"
             subtext={`${categories.length} configured categories`}
           />
         </div>
@@ -118,13 +118,13 @@ export const ExpensesPage: React.FC = () => {
           rowKey={(r) => r.expenseId}
           onSaved={() => void loadData()}
           columns={[
-            { key: 'title', header: 'Title', render: (r) => <span className="font-medium text-slate-900">{r.title}</span> },
-            { key: 'cat', header: 'Category', render: (r) => <Badge color="indigo">{r.categoryName || `#${r.expenseCategoryId}`}</Badge> },
+            { key: 'title', header: 'Title', render: (r) => <span className="font-medium text-ink">{r.title}</span> },
+            { key: 'cat', header: 'Category', render: (r) => <Badge color="lime">{r.categoryName || `#${r.expenseCategoryId}`}</Badge> },
             { key: 'veh', header: 'Scope', render: (r) => (r.isForVehicle ? <Badge color="amber">{r.vehicleNumber || 'Vehicle'}</Badge> : <Badge color="slate">General</Badge>) },
             { key: 'date', header: 'Date', render: (r) => r.expenseDate },
             { key: 'mode', header: 'Mode', render: (r) => r.paymentMode },
             { key: 'vendor', header: 'Vendor / Bill', render: (r) => [r.vendorName, r.billNumber].filter(Boolean).join(' • ') || '-' },
-            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-rose-600">{formatCurrency(r.amount)}</span> },
+            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-rose-600 dark:text-rose-400">{formatCurrency(r.amount)}</span> },
           ]}
           fields={[
             { name: 'title', label: 'Expense Title', type: 'text', required: true },
@@ -191,8 +191,8 @@ export const ExpensesPage: React.FC = () => {
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
           onSaved={() => void loadData()}
           columns={[
-            { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-slate-900">{r.categoryName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-ink">{r.categoryName}</span> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}

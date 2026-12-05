@@ -67,6 +67,8 @@ interface DataTableProps<T> {
   canDeleteRow?: (row: T) => boolean;
   renderActions?: (row: T) => React.ReactNode;
   emptyTitle?: string;
+  selectedRowKey?: string | number | null;
+  onRowClick?: (row: T) => void;
 }
 
 export function DataTable<T>({
@@ -88,6 +90,8 @@ export function DataTable<T>({
   canDeleteRow,
   renderActions,
   emptyTitle,
+  selectedRowKey,
+  onRowClick,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const [localSearch, setLocalSearch] = useState(search);
@@ -135,8 +139,11 @@ export function DataTable<T>({
         {allowEdit && onEdit && (
           <button
             type="button"
-            onClick={() => onEdit(row)}
-            className="p-2 md:p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(row);
+            }}
+            className="p-2 md:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
             title={t('Edit')}
             aria-label={t('Edit')}
           >
@@ -146,8 +153,11 @@ export function DataTable<T>({
         {allowDelete && onDelete && (
           <button
             type="button"
-            onClick={() => onDelete(row)}
-            className="p-2 md:p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(row);
+            }}
+            className="p-2 md:p-1.5 rounded-lg text-secondary hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors"
             title={t('Delete')}
             aria-label={t('Delete')}
           >
@@ -159,18 +169,18 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+    <div className="bg-surface border border-line rounded-2xl shadow-card overflow-hidden">
       {(onSearchChange || filters) && (
-        <div className="px-3.5 sm:px-4 py-3.5 border-b border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-4 py-3.5 border-b border-line bg-elevated flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
           {onSearchChange && (
             <div className="relative w-full sm:flex-1 sm:min-w-[220px] sm:max-w-sm">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
                 placeholder={t(searchPlaceholder)}
-                className={`w-full pl-9 ${isVoiceSupported ? 'pr-9' : 'pr-3'} py-2 text-sm border border-slate-200 rounded-xl bg-white placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none transition`}
+                className={`w-full pl-9 ${isVoiceSupported ? 'pr-9' : 'pr-3'} py-2 text-sm border border-line rounded-xl bg-surface text-ink placeholder:text-muted focus:border-accent-border focus:ring-2 focus:ring-accent/40 focus:outline-none transition`}
               />
               {isVoiceSupported && (
                 <button
@@ -180,8 +190,8 @@ export function DataTable<T>({
                   aria-label={t('Voice input')}
                   className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition ${
                     isVoiceListening
-                      ? 'bg-rose-100 text-rose-600 animate-pulse'
-                      : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+                      ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
+                      : 'text-muted hover:text-accent-text hover:bg-accent-soft'
                   }`}
                 >
                   {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -195,7 +205,7 @@ export function DataTable<T>({
 
       <div className="relative min-h-[160px]">
         {loading && (
-          <div className="absolute inset-0 bg-white/75 backdrop-blur-[1px] z-10 flex items-center justify-center">
+          <div className="absolute inset-0 bg-surface/75 backdrop-blur-[1px] z-10 flex items-center justify-center">
             <Spinner />
           </div>
         )}
@@ -205,17 +215,26 @@ export function DataTable<T>({
         ) : (
           <>
             {/* Mobile & Portrait Card List (< 768px) */}
-            <div className="md:hidden divide-y divide-slate-100">
-              {items.map((row) => (
-                <div key={rowKey(row)} className="p-3.5 space-y-2.5 hover:bg-slate-50/70 transition-colors">
+            <div className="md:hidden divide-y divide-line">
+              {items.map((row) => {
+                const key = rowKey(row);
+                const isSelected = selectedRowKey !== undefined && selectedRowKey !== null && key === selectedRowKey;
+                return (
+                <div
+                  key={key}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`p-3.5 space-y-2.5 transition-colors ${
+                    onRowClick ? 'cursor-pointer' : ''
+                  } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/45'}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       {primaryCol && (
                         <>
-                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
                             {t(primaryCol.header)}
                           </span>
-                          <div className="text-sm font-medium text-slate-900 mt-0.5 break-words">
+                          <div className="text-sm font-medium text-ink mt-0.5 break-words">
                             {translateReactNode(primaryCol.render(row), t)}
                           </div>
                         </>
@@ -225,13 +244,13 @@ export function DataTable<T>({
                   </div>
 
                   {detailCols.length > 0 && (
-                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-slate-100/80">
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-line">
                       {detailCols.map((col) => (
                         <div key={col.key} className="min-w-0">
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted truncate">
                             {t(col.header)}
                           </dt>
-                          <dd className="text-xs text-slate-700 mt-0.5 break-words">
+                          <dd className="text-xs text-secondary mt-0.5 break-words">
                             {translateReactNode(col.render(row), t)}
                           </dd>
                         </div>
@@ -239,14 +258,14 @@ export function DataTable<T>({
                     </dl>
                   )}
                 </div>
-              ))}
+              );})}
             </div>
 
             {/* Tablet, Laptop & Desktop Table (>= 768px) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <tr className="bg-elevated border-b border-line text-[11px] font-semibold text-secondary uppercase tracking-wider">
                     {columns.map((col) => (
                       <th key={col.key} className={`px-4 py-3 whitespace-nowrap ${col.className || ''}`}>
                         {t(col.header)}
@@ -255,9 +274,18 @@ export function DataTable<T>({
                     {hasActions && <th className="px-4 py-3 text-right whitespace-nowrap">{t('Actions')}</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
-                  {items.map((row) => (
-                    <tr key={rowKey(row)} className="hover:bg-indigo-50/35 transition-colors">
+                <tbody className="divide-y divide-line text-sm text-ink">
+                  {items.map((row) => {
+                    const key = rowKey(row);
+                    const isSelected = selectedRowKey !== undefined && selectedRowKey !== null && key === selectedRowKey;
+                    return (
+                    <tr
+                      key={key}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      className={`transition-colors ${onRowClick ? 'cursor-pointer' : ''} ${
+                        isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/50'
+                      }`}
+                    >
                       {columns.map((col) => (
                         <td key={col.key} className={`px-4 py-3 align-middle ${col.className || ''}`}>
                           {translateReactNode(col.render(row), t)}
@@ -269,7 +297,7 @@ export function DataTable<T>({
                         </td>
                       )}
                     </tr>
-                  ))}
+                  );})}
                 </tbody>
               </table>
             </div>
@@ -278,18 +306,18 @@ export function DataTable<T>({
       </div>
 
       {/* Responsive Pagination Bar */}
-      <div className="px-3.5 sm:px-4 py-3 border-t border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600 tabular-nums">
+      <div className="px-3.5 sm:px-4 py-3 border-t border-line bg-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-secondary tabular-nums">
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3">
           <span>
-            {t('Showing')} <strong className="text-slate-900 font-semibold">{startItem}</strong>–
-            <strong className="text-slate-900 font-semibold">{endItem}</strong> {t('of')}{' '}
-            <strong className="text-slate-900 font-semibold">{totalCount}</strong> {t('records')}
+            {t('Showing')} <strong className="text-ink font-semibold">{startItem}</strong>–
+            <strong className="text-ink font-semibold">{endItem}</strong> {t('of')}{' '}
+            <strong className="text-ink font-semibold">{totalCount}</strong> {t('records')}
           </span>
           {onPageSizeChange && (
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="px-2.5 py-1.5 sm:py-1 border border-slate-200 rounded-lg bg-white text-slate-700 hover:border-slate-300 focus:border-indigo-500 focus:outline-none transition"
+              className="px-2.5 py-1.5 sm:py-1 border border-line rounded-lg bg-surface text-ink hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40 focus:outline-none transition"
             >
               {[10, 20, 50, 100].map((s) => (
                 <option key={s} value={s}>
@@ -305,7 +333,7 @@ export function DataTable<T>({
             type="button"
             disabled={pageNumber <= 1}
             onClick={() => onPageChange(1)}
-            className="p-2 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none"
+            className="p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
             title="First page"
             aria-label="First page"
           >
@@ -315,20 +343,20 @@ export function DataTable<T>({
             type="button"
             disabled={pageNumber <= 1}
             onClick={() => onPageChange(pageNumber - 1)}
-            className="p-2 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none"
+            className="p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
             title="Previous page"
             aria-label="Previous page"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
-          <span className="px-3 py-1 font-medium text-slate-800">
+          <span className="px-3 py-1 font-medium text-ink">
             {t('Page')} {pageNumber} {t('of')} {totalPages}
           </span>
           <button
             type="button"
             disabled={pageNumber >= totalPages}
             onClick={() => onPageChange(pageNumber + 1)}
-            className="p-2 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none"
+            className="p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
             title="Next page"
             aria-label="Next page"
           >
@@ -338,7 +366,7 @@ export function DataTable<T>({
             type="button"
             disabled={pageNumber >= totalPages}
             onClick={() => onPageChange(totalPages)}
-            className="p-2 sm:p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none"
+            className="p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
             title="Last page"
             aria-label="Last page"
           >

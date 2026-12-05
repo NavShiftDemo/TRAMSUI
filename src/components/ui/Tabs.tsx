@@ -18,7 +18,7 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeKey, onChange }) => {
 
   return (
     <div className="w-full max-w-full overflow-x-auto no-scrollbar sm:w-fit">
-      <div className="inline-flex sm:flex sm:flex-wrap items-center gap-1.5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 min-w-full sm:min-w-0">
+      <div className="inline-flex sm:flex sm:flex-wrap items-center gap-1.5 p-1 bg-subtle rounded-xl border border-line min-w-full sm:min-w-0">
         {tabs.map((tab) => {
           const active = tab.key === activeKey;
           return (
@@ -26,17 +26,17 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeKey, onChange }) => {
               key={tab.key}
               type="button"
               onClick={() => onChange(tab.key)}
-              className={`px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 active
-                  ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200/60'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-surface text-ink font-semibold shadow-sm ring-1 ring-line'
+                  : 'text-secondary hover:text-ink'
               }`}
             >
               <span>{t(tab.label)}</span>
               {tab.count !== undefined && (
                 <span
                   className={`px-1.5 py-0.2 rounded-full text-[11px] tabular-nums ${
-                    active ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'
+                    active ? 'bg-accent text-accent-ink font-semibold' : 'bg-line text-secondary'
                   }`}
                 >
                   {tab.count}

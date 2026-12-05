@@ -219,7 +219,7 @@ export function CrudPanel<T>({
     <div className="space-y-4">
       {(title || canWrite || headerExtra) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {title ? <h2 className="text-base font-semibold text-slate-800">{t(title)}</h2> : <div />}
+          {title ? <h2 className="text-base font-semibold text-ink">{t(title)}</h2> : <div />}
           <div className="flex flex-wrap items-center gap-2">
             {headerExtra}
             {canWrite && (
@@ -281,9 +281,9 @@ export function CrudPanel<T>({
                     checked={Boolean(val)}
                     disabled={disabled}
                     onChange={(e) => setFormState((s) => ({ ...s, [field.name]: e.target.checked }))}
-                    className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                    className="w-4 h-4 rounded border-line-strong bg-surface accent-[#C4F000] focus:ring-accent/40"
                   />
-                  <span className="text-sm font-medium text-slate-700">{t(field.label)}</span>
+                  <span className="text-sm font-medium text-ink">{t(field.label)}</span>
                 </label>
               );
             }
@@ -353,18 +353,18 @@ export function CrudPanel<T>({
             );
           })}
           {!editing && allowGlobalTenantToggle && (
-            <label className="sm:col-span-2 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 cursor-pointer">
+            <label className="sm:col-span-2 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-accent-soft border border-accent-border cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(formState.__shareGlobal)}
                 onChange={(e) => setFormState((s) => ({ ...s, __shareGlobal: e.target.checked }))}
-                className="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500"
+                className="w-4 h-4 rounded border-accent-border accent-[#C4F000] focus:ring-accent/40"
               />
               <div>
-                <span className="text-xs font-semibold text-indigo-950 block">
+                <span className="text-xs font-semibold text-ink block">
                   Share Globally with All Tenants (Tenant ID: 0)
                 </span>
-                <span className="text-[11px] text-indigo-700 block">
+                <span className="text-[11px] text-accent-text block">
                   Leave unchecked to save exclusively for your current organization.
                 </span>
               </div>

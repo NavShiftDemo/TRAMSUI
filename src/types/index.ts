@@ -615,7 +615,7 @@ export interface CachedClientError {
 }
 
 export type AppLanguage = 'en' | 'ta' | 'hi';
-export type AppTheme = 'indigo' | 'teal' | 'violet' | 'amber' | 'dark';
+export type AppTheme = 'light' | 'dark';
 export type VoiceLanguage = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN';
 
 export interface ChangePasswordRequest {

@@ -78,7 +78,7 @@ export const MaintenancePage: React.FC = () => {
           service={maintenanceRecordsService}
           rowKey={(r) => r.vehicleMaintenanceRecordId}
           columns={[
-            { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
+            { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
             { key: 'type', header: 'Service Type', render: (r) => <Badge color="amber">{r.maintenanceName || `#${r.maintenanceTypeId}`}</Badge> },
             { key: 'date', header: 'Service Date', render: (r) => r.serviceDate },
             { key: 'read', header: 'Reading', render: (r) => r.serviceReading ?? '-' },
@@ -126,8 +126,8 @@ export const MaintenancePage: React.FC = () => {
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Maintenance Name', render: (r) => <span className="font-medium text-slate-900">{r.maintenanceName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'name', header: 'Maintenance Name', render: (r) => <span className="font-medium text-ink">{r.maintenanceName}</span> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}

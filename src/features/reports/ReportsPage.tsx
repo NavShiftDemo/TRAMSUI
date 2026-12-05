@@ -85,8 +85,8 @@ export const ReportsPage: React.FC = () => {
             { key: 'drv', header: 'Driver', render: (r) => r.driverName || '-' },
             { key: 'amt', header: 'Job Amt', render: (r) => formatCurrency(r.jobAmount) },
             { key: 'wait', header: 'Waiting', render: (r) => formatCurrency(r.waitingCharges) },
-            { key: 'col', header: 'Collected', render: (r) => <span className="text-emerald-700 font-semibold">{formatCurrency(r.collectedAmount)}</span> },
-            { key: 'bal', header: 'Balance', render: (r) => <span className="text-rose-600 font-semibold">{formatCurrency(r.balanceAmount)}</span> },
+            { key: 'col', header: 'Collected', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.collectedAmount)}</span> },
+            { key: 'bal', header: 'Balance', render: (r) => <span className="text-rose-600 dark:text-rose-400 font-semibold">{formatCurrency(r.balanceAmount)}</span> },
             {
               key: 'st',
               header: 'Status',
@@ -116,8 +116,8 @@ export const ReportsPage: React.FC = () => {
             { key: 'veh', header: 'Vehicle Number', render: (r) => <span className="font-mono font-semibold">{r.vehicleNumber}</span> },
             { key: 'mdl', header: 'Model', render: (r) => r.modelName || '-' },
             { key: 'jc', header: 'Jobs Count', render: (r) => r.jobsCount },
-            { key: 'rev', header: 'Gross Revenue', render: (r) => <span className="text-emerald-700 font-semibold">{formatCurrency(r.totalJobRevenue)}</span> },
-            { key: 'exp', header: 'Expenses', render: (r) => <span className="text-rose-600 font-semibold">{formatCurrency(r.totalExpenses)}</span> },
+            { key: 'rev', header: 'Gross Revenue', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.totalJobRevenue)}</span> },
+            { key: 'exp', header: 'Expenses', render: (r) => <span className="text-rose-600 dark:text-rose-400 font-semibold">{formatCurrency(r.totalExpenses)}</span> },
             { key: 'mnt', header: 'Services', render: (r) => r.maintenanceCount },
             {
               key: 'net',
@@ -143,13 +143,13 @@ export const ReportsPage: React.FC = () => {
           onPageSizeChange={drivers.handlePageSizeChange}
           rowKey={(r) => r.userId}
           columns={[
-            { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-slate-900">{r.driverName}</span> },
+            { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-ink">{r.driverName}</span> },
             { key: 'ph', header: 'Phone', render: (r) => r.phoneNo },
             { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${r.salaryType}` : '-' },
             { key: 'jobs', header: 'Completed Jobs', render: (r) => r.completedJobs },
-            { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-emerald-700 font-semibold">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },
+            { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },
             { key: 'inc', header: 'Incentives', render: (r) => formatCurrency(r.totalIncentives) },
-            { key: 'ded', header: 'Fines / Withdrawals', render: (r) => <span className="text-rose-600">{formatCurrency(r.totalDeductions)}</span> },
+            { key: 'ded', header: 'Fines / Withdrawals', render: (r) => <span className="text-rose-600 dark:text-rose-400">{formatCurrency(r.totalDeductions)}</span> },
           ]}
         />
       )}

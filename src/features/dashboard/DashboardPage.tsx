@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowUpRight,
-  ClipboardList,
+  Building2,
+  Calendar,
+  IndianRupee,
   Plus,
   Receipt,
   TrendingUp,
@@ -12,27 +14,32 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
-import { PageHeader } from '@/components/common';
 import { Badge, Button, Card, StatCard } from '@/components/ui';
-import { Spinner } from '@/components/feedback';
+import { EmptyState, Spinner } from '@/components/feedback';
 import { ROUTES } from '@/constants';
-import { expensesService, jobsService, reportsService } from '@/services/modules.service';
-import { DashboardSummaryDto, ExpenseDto, ExpenseSummaryDto, JobDto } from '@/types';
+import {
+  expensesService,
+  jobsService,
+  maintenanceRecordsService,
+  reportsService,
+  vehiclesService,
+} from '@/services/modules.service';
+import {
+  AssetStatus,
+  DashboardSummaryDto,
+  ExpenseDto,
+  ExpenseSummaryDto,
+  JobDto,
+  VehicleDto,
+  VehicleMaintenanceRecordDto,
+} from '@/types';
 import { extractErrorMessage, formatCurrency, formatDateTime } from '@/utils';
 import { useAuth, usePaginatedResource } from '@/hooks';
 import { useToastStore } from '@/store';
-
-const categoryBarColors = [
-  'bg-indigo-500',
-  'bg-sky-500',
-  'bg-emerald-500',
-  'bg-amber-500',
-  'bg-rose-500',
-  'bg-slate-500',
-];
+import { ExpenseDonutChart } from './components/ExpenseDonutChart';
 
 export const DashboardPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, activeTenantId } = useAuth();
   const toastError = useToastStore((s) => s.error);
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummaryDto | null>(null);
@@ -40,6 +47,12 @@ export const DashboardPage: React.FC = () => {
 
   const recentJobs = usePaginatedResource<JobDto>(jobsService.getAll, undefined, 5);
   const recentExpenses = usePaginatedResource<ExpenseDto>(expensesService.getAll, undefined, 5);
+  const fleetVehicles = usePaginatedResource<VehicleDto>(vehiclesService.getAll, undefined, 5);
+  const recentMaintenance = usePaginatedResource<VehicleMaintenanceRecordDto>(
+    maintenanceRecordsService.getAll,
+    undefined,
+    5
+  );
 
   useEffect(() => {
     let active = true;
@@ -79,21 +92,54 @@ export const DashboardPage: React.FC = () => {
   const sortedCategories = [...(expenseSummary?.byCategory ?? [])]
     .sort((a, b) => b.totalAmount - a.totalAmount)
     .slice(0, 6);
-  const maxCategoryAmount = sortedCategories[0]?.totalAmount || 1;
-  const totalCategorySpend = expenseSummary?.totalAmount || totalExpenses || 1;
+  const totalCategorySpend = expenseSummary?.totalAmount ?? 0;
+  const hasExpenseChartData = sortedCategories.length > 0 && totalCategorySpend > 0;
+
+  const formattedToday = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date());
+
+  const tenantLabel =
+    activeTenantId === 0
+      ? 'All Organizations (System)'
+      : user?.tenantName || 'Organization Workspace';
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        badge={user?.tenantCode ? `Tenant: ${user.tenantCode}` : 'Live Fleet Overview'}
-        title={`Welcome back, ${user?.name || 'Operator'}`}
-        description={`Real-time fleet operations, billing receivables, and maintenance insights for ${user?.tenantName || 'your organization'}.`}
-        actions={
-          <>
-            <Link to={ROUTES.JOBS}>
-              <Button size="sm">
-                <Plus className="w-3.5 h-3.5" />
-                Manage Jobs
+      {/* Executive Welcome & Context Header */}
+      <section className="bg-surface border border-line rounded-2xl p-5 sm:p-6 shadow-card">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent-soft text-accent-text border border-accent-border font-semibold">
+                <Building2 className="w-3.5 h-3.5" />
+                <span>{tenantLabel}</span>
+                {user?.tenantCode && activeTenantId !== 0 && (
+                  <span className="font-mono opacity-80">• {user.tenantCode}</span>
+                )}
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-elevated text-secondary border border-line font-medium">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{formattedToday}</span>
+              </span>
+            </div>
+
+            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
+              Welcome back, {user?.name || 'Operator'}
+            </h1>
+            <p className="text-sm text-secondary max-w-2xl">
+              Operational overview of fleet utilization, job billing receivables, expenses, and scheduled maintenance.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link to={ROUTES.VEHICLES}>
+              <Button variant="outline" size="sm">
+                <Truck className="w-3.5 h-3.5" />
+                Fleet Registry
               </Button>
             </Link>
             <Link to={ROUTES.EXPENSES}>
@@ -102,46 +148,76 @@ export const DashboardPage: React.FC = () => {
                 Record Expense
               </Button>
             </Link>
-          </>
-        }
-      />
+            <Link to={ROUTES.JOBS}>
+              <Button size="sm">
+                <Plus className="w-3.5 h-3.5" />
+                Manage Jobs
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
 
+      {/* KPI Section */}
       {loadingSummary ? (
-        <Spinner label="Loading KPI metrics..." />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Loading KPI metrics">
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="relative overflow-hidden bg-surface border border-line rounded-2xl p-5 shadow-card animate-pulse"
+            >
+              <span className="absolute inset-x-0 top-0 h-[3px] bg-line" />
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2.5 flex-1">
+                  <div className="h-3 w-24 rounded bg-subtle" />
+                  <div className="h-7 w-28 rounded bg-subtle" />
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-subtle shrink-0" />
+              </div>
+              <div className="mt-4 pt-2.5 border-t border-line/70">
+                <div className="h-3 w-36 rounded bg-subtle" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
             label="Fleet Vehicles"
             value={summary?.totalVehicles ?? 0}
             icon={<Truck className="w-5 h-5" />}
-            accent="indigo"
+            accent="lime"
             subtext={`${summary?.activeDrivers ?? 0} active drivers/operators`}
+            badgeText="Assets"
           />
           <StatCard
             label="Total Jobs Revenue"
             value={formatCurrency(summary?.totalJobRevenue)}
-            icon={<ClipboardList className="w-5 h-5" />}
+            icon={<IndianRupee className="w-5 h-5" />}
             accent="emerald"
             subtext={`${summary?.totalJobs ?? 0} total jobs executed`}
+            badgeText="Revenue"
           />
           <StatCard
             label="Collected Payments"
             value={formatCurrency(summary?.totalCollectedPayments)}
             icon={<Wallet className="w-5 h-5" />}
-            accent="blue"
+            accent="info"
             subtext={`Pending: ${formatCurrency(summary?.pendingReceivables)}`}
+            badgeText={`${collectionPct}%`}
           />
           <StatCard
             label="Operating Balance"
             value={formatCurrency(summary?.netOperatingBalance)}
             icon={<TrendingUp className="w-5 h-5" />}
-            accent={(summary?.netOperatingBalance ?? 0) >= 0 ? 'emerald' : 'rose'}
+            accent={(summary?.netOperatingBalance ?? 0) >= 0 ? 'warning' : 'danger'}
             subtext={`Expenses: ${formatCurrency(summary?.totalExpenses)}`}
+            badgeText={(summary?.netOperatingBalance ?? 0) >= 0 ? 'Surplus' : 'Deficit'}
           />
         </div>
       )}
 
-      {/* Financial Health & Expense Breakdown */}
+      {/* Analytics Section */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <Card
           className="xl:col-span-5"
@@ -150,7 +226,7 @@ export const DashboardPage: React.FC = () => {
           action={
             <Link
               to={ROUTES.REPORTS}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+              className="text-xs font-semibold text-accent-text hover:underline"
             >
               Full reports
             </Link>
@@ -159,16 +235,16 @@ export const DashboardPage: React.FC = () => {
           <div className="space-y-5">
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-slate-700">Payment Collection Rate</span>
-                <span className="font-semibold text-emerald-700 tabular-nums">{collectionPct}%</span>
+                <span className="font-medium text-ink">Payment Collection Rate</span>
+                <span className="font-bold text-success tabular-nums">{collectionPct}%</span>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-2.5 w-full rounded-full bg-subtle overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
+                  className="h-full rounded-full bg-success transition-all duration-500"
                   style={{ width: `${collectionPct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-secondary mt-1.5 tabular-nums">
                 <span>Collected: {formatCurrency(totalCollected)}</span>
                 <span>Pending: {formatCurrency(summary?.pendingReceivables)}</span>
               </div>
@@ -176,33 +252,33 @@ export const DashboardPage: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-slate-700">Expense-to-Revenue Ratio</span>
-                <span className="font-semibold text-amber-700 tabular-nums">{expensePct}%</span>
+                <span className="font-medium text-ink">Expense-to-Revenue Ratio</span>
+                <span className="font-bold text-warning tabular-nums">{expensePct}%</span>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-2.5 w-full rounded-full bg-subtle overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-500"
+                  className="h-full rounded-full bg-warning transition-all duration-500"
                   style={{ width: `${expensePct}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-secondary mt-1.5 tabular-nums">
                 <span>Expenses: {formatCurrency(totalExpenses)}</span>
                 <span>Net: {formatCurrency(summary?.netOperatingBalance)}</span>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-center tabular-nums">
-              <div className="rounded-xl bg-slate-50 p-2.5">
-                <p className="text-[11px] text-slate-500">Total Jobs</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">{summary?.totalJobs ?? 0}</p>
+            <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-line text-center tabular-nums">
+              <div className="rounded-xl bg-elevated border border-line p-3">
+                <p className="text-[11px] text-secondary">Total Jobs</p>
+                <p className="text-base font-bold text-ink mt-0.5">{summary?.totalJobs ?? 0}</p>
               </div>
-              <div className="rounded-xl bg-slate-50 p-2.5">
-                <p className="text-[11px] text-slate-500">Active Drivers</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">{summary?.activeDrivers ?? 0}</p>
+              <div className="rounded-xl bg-elevated border border-line p-3">
+                <p className="text-[11px] text-secondary">Active Drivers</p>
+                <p className="text-base font-bold text-ink mt-0.5">{summary?.activeDrivers ?? 0}</p>
               </div>
-              <div className="rounded-xl bg-slate-50 p-2.5">
-                <p className="text-[11px] text-slate-500">Maintenance</p>
-                <p className="text-sm font-bold text-slate-900 mt-0.5">
+              <div className="rounded-xl bg-elevated border border-line p-3">
+                <p className="text-[11px] text-secondary">Maintenance</p>
+                <p className="text-base font-bold text-ink mt-0.5">
                   {summary?.maintenanceRecordsCount ?? 0}
                 </p>
               </div>
@@ -221,62 +297,38 @@ export const DashboardPage: React.FC = () => {
           action={
             <Link
               to={ROUTES.EXPENSES}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+              className="text-xs font-semibold text-accent-text hover:underline"
             >
               Inspect expenses
             </Link>
           }
         >
-          {sortedCategories.length === 0 ? (
-            <div className="py-8 text-center space-y-2">
-              <p className="text-xs text-slate-500">
-                No categorized expenses recorded yet for this organization.
-              </p>
-              <Link
-                to={ROUTES.EXPENSES}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                Add first expense <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+          {loadingSummary ? (
+            <Spinner label="Loading expense analytics..." />
+          ) : !hasExpenseChartData ? (
+            <EmptyState
+              title="No expense breakdown available"
+              description="Record categorized fleet or operational expenses to visualize cost distribution."
+              action={
+                <Link to={ROUTES.EXPENSES}>
+                  <Button size="sm">
+                    <Plus className="w-3.5 h-3.5" />
+                    Add First Expense
+                  </Button>
+                </Link>
+              }
+            />
           ) : (
-            <div className="space-y-3.5">
-              {sortedCategories.map((cat, idx) => {
-                const widthPct = Math.max(4, Math.round((cat.totalAmount / maxCategoryAmount) * 100));
-                const sharePct = Math.round((cat.totalAmount / totalCategorySpend) * 100);
-                const barColor = categoryBarColors[idx % categoryBarColors.length];
-                return (
-                  <div key={cat.expenseCategoryId} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${barColor}`} />
-                        <span className="font-medium text-slate-800 truncate">{cat.categoryName}</span>
-                        <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
-                          ({cat.count})
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                        <span className="font-semibold text-slate-900">
-                          {formatCurrency(cat.totalAmount)}
-                        </span>
-                        <span className="text-[11px] text-slate-400 w-9 text-right">{sharePct}%</span>
-                      </div>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${barColor} transition-all duration-500`}
-                        style={{ width: `${widthPct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <ExpenseDonutChart
+              categories={sortedCategories}
+              totalAmount={totalCategorySpend}
+              totalCount={expenseSummary?.totalCount ?? 0}
+            />
           )}
         </Card>
       </div>
 
-      {/* Recent Activity Lists */}
+      {/* Recent Jobs & Recent Expenses */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card
           title="Recent Jobs"
@@ -284,38 +336,48 @@ export const DashboardPage: React.FC = () => {
           action={
             <Link
               to={ROUTES.JOBS}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+              className="text-xs font-semibold text-accent-text hover:underline"
             >
               View all
             </Link>
           }
         >
           {recentJobs.loading ? (
-            <Spinner />
+            <Spinner label="Loading recent jobs..." />
           ) : (recentJobs.data?.items.length ?? 0) === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">No jobs recorded yet.</p>
+            <EmptyState
+              title="No jobs recorded yet"
+              description="Create a dispatch job to track readings, waiting charges, and customer billing."
+              action={
+                <Link to={ROUTES.JOBS}>
+                  <Button size="sm" variant="outline">
+                    Create Job
+                  </Button>
+                </Link>
+              }
+            />
           ) : (
-            <div className="divide-y divide-slate-100 -mx-5 px-5">
+            <div className="divide-y divide-line -mx-5 px-5">
               {recentJobs.data?.items.map((j) => (
                 <div
                   key={j.jobId}
-                  className="py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 -mx-2 px-2 rounded-xl transition-colors"
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-slate-900">{j.jobKey}</span>
-                      <Badge color="indigo">{j.vehicleNumber || `#${j.vehicleId}`}</Badge>
+                      <span className="font-mono text-xs font-semibold text-ink">{j.jobKey}</span>
+                      <Badge color="lime">{j.vehicleNumber || `#${j.vehicleId}`}</Badge>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5 truncate">
+                    <p className="text-xs text-secondary mt-0.5 truncate">
                       Driver: {j.driverName || `#${j.driverId}`} • {formatDateTime(j.createdAt)}
                     </p>
                   </div>
                   <div className="text-right shrink-0 tabular-nums">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-ink">
                       {formatCurrency(j.totalAmount)}
                     </p>
                     {j.waitingTotalAmount > 0 && (
-                      <p className="text-[11px] text-amber-600">
+                      <p className="text-[11px] text-amber-700 dark:text-amber-400">
                         +{formatCurrency(j.waitingTotalAmount)} waiting
                       </p>
                     )}
@@ -332,37 +394,174 @@ export const DashboardPage: React.FC = () => {
           action={
             <Link
               to={ROUTES.EXPENSES}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+              className="text-xs font-semibold text-accent-text hover:underline"
             >
               View all
             </Link>
           }
         >
           {recentExpenses.loading ? (
-            <Spinner />
+            <Spinner label="Loading recent expenses..." />
           ) : (recentExpenses.data?.items.length ?? 0) === 0 ? (
-            <p className="text-xs text-slate-500 py-6 text-center">No expenses recorded yet.</p>
+            <EmptyState
+              title="No expenses recorded yet"
+              description="Log fuel, vendor bills, or general fleet operating costs."
+              action={
+                <Link to={ROUTES.EXPENSES}>
+                  <Button size="sm" variant="outline">
+                    Record Expense
+                  </Button>
+                </Link>
+              }
+            />
           ) : (
-            <div className="divide-y divide-slate-100 -mx-5 px-5">
+            <div className="divide-y divide-line -mx-5 px-5">
               {recentExpenses.data?.items.map((ex) => (
                 <div
                   key={ex.expenseId}
-                  className="py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 -mx-2 px-2 rounded-xl transition-colors"
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-slate-900 truncate">{ex.title}</span>
+                      <span className="text-sm font-medium text-ink truncate">{ex.title}</span>
                       <Badge color={ex.isForVehicle ? 'amber' : 'slate'}>
                         {ex.vehicleNumber || ex.categoryName || 'General'}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-secondary mt-0.5">
                       {ex.paymentMode} • {ex.expenseDate}
                     </p>
                   </div>
-                  <p className="text-sm font-semibold text-rose-600 tabular-nums shrink-0">
+                  <p className="text-sm font-semibold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
                     {formatCurrency(ex.amount)}
                   </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* Fleet Activity & Maintenance Overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card
+          title="Fleet Activity"
+          subtitle="Active vehicle roster, status, and current meter readings"
+          action={
+            <Link
+              to={ROUTES.VEHICLES}
+              className="text-xs font-semibold text-accent-text hover:underline"
+            >
+              Manage fleet
+            </Link>
+          }
+        >
+          {fleetVehicles.loading ? (
+            <Spinner label="Loading fleet activity..." />
+          ) : (fleetVehicles.data?.items.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No fleet vehicles registered"
+              description="Add vehicles or machinery to monitor operational availability and meter readings."
+              action={
+                <Link to={ROUTES.VEHICLES}>
+                  <Button size="sm" variant="outline">
+                    Add Vehicle
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-line -mx-5 px-5">
+              {fleetVehicles.data?.items.map((v) => {
+                const isHealthy =
+                  v.vehicleStatus === AssetStatus.Active ||
+                  v.vehicleStatus === AssetStatus.Available;
+                const isMaintenance = v.vehicleStatus === AssetStatus.Maintenance;
+                return (
+                  <div
+                    key={v.vehicleId}
+                    className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-ink">
+                          {v.vehicleNumber}
+                        </span>
+                        <Badge color={isHealthy ? 'lime' : isMaintenance ? 'amber' : 'slate'}>
+                          {v.vehicleStatusLabel || AssetStatus[v.vehicleStatus]}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-secondary mt-0.5 truncate">
+                        {[v.brandName, v.modelName, v.typeName].filter(Boolean).join(' • ') || 'Registered Asset'}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <p className="text-xs font-semibold text-ink">
+                        {v.currentKilometers != null ? `${v.currentKilometers.toLocaleString()} km/hr` : '-'}
+                      </p>
+                      <p className="text-[11px] text-secondary">{v.fuelName || '-'}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        <Card
+          title="Maintenance Overview"
+          subtitle="Recent servicing logs and next reading milestones"
+          action={
+            <Link
+              to={ROUTES.MAINTENANCE}
+              className="text-xs font-semibold text-accent-text hover:underline"
+            >
+              View maintenance
+            </Link>
+          }
+        >
+          {recentMaintenance.loading ? (
+            <Spinner label="Loading maintenance logs..." />
+          ) : (recentMaintenance.data?.items.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No maintenance logs yet"
+              description="Log servicing entries to keep vehicle inspections and next reading intervals up to date."
+              action={
+                <Link to={ROUTES.MAINTENANCE}>
+                  <Button size="sm" variant="outline">
+                    Log Service
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-line -mx-5 px-5">
+              {recentMaintenance.data?.items.map((m) => (
+                <div
+                  key={m.vehicleMaintenanceRecordId}
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-ink">
+                        {m.vehicleNumber || `#${m.vehicleId}`}
+                      </span>
+                      <Badge color="amber">{m.maintenanceName || `#${m.maintenanceTypeId}`}</Badge>
+                    </div>
+                    <p className="text-xs text-secondary mt-0.5 truncate">
+                      {m.serviceProviderName || m.servicePerformedBy || 'Internal Service'} • {m.serviceDate}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <p className="text-xs font-semibold text-ink">
+                      {m.serviceReading != null ? `At ${m.serviceReading}` : '-'}
+                    </p>
+                    {m.nextServiceReading != null && (
+                      <p className="text-[11px] text-accent-text font-medium">
+                        Next: {m.nextServiceReading}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -374,60 +573,60 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         <Link
           to={ROUTES.MAINTENANCE}
-          className="group bg-white border border-slate-200/90 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-indigo-300 hover:shadow-sm transition-all"
+          className="group bg-surface border border-line rounded-2xl p-4 flex items-center justify-between gap-3 shadow-card hover:border-accent-border hover:shadow-card-hover transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-200/70 shrink-0">
+            <div className="p-2.5 rounded-xl bg-accent-soft text-accent-text ring-1 ring-inset ring-accent-border shrink-0">
               <Wrench className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900 tabular-nums">
+              <p className="text-sm font-semibold text-ink tabular-nums">
                 Maintenance Records ({summary?.maintenanceRecordsCount ?? 0})
               </p>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-secondary truncate">
                 Track vehicle servicing &amp; next reading alerts
               </p>
             </div>
           </div>
-          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 transition-colors" />
+          <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-accent-text shrink-0 transition-colors" />
         </Link>
 
         <Link
           to={ROUTES.DRIVERS}
-          className="group bg-white border border-slate-200/90 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-indigo-300 hover:shadow-sm transition-all"
+          className="group bg-surface border border-line rounded-2xl p-4 flex items-center justify-between gap-3 shadow-card hover:border-accent-border hover:shadow-card-hover transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-200/70 shrink-0">
+            <div className="p-2.5 rounded-xl bg-accent-soft text-accent-text ring-1 ring-inset ring-accent-border shrink-0">
               <Users className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900 tabular-nums">
+              <p className="text-sm font-semibold text-ink tabular-nums">
                 Drivers &amp; Operators ({summary?.activeDrivers ?? 0})
               </p>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-secondary truncate">
                 Manage licenses, specializations &amp; payroll
               </p>
             </div>
           </div>
-          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 transition-colors" />
+          <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-accent-text shrink-0 transition-colors" />
         </Link>
 
         <Link
           to={ROUTES.AUDIT_LOGS}
-          className="group bg-white border border-slate-200/90 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-indigo-300 hover:shadow-sm transition-all"
+          className="group bg-surface border border-line rounded-2xl p-4 flex items-center justify-between gap-3 shadow-card hover:border-accent-border hover:shadow-card-hover transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200/70 shrink-0">
+            <div className="p-2.5 rounded-xl bg-elevated text-ink ring-1 ring-inset ring-line shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">Audit Trail &amp; Error Logs</p>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-sm font-semibold text-ink">Audit Trail &amp; Error Logs</p>
+              <p className="text-xs text-secondary truncate">
                 Inspect table changes, login history &amp; errors
               </p>
             </div>
           </div>
-          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 transition-colors" />
+          <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-accent-text shrink-0 transition-colors" />
         </Link>
       </div>
     </div>

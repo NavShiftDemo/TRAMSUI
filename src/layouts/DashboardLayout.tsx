@@ -113,29 +113,29 @@ export const DashboardLayout: React.FC = () => {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div
-      className={`trams-sidebar-shell flex flex-col h-full bg-slate-950 text-white border-r border-slate-800/80 transition-all duration-200 ${
+      className={`trams-sidebar-shell flex flex-col h-full bg-[#141711] text-[#E5E8DF] border-r border-[#30342C] transition-all duration-200 ${
         isCollapsed ? 'w-[76px]' : 'w-64'
       }`}
     >
       {/* Brand Bar */}
       <div
-        className={`h-16 flex items-center border-b border-slate-800/80 shrink-0 ${
+        className={`h-16 flex items-center border-b border-[#30342C] shrink-0 ${
           isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
         <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-md shadow-indigo-500/25 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-[#C4F000]/40 shrink-0">
             T
           </div>
           {!isCollapsed && (
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-bold tracking-wider leading-none">{APP_NAME}</h2>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-400/20">
+                <h2 className="text-sm font-bold tracking-wider leading-none text-white">{APP_NAME}</h2>
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#C4F000]/15 text-[#C4F000] border border-[#C4F000]/35">
                   ERP
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate max-w-[140px] mt-1">
+              <p className="text-[11px] text-[#A5AAA0] truncate max-w-[140px] mt-1">
                 {user?.tenantName || 'Fleet Operations'}
               </p>
             </div>
@@ -145,7 +145,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="lg:hidden p-1.5 rounded-lg text-[#A5AAA0] hover:text-white hover:bg-[#252922]"
             aria-label="Close navigation menu"
           >
             <X className="w-4 h-4" />
@@ -158,11 +158,11 @@ export const DashboardLayout: React.FC = () => {
         {navGroups.map((group) => (
           <div key={group.title}>
             {!isCollapsed ? (
-              <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#92988C]">
                 {t(group.title)}
               </p>
             ) : (
-              <div className="my-2 mx-3 border-t border-slate-800/80" />
+              <div className="my-2 mx-3 border-t border-[#30342C]" />
             )}
             <div className="space-y-0.5">
               {group.items.map(({ label, path, icon: Icon }) => (
@@ -173,17 +173,25 @@ export const DashboardLayout: React.FC = () => {
                   onClick={() => setMobileOpen(false)}
                   title={isCollapsed ? t(label) : undefined}
                   className={({ isActive }) =>
-                    `flex items-center rounded-xl text-xs font-medium transition-all ${
+                    `group flex items-center rounded-xl text-xs transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C4F000] ${
                       isCollapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
                     } ${
                       isActive
-                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-950/40'
-                        : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                        ? 'bg-[#C4F000] text-[#141711] font-semibold shadow-sm'
+                        : 'font-medium text-[#E5E8DF] hover:bg-[#252922] hover:text-white'
                     }`
                   }
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {!isCollapsed && <span className="truncate">{t(label)}</span>}
+                  {({ isActive }) => (
+                    <>
+                      <Icon
+                        className={`w-4 h-4 shrink-0 transition-colors ${
+                          isActive ? 'text-[#141711]' : 'text-[#A5AAA0] group-hover:text-[#E5E8DF]'
+                        }`}
+                      />
+                      {!isCollapsed && <span className="truncate">{t(label)}</span>}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -192,20 +200,20 @@ export const DashboardLayout: React.FC = () => {
       </nav>
 
       {/* Account Footer */}
-      <div className="p-3 border-t border-slate-800/80 bg-slate-900/50">
+      <div className="p-3 border-t border-[#30342C] bg-[#191B17]">
         <div
           className={`flex items-center ${
             isCollapsed ? 'flex-col gap-2' : 'justify-between gap-2.5'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-indigo-300 text-xs font-semibold flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#252922] border border-[#30342C] text-[#C4F000] text-xs font-bold flex items-center justify-center shrink-0">
               {userInitials}
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{user?.name || 'User'}</p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="text-[11px] text-[#A5AAA0] truncate">
                   {user?.roles?.join(', ') || 'Authenticated'}
                 </p>
               </div>
@@ -214,7 +222,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="p-2 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors shrink-0"
+            className="p-2 rounded-lg text-danger hover:bg-danger/15 transition-colors shrink-0"
             title="Sign out"
             aria-label="Sign out"
           >
@@ -226,7 +234,7 @@ export const DashboardLayout: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex bg-canvas text-ink">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
         {renderSidebar(collapsed)}
@@ -236,7 +244,7 @@ export const DashboardLayout: React.FC = () => {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-obsidian/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
           <div className="relative z-10 h-full">{renderSidebar(false)}</div>
@@ -245,12 +253,12 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="min-h-[56px] sm:min-h-[64px] bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky top-0 z-20">
+        <header className="min-h-[56px] sm:min-h-[64px] bg-surface/95 backdrop-blur-md border-b border-line px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              className="lg:hidden p-2 rounded-lg text-secondary hover:text-ink hover:bg-subtle"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
@@ -258,7 +266,7 @@ export const DashboardLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="hidden lg:inline-flex p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -269,12 +277,12 @@ export const DashboardLayout: React.FC = () => {
               )}
             </button>
 
-            <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
-              <span className="hidden sm:inline font-medium text-slate-400">{t(activeNav.group)}</span>
-              <span className="hidden sm:inline text-slate-300">/</span>
-              <span className="font-semibold text-slate-900 truncate">{t(activeNav.label)}</span>
+            <div className="flex items-center gap-2 text-xs text-secondary min-w-0">
+              <span className="hidden sm:inline font-medium text-muted">{t(activeNav.group)}</span>
+              <span className="hidden sm:inline text-line-strong">/</span>
+              <span className="font-semibold text-ink truncate">{t(activeNav.label)}</span>
               {user?.tenantCode && (
-                <span className="hidden md:inline-flex ml-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-slate-700 font-mono text-[11px] font-medium">
+                <span className="hidden md:inline-flex ml-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-secondary font-mono text-[11px] font-medium">
                   {activeTenantId !== null
                     ? activeTenantId === 0
                       ? t('All Tenants')
@@ -290,7 +298,7 @@ export const DashboardLayout: React.FC = () => {
 
             <Link
               to={ROUTES.JOBS}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/80 hover:bg-indigo-100 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-hover shadow-sm transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               {t('Jobs')}
@@ -300,7 +308,7 @@ export const DashboardLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.AUDIT_LOGS)}
-                className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-medium hover:bg-amber-100 transition-colors tabular-nums shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-colors tabular-nums shrink-0"
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">{cachedErrorCount} err</span>
@@ -308,13 +316,13 @@ export const DashboardLayout: React.FC = () => {
               </button>
             )}
 
-            <div className="hidden 2xl:flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-7 h-7 rounded-lg bg-slate-900 text-white text-[11px] font-semibold flex items-center justify-center">
+            <div className="hidden 2xl:flex items-center gap-2 pl-2 border-l border-line">
+              <div className="w-7 h-7 rounded-lg bg-charcoal text-accent border border-[#30342C] text-[11px] font-semibold flex items-center justify-center">
                 {userInitials}
               </div>
               <div className="text-right leading-tight max-w-[150px]">
-                <p className="text-xs font-semibold text-slate-800 truncate">{user?.name || 'Operator'}</p>
-                <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
+                <p className="text-xs font-semibold text-ink truncate">{user?.name || 'Operator'}</p>
+                <p className="text-[11px] text-secondary truncate">{user?.email}</p>
               </div>
             </div>
           </div>

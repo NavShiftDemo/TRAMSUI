@@ -1,15 +1,16 @@
 import axios from 'axios';
-import { API_BASE_URL, ERROR_CACHE_KEY, IS_NGROK_API, TOKEN_STORAGE_KEY } from '../constants';
+import { ERROR_CACHE_KEY, TOKEN_STORAGE_KEY } from '../constants';
 import { CachedClientError } from '../types';
 
 const MAX_CACHED_ERRORS = 50;
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // Dedicated lightweight axios client without interceptors to avoid recursive error logging loops.
 const logClient = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
-    ...(IS_NGROK_API ? { 'ngrok-skip-browser-warning': 'true' } : {}),
+    ...(BASE_URL.includes('ngrok') ? { 'ngrok-skip-browser-warning': 'true' } : {}),
   },
   timeout: 6000,
 });

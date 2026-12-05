@@ -101,21 +101,21 @@ export const JobsPage: React.FC = () => {
       {tab === 'jobs' && (
         <div className="space-y-4">
           {lastCreatedJob && (
-            <div className="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-emerald-50/90 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
+                <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-emerald-950">
+                    <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
                       Job created — share this Job Key for Client / Trip reference:
                     </p>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-white border border-emerald-300 font-mono text-xs sm:text-sm font-bold text-emerald-800 select-all">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface border border-emerald-300 dark:border-emerald-500/40 font-mono text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 select-all">
                       {lastCreatedJob.jobKey}
                     </span>
                   </div>
-                  <p className="text-xs text-emerald-800/90 break-words">
+                  <p className="text-xs text-emerald-800/90 dark:text-emerald-200/90 break-words">
                     Trip #{lastCreatedJob.jobId} • Client #{lastCreatedJob.customerId} • Vehicle:{' '}
                     <span className="font-semibold">
                       {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
@@ -134,7 +134,7 @@ export const JobsPage: React.FC = () => {
                   size="sm"
                   variant="outline"
                   onClick={() => void handleCopyJobKey(lastCreatedJob.jobKey)}
-                  className="bg-white border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                  className="border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   Copy Job Key
@@ -142,7 +142,7 @@ export const JobsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLastCreatedJob(null)}
-                  className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-100 transition-colors"
+                  className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors"
                   aria-label="Dismiss notification"
                 >
                   <X className="w-4 h-4" />
@@ -164,12 +164,12 @@ export const JobsPage: React.FC = () => {
               void loadLookups();
             }}
             columns={[
-              { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.jobKey}</span> },
-              { key: 'veh', header: 'Vehicle', render: (r) => <Badge color="blue">{r.vehicleNumber || `#${r.vehicleId}`}</Badge> },
+              { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
+              { key: 'veh', header: 'Vehicle', render: (r) => <Badge color="lime">{r.vehicleNumber || `#${r.vehicleId}`}</Badge> },
               { key: 'drv', header: 'Driver', render: (r) => r.driverName || `#${r.driverId}` },
-              { key: 'cust', header: 'Client', render: (r) => <span className="font-mono text-xs text-slate-600">#{r.customerId}</span> },
+              { key: 'cust', header: 'Client', render: (r) => <span className="font-mono text-xs text-secondary">#{r.customerId}</span> },
               { key: 'rdg', header: 'Reading (From -> To)', render: (r) => `${r.from} → ${r.to ?? '-'}` },
-              { key: 'amt', header: 'Job Amount', render: (r) => <span className="font-semibold text-slate-900">{formatCurrency(r.totalAmount)}</span> },
+              { key: 'amt', header: 'Job Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.totalAmount)}</span> },
               { key: 'wait', header: 'Waiting', render: (r) => (r.waitingTotalAmount > 0 ? <Badge color="amber">{formatCurrency(r.waitingTotalAmount)}</Badge> : '-') },
             ]}
             fields={[
@@ -213,10 +213,10 @@ export const JobsPage: React.FC = () => {
           service={additionalJobsService}
           rowKey={(r) => r.waitingId}
           columns={[
-            { key: 'job', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.jobKey || `Job #${r.jobId}`}</span> },
+            { key: 'job', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey || `Job #${r.jobId}`}</span> },
             { key: 'start', header: 'Start Time', render: (r) => formatDateTime(r.waitingStartTime) },
             { key: 'end', header: 'End Time', render: (r) => formatDateTime(r.waitingEndTime) },
-            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-amber-700">{formatCurrency(r.amount)}</span> },
+            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-amber-700 dark:text-amber-400">{formatCurrency(r.amount)}</span> },
             { key: 'reason', header: 'Reason', render: (r) => r.reason || '-' },
           ]}
           fields={[
@@ -244,11 +244,11 @@ export const JobsPage: React.FC = () => {
           service={rateCardsService}
           rowKey={(r) => r.rateCardId}
           columns={[
-            { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
+            { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
             { key: 'imp', header: 'Implement', render: (r) => r.implementCode || '-' },
-            { key: 'u1', header: 'Primary Unit', render: (r) => <Badge color="indigo">{r.calculationType1Label || UnitsType[r.calculationType_1]}</Badge> },
+            { key: 'u1', header: 'Primary Unit', render: (r) => <Badge color="lime">{r.calculationType1Label || UnitsType[r.calculationType_1]}</Badge> },
             { key: 'u2', header: 'Secondary Unit', render: (r) => r.calculationType2Label || '-' },
-            { key: 'amt', header: 'Rate Amount', render: (r) => <span className="font-semibold text-emerald-700">{formatCurrency(r.amount)}</span> },
+            { key: 'amt', header: 'Rate Amount', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.amount)}</span> },
             { key: 'wait', header: 'Waiting Charge', render: (r) => (r.waitingTimeCharge != null ? formatCurrency(r.waitingTimeCharge) : '-') },
           ]}
           fields={[
@@ -283,8 +283,8 @@ export const JobsPage: React.FC = () => {
           service={jobPaymentsService}
           rowKey={(r) => r.jobPaymentId}
           columns={[
-            { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.jobKey}</span> },
-            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-emerald-700">{formatCurrency(r.collectedAmount)}</span> },
+            { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
+            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.collectedAmount)}</span> },
             { key: 'disc', header: 'Discount', render: (r) => (r.discount ? formatCurrency(r.discount) : '-') },
             {
               key: 'st',

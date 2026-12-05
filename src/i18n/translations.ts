@@ -12,11 +12,8 @@ export const APP_THEMES: Array<{
   swatch: string;
   sidebarSwatch: string;
 }> = [
-  { id: 'indigo', label: 'Midnight Indigo', swatch: '#4f46e5', sidebarSwatch: '#0f172a' },
-  { id: 'teal', label: 'Ocean Teal', swatch: '#0d9488', sidebarSwatch: '#042f2e' },
-  { id: 'violet', label: 'Royal Violet', swatch: '#7c3aed', sidebarSwatch: '#1e1b4b' },
-  { id: 'amber', label: 'Warm Amber', swatch: '#d97706', sidebarSwatch: '#1c1917' },
-  { id: 'dark', label: 'Dark Obsidian', swatch: '#38bdf8', sidebarSwatch: '#090d16' },
+  { id: 'light', label: 'Neon Lime Light', swatch: '#C4F000', sidebarSwatch: '#141711' },
+  { id: 'dark', label: 'Charcoal Dark', swatch: '#C4F000', sidebarSwatch: '#0D0D0B' },
 ];
 
 type TranslationDict = Record<string, { en: string; ta: string; hi: string }>;

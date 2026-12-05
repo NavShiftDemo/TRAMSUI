@@ -30,7 +30,7 @@ export const DriversPage: React.FC = () => {
         rowKey={(r) => r.driverOperatorId}
         cacheInvalidatePrefix="lookup:drivers"
         columns={[
-          { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-slate-900">{r.driverName || `User #${r.userId}`}</span> },
+          { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-ink">{r.driverName || `User #${r.userId}`}</span> },
           { key: 'phone', header: 'Phone', render: (r) => r.driverPhone || '-' },
           { key: 'lic', header: 'License No.', render: (r) => <span className="font-mono">{r.licenseNo || '-'}</span> },
           { key: 'exp', header: 'License Expiry', render: (r) => r.licenseExpiryDate || '-' },

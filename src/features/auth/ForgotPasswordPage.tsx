@@ -89,14 +89,14 @@ export const ForgotPasswordPage: React.FC = () => {
       headlineAccent="fast"
       subtext="Verify your identity via a time-limited 6-digit OTP and set a new password with signed token verification."
     >
-      <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+      <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-line">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center">
             {step === 'reset' ? <ShieldCheck className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Reset Password</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-lg font-bold text-white">Reset Password</h2>
+            <p className="text-xs text-[#A5AAA0]">
               {step === 'email'
                 ? 'Request email verification OTP'
                 : step === 'otp'
@@ -105,7 +105,7 @@ export const ForgotPasswordPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
+        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold">
           {stepIndex}
         </span>
       </div>
@@ -172,8 +172,8 @@ export const ForgotPasswordPage: React.FC = () => {
         </form>
       )}
 
-      <div className="mt-5 pt-4 border-t border-slate-100 text-center">
-        <Link to={ROUTES.LOGIN} className="text-xs font-medium text-slate-600 hover:text-slate-950">
+      <div className="mt-5 pt-4 border-t border-[#30342C] text-center">
+        <Link to={ROUTES.LOGIN} className="text-xs font-medium text-[#A5AAA0] hover:text-white">
           ← Back to Sign In
         </Link>
       </div>

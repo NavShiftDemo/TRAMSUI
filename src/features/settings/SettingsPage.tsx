@@ -126,7 +126,7 @@ export const SettingsPage: React.FC = () => {
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-slate-900">{r.name}</span> },
+            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.name}</span> },
             { key: 'email', header: 'Email', render: (r) => r.email || '-' },
             { key: 'phone', header: 'Phone', render: (r) => r.phoneNo },
             {
@@ -135,7 +135,7 @@ export const SettingsPage: React.FC = () => {
               render: (r) => (
                 <div className="flex flex-wrap gap-1">
                   {r.roles.map((role) => (
-                    <Badge key={role.roleId} color="indigo">{role.roleName}</Badge>
+                    <Badge key={role.roleId} color="lime">{role.roleName}</Badge>
                   ))}
                 </div>
               ),
@@ -167,9 +167,9 @@ export const SettingsPage: React.FC = () => {
           canDeleteRow={(r) => !r.isSystemRole && r.tenantId !== 0}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-slate-900">{r.roleName}</span> },
+            { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-ink">{r.roleName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.tenantId === 0 || r.isSystemRole ? 'indigo' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : r.isSystemRole ? 'System' : 'Organization'}</Badge> },
+            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : r.isSystemRole ? 'System' : 'Organization'}</Badge> },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
@@ -188,7 +188,7 @@ export const SettingsPage: React.FC = () => {
           rowKey={(r) => r.userRoleId}
           columns={[
             { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
-            { key: 'role', header: 'Role', render: (r) => <Badge color="indigo">{r.roleName || `#${r.roleId}`}</Badge> },
+            { key: 'role', header: 'Role', render: (r) => <Badge color="lime">{r.roleName || `#${r.roleId}`}</Badge> },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
@@ -242,25 +242,25 @@ export const SettingsPage: React.FC = () => {
                   <label
                     key={act.actionId}
                     className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${
-                      checked ? 'border-slate-900 bg-slate-50' : 'border-slate-200 hover:border-slate-300'
+                      checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleMatrixAction(act.actionId)}
-                      className="mt-0.5 w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                      className="mt-0.5 w-4 h-4 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-slate-900">{act.actionName}</p>
-                      {act.description && <p className="text-[11px] text-slate-500 mt-0.5">{act.description}</p>}
+                      <p className="text-xs font-semibold text-ink">{act.actionName}</p>
+                      {act.description && <p className="text-[11px] text-secondary mt-0.5">{act.description}</p>}
                     </div>
                   </label>
                 );
               })}
             </div>
           ) : (
-            <p className="text-xs text-slate-500 py-4">Select a role above to configure granular permissions.</p>
+            <p className="text-xs text-secondary py-4">Select a role above to configure granular permissions.</p>
           )}
         </Card>
       )}
@@ -275,7 +275,7 @@ export const SettingsPage: React.FC = () => {
           cacheInvalidatePrefix="lookup:menus"
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Menu Name', render: (r) => <span className="font-medium text-slate-900">{r.menuName}</span> },
+            { key: 'name', header: 'Menu Name', render: (r) => <span className="font-medium text-ink">{r.menuName}</span> },
             { key: 'key', header: 'Menu Key', render: (r) => <span className="font-mono text-xs">{r.menuKey}</span> },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
@@ -296,7 +296,7 @@ export const SettingsPage: React.FC = () => {
           cacheInvalidatePrefix="lookup:actions"
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Action Name', render: (r) => <span className="font-mono text-xs font-semibold text-slate-900">{r.actionName}</span> },
+            { key: 'name', header: 'Action Name', render: (r) => <span className="font-mono text-xs font-semibold text-ink">{r.actionName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
@@ -317,7 +317,7 @@ export const SettingsPage: React.FC = () => {
           canWrite={isDeveloper}
           columns={[
             { key: 'menu', header: 'Menu', render: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
-            { key: 'act', header: 'Action', render: (r) => <Badge color="indigo">{r.actionName || `#${r.actionId}`}</Badge> },
+            { key: 'act', header: 'Action', render: (r) => <Badge color="lime">{r.actionName || `#${r.actionId}`}</Badge> },
             { key: 'st', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[

@@ -40,14 +40,14 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     }
 
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-lg text-center">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-surface border border-line rounded-2xl p-6 shadow-lg text-center">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">Something went wrong</h2>
-          <p className="text-sm text-slate-500 mt-1.5">{this.state.message}</p>
-          <p className="text-xs text-slate-400 mt-2">
+          <h2 className="text-lg font-bold text-ink">Something went wrong</h2>
+          <p className="text-sm text-secondary mt-1.5">{this.state.message}</p>
+          <p className="text-xs text-muted mt-2">
             Error details were automatically cached and logged for your administrator.
           </p>
           <div className="mt-5 flex justify-center gap-2">

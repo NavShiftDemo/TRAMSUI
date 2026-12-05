@@ -24,8 +24,8 @@ export const OrganizationsPage: React.FC = () => {
         canWrite={isDeveloper}
         cacheInvalidatePrefix="lookup:tenants"
         columns={[
-          { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.tenantCode}</span> },
-          { key: 'name', header: 'Business Name', render: (r) => <span className="font-medium text-slate-900">{r.businessName}</span> },
+          { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.tenantCode}</span> },
+          { key: 'name', header: 'Business Name', render: (r) => <span className="font-medium text-ink">{r.businessName}</span> },
           { key: 'email', header: 'Company Email', render: (r) => r.companyEmail || '-' },
           { key: 'phone', header: 'Phone', render: (r) => r.companyPhoneNo || '-' },
           {

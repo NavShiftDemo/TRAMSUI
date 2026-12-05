@@ -18,14 +18,14 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const base =
-    'inline-flex items-center justify-center font-medium rounded-xl transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-medium rounded-xl transition-all active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
-    primary: 'bg-slate-900 text-white shadow-sm shadow-slate-900/10 hover:bg-slate-800',
-    secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200',
-    outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300',
-    danger: 'bg-rose-600 text-white shadow-sm shadow-rose-600/15 hover:bg-rose-700',
-    ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+    primary: 'bg-accent text-accent-ink font-semibold shadow-sm hover:bg-accent-hover',
+    secondary: 'bg-subtle text-ink hover:bg-line',
+    outline: 'border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong',
+    danger: 'bg-rose-600 text-white shadow-sm shadow-rose-600/15 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500',
+    ghost: 'text-secondary hover:bg-subtle hover:text-ink',
   };
 
   const sizes: Record<NonNullable<ButtonProps['size']>, string> = {

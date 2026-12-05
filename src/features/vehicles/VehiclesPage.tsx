@@ -163,7 +163,7 @@ export const VehiclesPage: React.FC = () => {
   );
 
   const scopeBadge = (tenantId?: number) => (
-    <Badge color={tenantId === 0 ? 'indigo' : 'slate'}>
+    <Badge color={tenantId === 0 ? 'lime' : 'slate'}>
       {tenantId === 0 ? 'All Tenants' : 'Organization'}
     </Badge>
   );
@@ -197,12 +197,12 @@ export const VehiclesPage: React.FC = () => {
           rowKey={(r) => r.vehicleId}
           cacheInvalidatePrefix="lookup:vehicles"
           columns={[
-            { key: 'num', header: 'Vehicle No.', render: (r) => <span className="font-mono font-semibold text-slate-900">{r.vehicleNumber}</span> },
+            { key: 'num', header: 'Vehicle No.', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber}</span> },
             { key: 'model', header: 'Model', render: (r) => r.modelName || '-' },
             { key: 'type', header: 'Type', render: (r) => r.typeName || '-' },
             { key: 'brand', header: 'Brand', render: (r) => r.brandName || '-' },
             { key: 'fuel', header: 'Fuel', render: (r) => r.fuelName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="indigo">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge color="lime">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
             {
               key: 'st',
               header: 'Status',
@@ -272,7 +272,7 @@ export const VehiclesPage: React.FC = () => {
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-slate-900">{r.categoryName}</span> },
+            { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-ink">{r.categoryName}</span> },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'status', header: 'Status', render: (r) => masterBadge(r.status) },
@@ -297,7 +297,7 @@ export const VehiclesPage: React.FC = () => {
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Type Name', render: (r) => <span className="font-medium text-slate-900">{r.typeName}</span> },
+            { key: 'name', header: 'Type Name', render: (r) => <span className="font-medium text-ink">{r.typeName}</span> },
             { key: 'cat', header: 'Category', render: (r) => r.categoryName || `#${r.vehicleCategoryId}` },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
@@ -333,7 +333,7 @@ export const VehiclesPage: React.FC = () => {
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Brand Name', render: (r) => <span className="font-medium text-slate-900">{r.brandName}</span> },
+            { key: 'name', header: 'Brand Name', render: (r) => <span className="font-medium text-ink">{r.brandName}</span> },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'status', header: 'Status', render: (r) => masterBadge(r.status) },
@@ -358,7 +358,7 @@ export const VehiclesPage: React.FC = () => {
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
           columns={[
-            { key: 'name', header: 'Fuel Name', render: (r) => <span className="font-medium text-slate-900">{r.fuelName}</span> },
+            { key: 'name', header: 'Fuel Name', render: (r) => <span className="font-medium text-ink">{r.fuelName}</span> },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
             { key: 'status', header: 'Status', render: (r) => masterBadge(r.status) },
           ]}

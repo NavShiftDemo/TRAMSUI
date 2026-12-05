@@ -69,7 +69,7 @@ export const FinancialsPage: React.FC = () => {
           service={amountTalliesService}
           rowKey={(r) => r.amountTallyId}
           columns={[
-            { key: 'usr', header: 'Employee / User', render: (r) => <span className="font-medium text-slate-900">{r.userName || `#${r.userId}`}</span> },
+            { key: 'usr', header: 'Employee / User', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
             {
               key: 'tx',
               header: 'Type',
@@ -79,7 +79,7 @@ export const FinancialsPage: React.FC = () => {
                 </Badge>
               ),
             },
-            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-slate-900">{formatCurrency(r.amount)}</span> },
+            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.amount)}</span> },
             { key: 'inc', header: 'Incentive', render: (r) => (r.incentive ? formatCurrency(r.incentive) : '-') },
           ]}
           fields={[
@@ -106,9 +106,9 @@ export const FinancialsPage: React.FC = () => {
           service={salaryConfigsService}
           rowKey={(r) => r.salaryConfigId}
           columns={[
-            { key: 'usr', header: 'Employee / Driver', render: (r) => <span className="font-medium text-slate-900">{r.userName || `#${r.userId}`}</span> },
-            { key: 'amt', header: 'Salary Amount', render: (r) => <span className="font-semibold text-slate-900">{formatCurrency(r.salaryAmount)}</span> },
-            { key: 'typ', header: 'Pay Basis', render: (r) => <Badge color="indigo">{r.salaryTypeLabel || UnitsType[r.salaryType]}</Badge> },
+            { key: 'usr', header: 'Employee / Driver', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
+            { key: 'amt', header: 'Salary Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.salaryAmount)}</span> },
+            { key: 'typ', header: 'Pay Basis', render: (r) => <Badge color="lime">{r.salaryTypeLabel || UnitsType[r.salaryType]}</Badge> },
           ]}
           fields={[
             {
@@ -133,7 +133,7 @@ export const FinancialsPage: React.FC = () => {
           service={accountNumbersService}
           rowKey={(r) => r.accountId}
           columns={[
-            { key: 'usr', header: 'Account Holder', render: (r) => <span className="font-medium text-slate-900">{r.userName || `#${r.userId}`}</span> },
+            { key: 'usr', header: 'Account Holder', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
             { key: 'acc', header: 'Account Number', render: (r) => <span className="font-mono">{r.accountNo}</span> },
             { key: 'bank', header: 'Bank & Branch', render: (r) => `${r.bankName} (${r.branchName})` },
             { key: 'ifsc', header: 'IFSC', render: (r) => <span className="font-mono">{r.ifsc}</span> },

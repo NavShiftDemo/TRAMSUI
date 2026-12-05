@@ -17,7 +17,7 @@ function resolveApiProxyTarget(env: Record<string, string>): string {
     }
   }
 
-  return ' https://retiree-palpable-reminder.ngrok-free.dev';
+  return 'https://cognitive-trade-recopy.ngrok-free.dev/api';
 }
 
 export default defineConfig(({ mode }) => {
