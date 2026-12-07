@@ -5,7 +5,11 @@ import path from 'path';
 function resolveApiProxyTarget(env: Record<string, string>): string {
   const explicitOrigin = (env.VITE_API_ORIGIN || '').trim();
   if (explicitOrigin) {
-    return explicitOrigin.replace(/\/+$/, '');
+    try {
+      return new URL(explicitOrigin).origin;
+    } catch {
+      return explicitOrigin.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
+    }
   }
 
   const baseUrl = (env.VITE_API_BASE_URL || '').trim();
@@ -17,13 +21,21 @@ function resolveApiProxyTarget(env: Record<string, string>): string {
     }
   }
 
-  return 'https://cognitive-trade-recopy.ngrok-free.dev/api';
+  return 'http://localhost:5292';
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const apiTarget = resolveApiProxyTarget(env);
   const devPort = Number(env.VITE_PORT) || 3000;
+  const proxyConfig = {
+    '/api': {
+      target: apiTarget,
+      changeOrigin: true,
+      secure: false,
+      headers: /ngrok/i.test(apiTarget) ? { 'ngrok-skip-browser-warning': 'true' } : undefined,
+    },
+  };
 
   return {
     plugins: [react()],
@@ -35,14 +47,12 @@ export default defineConfig(({ mode }) => {
     server: {
       port: devPort,
       allowedHosts: true,
-      proxy: {
-        '/api': {
-          target: apiTarget,
-          changeOrigin: true,
-          secure: false,
-          headers: /ngrok/i.test(apiTarget) ? { 'ngrok-skip-browser-warning': 'true' } : undefined,
-        },
-      },
+      proxy: proxyConfig,
+    },
+    preview: {
+      port: devPort,
+      allowedHosts: true,
+      proxy: proxyConfig,
     },
   };
 });
