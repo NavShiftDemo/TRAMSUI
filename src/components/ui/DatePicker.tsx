@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -71,6 +71,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   className = '',
 }) => {
   const { t } = useTranslation();
+  const autoId = useId();
+  const fieldId = id ?? autoId;
   const today = useMemo(() => new Date(), []);
   const todayIso = toIso(today.getFullYear(), today.getMonth(), today.getDate());
   const selectedParsed = useMemo(() => parseIsoDate(value), [value]);
@@ -78,7 +80,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(selectedParsed?.y ?? today.getFullYear());
   const [viewMonth, setViewMonth] = useState(selectedParsed?.m ?? today.getMonth());
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; openUp: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number; openUp: boolean } | null>(null);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -99,11 +101,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const openUp = spaceBelow < 330 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(160, openUp ? rect.top - 14 : window.innerHeight - rect.bottom - 14);
 
     setPos({
       top: openUp ? Math.max(8, rect.top - 6) : Math.min(window.innerHeight - 16, rect.bottom + 6),
       left,
       width,
+      maxHeight,
       openUp,
     });
   };
@@ -183,8 +187,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   return (
     <div className="w-full flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={id} className="text-xs font-semibold text-secondary uppercase tracking-wider">
-          {label}
+        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+          <span>{t(label)}</span>
+          {required && (
+            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
 
@@ -202,7 +211,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
       <button
         ref={triggerRef}
-        id={id}
+        id={fieldId}
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
@@ -239,7 +248,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{error}</span>}
+      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -252,8 +261,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               bottom: pos.openUp ? window.innerHeight - pos.top : undefined,
               left: pos.left,
               width: pos.width,
+              maxHeight: pos.maxHeight,
             }}
-            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 p-3.5 select-none"
+            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 p-3.5 select-none overflow-y-auto"
           >
             {/* Header Navigation */}
             <div className="flex items-center justify-between gap-1.5 pb-3 border-b border-line">

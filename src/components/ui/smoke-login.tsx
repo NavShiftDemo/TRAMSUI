@@ -140,9 +140,9 @@ export function SmokeLogin({
       )}
     >
       {/* ---- left: cinematic heavy machinery & fleet showcase ---- */}
-      <section className="relative z-[1] min-h-[340px] sm:min-h-[420px] lg:min-h-0">
+      <section className="relative z-[1] min-h-[240px] min-[400px]:min-h-[290px] sm:min-h-[360px] lg:min-h-0">
         <div
-          className="relative h-full overflow-hidden rounded-[24px] sm:rounded-[28px] bg-[#0D0D0B] border border-[#30342C] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.55)]"
+          className="relative h-full overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#0D0D0B] border border-[#30342C] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.55)]"
         >
           {/* Subtle controlled Neon Lime ambient floor/studio light */}
           <div
@@ -171,22 +171,22 @@ export function SmokeLogin({
           {/* Top & bottom vignettes for crisp TRAMS branding and headline legibility */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0D0D0B]/90 via-[#0D0D0B]/45 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-24 sm:h-32 bg-gradient-to-b from-[#0D0D0B]/95 via-[#0D0D0B]/55 to-transparent"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0D0D0B]/95 via-[#0D0D0B]/60 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 sm:h-44 bg-gradient-to-t from-[#0D0D0B]/95 via-[#0D0D0B]/65 to-transparent"
           />
 
-          <motion.div {...rise(0)} className="absolute left-5 top-5 sm:left-7 sm:top-7 flex items-center gap-3 z-10">
-            <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center shadow-sm shrink-0">
+          <motion.div {...rise(0)} className="absolute left-4 right-4 top-4 sm:left-7 sm:right-7 sm:top-7 flex items-center gap-2.5 sm:gap-3 z-10 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center shadow-sm shrink-0">
               <Truck className="w-4 h-4" />
             </div>
-            <div className="leading-tight">
-              <span className="text-[15px] font-bold tracking-wider block text-[#F5F6F6]">
+            <div className="leading-tight min-w-0 flex-1">
+              <span className="text-sm sm:text-[15px] font-bold tracking-wider block text-[#F5F6F6]">
                 {brand}
               </span>
-              <span className="text-[11px] font-medium text-[#A5AAA0] block max-w-[270px]">
+              <span className="text-[10px] sm:text-[11px] font-medium text-[#A5AAA0] block max-w-[270px] leading-snug">
                 {brandSubtitle}
               </span>
             </div>
@@ -194,13 +194,13 @@ export function SmokeLogin({
 
           <motion.div
             {...rise(1)}
-            className="absolute inset-x-5 bottom-5 sm:inset-x-7 sm:bottom-7 max-w-[27rem] z-10"
+            className="absolute inset-x-4 bottom-4 sm:inset-x-7 sm:bottom-7 max-w-[27rem] z-10"
           >
-            <p className="text-2xl sm:text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-white">
+            <p className="text-xl min-[400px]:text-2xl sm:text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-white">
               {headline}
               <span className="text-[#C4F000]">{headlineAccent}</span>
             </p>
-            <p className="mt-2.5 text-[13px] leading-relaxed text-[#A5AAA0]">
+            <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-[13px] leading-relaxed text-[#A5AAA0]">
               {heroDescription}
             </p>
           </motion.div>
@@ -208,7 +208,7 @@ export function SmokeLogin({
       </section>
 
       {/* ---- right: the login form (preserved layout) ---- */}
-      <section className="relative z-[1] flex items-center justify-center px-5 py-14 sm:px-10">
+      <section className="relative z-[1] flex items-center justify-center px-4 pt-12 pb-8 sm:px-10 sm:py-12 lg:py-14">
         <ThemeSwitch theme={theme} onToggle={() => setTheme(dark ? 'light' : 'dark')} />
 
         <div className="w-full max-w-[380px]">
@@ -255,11 +255,11 @@ export function SmokeLogin({
             </motion.div>
 
             <motion.div {...rise(5)}>
-              <div className="flex items-baseline justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="password">Password</Label>
                 <Link
                   to={forgotPasswordHref}
-                  className="text-[12px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                  className="inline-flex items-center min-h-[36px] py-1 -my-1.5 text-[12px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                 >
                   Forgot password?
                 </Link>
@@ -333,11 +333,11 @@ export function SmokeLogin({
             </>
           )}
 
-          <motion.p {...rise(9)} className="mt-8 text-center text-[13px] text-[var(--muted)]">
+          <motion.p {...rise(9)} className="mt-7 text-center text-[13px] text-[var(--muted)]">
             New organization?{' '}
             <Link
               to={signUpHref}
-              className="font-semibold text-[var(--accent-text)] underline-offset-4 hover:underline"
+              className="inline-flex items-center min-h-[36px] py-1 -my-1.5 font-semibold text-[var(--accent-text)] underline-offset-4 hover:underline"
             >
               Register organization
             </Link>

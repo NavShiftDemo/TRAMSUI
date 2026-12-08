@@ -2,22 +2,30 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-function resolveApiProxyTarget(env: Record<string, string>): string {
-  const explicitOrigin = (env.VITE_API_ORIGIN || '').trim();
-  if (explicitOrigin) {
-    return explicitOrigin.replace(/\/+$/, '');
-  }
-
-  const baseUrl = (env.VITE_API_BASE_URL || '').trim();
-  if (/^https?:\/\//i.test(baseUrl)) {
+function normalizeOrigin(urlOrOrigin: string): string {
+  const trimmed = urlOrOrigin.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
     try {
-      return new URL(baseUrl).origin;
+      return new URL(trimmed).origin;
     } catch {
       // Fallback below if malformed
     }
   }
+  return trimmed.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
+}
 
-  return 'https://cognitive-trade-recopy.ngrok-free.dev/api';
+function resolveApiProxyTarget(env: Record<string, string>): string {
+  const explicitOrigin = (env.VITE_API_ORIGIN || '').trim();
+  if (explicitOrigin) {
+    return normalizeOrigin(explicitOrigin);
+  }
+
+  const baseUrl = (env.VITE_API_BASE_URL || '').trim();
+  if (/^https?:\/\//i.test(baseUrl)) {
+    return normalizeOrigin(baseUrl);
+  }
+
+  return 'https://cognitive-trade-recopy.ngrok-free.dev';
 }
 
 export default defineConfig(({ mode }) => {

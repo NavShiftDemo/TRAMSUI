@@ -1,29 +1,38 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface CardProps {
   children: React.ReactNode;
   className?: string;
   title?: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   action?: React.ReactNode;
 }
 
-export const Card: React.FC<CardProps> = ({ children, className = '', title, subtitle, action }) => (
-  <div
-    className={`bg-surface border border-line rounded-2xl shadow-card overflow-hidden ${className}`}
-  >
-    {(title || action) && (
-      <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-elevated">
-        <div className="min-w-0 flex-1">
-          {title && <h3 className="text-sm font-semibold text-ink tracking-tight truncate">{title}</h3>}
-          {subtitle && <p className="text-xs text-secondary mt-0.5 break-words">{subtitle}</p>}
+export const Card: React.FC<CardProps> = ({ children, className = '', title, subtitle, action }) => {
+  const { t } = useTranslation();
+
+  return (
+    <div
+      className={`bg-surface border border-line rounded-2xl shadow-card overflow-hidden ${className}`}
+    >
+      {(title || action) && (
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-elevated">
+          <div className="min-w-0 flex-1">
+            {title && <h3 className="text-sm font-semibold text-ink tracking-tight break-words">{t(title)}</h3>}
+            {subtitle && (
+              <p className="text-xs text-secondary mt-0.5 break-words">
+                {typeof subtitle === 'string' ? t(subtitle) : subtitle}
+              </p>
+            )}
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
-      </div>
-    )}
-    <div className="p-4 sm:p-5">{children}</div>
-  </div>
-);
+      )}
+      <div className="p-4 sm:p-5">{children}</div>
+    </div>
+  );
+};
 
 export type StatCardAccent = 'lime' | 'emerald' | 'info' | 'warning' | 'danger' | 'charcoal' | 'slate';
 
@@ -31,7 +40,7 @@ interface StatCardProps {
   label: string;
   value: string | number;
   icon?: React.ReactNode;
-  subtext?: string;
+  subtext?: React.ReactNode;
   accent?: StatCardAccent;
   badgeText?: string;
 }
@@ -83,39 +92,49 @@ export const StatCard: React.FC<StatCardProps> = ({
   subtext,
   accent = 'lime',
   badgeText,
-}) => (
-  <div
-    className={`relative h-full overflow-hidden border rounded-2xl p-5 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between gap-3.5 ${cardSurfaceStyles[accent]}`}
-  >
-    <span className={`absolute inset-x-0 top-0 h-[3px] ${topBarStyles[accent]}`} />
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-secondary uppercase tracking-wider truncate">
-          {label}
-        </p>
-        <p className="text-2xl sm:text-[26px] font-bold text-ink mt-1.5 tracking-tight tabular-nums truncate">
-          {value}
-        </p>
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <div
+      className={`relative h-full overflow-hidden border rounded-2xl p-4 sm:p-5 shadow-card hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 flex flex-col justify-between gap-3.5 ${cardSurfaceStyles[accent]}`}
+    >
+      <span className={`absolute inset-x-0 top-0 h-[3px] ${topBarStyles[accent]}`} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold text-secondary uppercase tracking-wider truncate">
+            {t(label)}
+          </p>
+          <p className="text-2xl sm:text-[26px] font-bold text-ink mt-1.5 tracking-tight tabular-nums truncate">
+            {value}
+          </p>
+        </div>
+        {icon && (
+          <div
+            className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-inset shadow-sm ${iconBoxStyles[accent]}`}
+          >
+            {icon}
+          </div>
+        )}
       </div>
-      {icon && (
-        <div
-          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ring-1 ring-inset shadow-sm ${iconBoxStyles[accent]}`}
-        >
-          {icon}
+      {(subtext || badgeText) && (
+        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line/70">
+          {subtext ? (
+            <p className="text-xs text-secondary truncate">
+              {typeof subtext === 'string' ? t(subtext) : subtext}
+            </p>
+          ) : (
+            <span />
+          )}
+          {badgeText && (
+            <span
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 tabular-nums ${pillStyles[accent]}`}
+            >
+              {t(badgeText)}
+            </span>
+          )}
         </div>
       )}
     </div>
-    {(subtext || badgeText) && (
-      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line/70">
-        {subtext ? <p className="text-xs text-secondary truncate">{subtext}</p> : <span />}
-        {badgeText && (
-          <span
-            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 tabular-nums ${pillStyles[accent]}`}
-          >
-            {badgeText}
-          </span>
-        )}
-      </div>
-    )}
-  </div>
-);
+  );
+};

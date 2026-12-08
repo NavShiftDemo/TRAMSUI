@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Loader2, Mic, MicOff, Plus, Search, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -32,6 +32,7 @@ interface FloatingPos {
   top: number;
   left: number;
   width: number;
+  maxHeight: number;
   openUp: boolean;
 }
 
@@ -71,6 +72,8 @@ export const Select: React.FC<SelectProps> = ({
   children,
 }) => {
   const { t, enqueueStrings } = useTranslation();
+  const autoId = useId();
+  const fieldId = id ?? autoId;
 
   const resolvedOptions = useMemo(() => {
     if (options && options.length > 0) return options;
@@ -153,11 +156,13 @@ export const Select: React.FC<SelectProps> = ({
     const maxWidth = window.innerWidth - 16;
     const width = Math.min(Math.max(rect.width, 220), maxWidth);
     const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    const maxHeight = Math.max(140, openUp ? rect.top - 14 : window.innerHeight - rect.bottom - 14);
 
     setPos({
       top: openUp ? Math.max(8, rect.top - 6) : Math.min(window.innerHeight - 16, rect.bottom + 6),
       left,
       width,
+      maxHeight,
       openUp,
     });
   };
@@ -270,8 +275,13 @@ export const Select: React.FC<SelectProps> = ({
   return (
     <div className="w-full flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={id} className="text-xs font-semibold text-secondary uppercase tracking-wider">
-          {t(label)}
+        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+          <span>{t(label)}</span>
+          {required && (
+            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
 
@@ -289,7 +299,7 @@ export const Select: React.FC<SelectProps> = ({
 
       <button
         ref={triggerRef}
-        id={id}
+        id={fieldId}
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
@@ -332,7 +342,7 @@ export const Select: React.FC<SelectProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{error}</span>}
+      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -346,8 +356,9 @@ export const Select: React.FC<SelectProps> = ({
               bottom: pos.openUp ? window.innerHeight - pos.top : undefined,
               left: pos.left,
               width: pos.width,
+              maxHeight: pos.maxHeight,
             }}
-            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 overflow-hidden"
+            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 overflow-hidden flex flex-col"
           >
             {(searchable || onCreateOption) && (
               <div className="p-2 border-b border-line bg-elevated">
@@ -396,7 +407,7 @@ export const Select: React.FC<SelectProps> = ({
               </div>
             )}
 
-            <ul role="listbox" className="max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+            <ul role="listbox" className="flex-1 min-h-0 max-h-56 overflow-y-auto p-1.5 space-y-0.5">
               {filteredOptions.length === 0 && !canCreate && (
                 <li className="px-3 py-4 text-center text-xs text-muted">
                   {t('No matching options')}
