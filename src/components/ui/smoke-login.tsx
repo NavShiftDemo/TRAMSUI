@@ -15,7 +15,8 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, LoaderCircle, Moon, Sun, Truck } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Moon, Sun, Truck } from 'lucide-react';
+import { CarLoader } from '@/components/CarLoader';
 import { cn } from '@/lib/utils';
 import fleetShowcaseImg from '@/assets/images/fleet-showcase.jpg';
 
@@ -211,6 +212,22 @@ export function SmokeLogin({
       <section className="relative z-[1] flex items-center justify-center px-4 pt-12 pb-8 sm:px-10 sm:py-12 lg:py-14">
         <ThemeSwitch theme={theme} onToggle={() => setTheme(dark ? 'light' : 'dark')} />
 
+        {busy && (
+          <div
+            className={cn(
+              'absolute inset-0 z-20 flex items-center justify-center backdrop-blur-[2px] p-6',
+              dark ? 'bg-[#0D0D0B]/85' : 'bg-[#F5F6F6]/85'
+            )}
+          >
+            <CarLoader
+              dark={dark}
+              accentColor="#C4F000"
+              speed={1.2}
+              label={busy === 'form' ? 'Signing in to TRAMS...' : 'Authenticating account...'}
+            />
+          </div>
+        )}
+
         <div className="w-full max-w-[380px]">
           <motion.div
             {...rise(2)}
@@ -292,7 +309,7 @@ export function SmokeLogin({
                 className="group relative flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--btn)] text-[15px] font-semibold text-[var(--btn-ink)] shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_10px_24px_-12px_rgb(0_0_0/0.45)] transition-[transform,background-color,box-shadow] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:bg-[#B2DC00] hover:shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_14px_30px_-12px_var(--accent)] active:scale-[0.985] disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 {busy === 'form' ? (
-                  <LoaderCircle className="size-[18px] animate-spin" />
+                  <span>Signing in...</span>
                 ) : (
                   <>
                     Sign In
@@ -376,7 +393,7 @@ function ProviderButton({
       {...props}
       className="flex h-11 items-center justify-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--field)] text-[14px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,border-color,background-color] duration-300 hover:border-[var(--muted)]/50 active:scale-[0.98] disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      {busy ? <LoaderCircle className="size-[17px] animate-spin" /> : children}
+      {busy ? <span>Connecting...</span> : children}
     </button>
   );
 }

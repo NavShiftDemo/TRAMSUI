@@ -209,9 +209,8 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
         {/* Language Selector (English / Tamil / Hindi) */}
         <div className="relative flex items-center">
           <Globe
-            className={`w-3.5 h-3.5 absolute left-2.5 pointer-events-none ${
-              isGlass ? 'text-[#A5AAA0]' : 'text-secondary'
-            }`}
+            className={`w-3.5 h-3.5 absolute left-2.5 pointer-events-none ${isGlass ? 'text-[#A5AAA0]' : 'text-secondary'
+              }`}
           />
           <select
             aria-label={t('Language')}
@@ -356,6 +355,8 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
           title={t('Change Password')}
           subtitle={t('Update your workspace account password')}
           size="sm"
+          isLoading={pwdSubmitting}
+          loadingLabel={t('Updating password...')}
           footer={
             <>
               <Button

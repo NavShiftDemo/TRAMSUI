@@ -178,9 +178,9 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="relative min-h-[160px]">
+      <div className="relative min-h-[180px]">
         {loading && (
-          <div className="absolute inset-0 bg-surface/75 backdrop-blur-[1px] z-10 flex items-center justify-center">
+          <div className="absolute inset-0 bg-surface/80 backdrop-blur-[2px] z-10 flex items-center justify-center p-4">
             <Spinner />
           </div>
         )}
@@ -195,28 +195,27 @@ export function DataTable<T>({
                 const key = rowKey(row);
                 const isSelected = selectedRowKey !== undefined && selectedRowKey !== null && key === selectedRowKey;
                 return (
-                <div
-                  key={key}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`p-3.5 space-y-2.5 transition-colors ${
-                    onRowClick ? 'cursor-pointer' : ''
-                  } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/45'}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      {primaryCol && (
-                        <>
-                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
-                            {t(primaryCol.header)}
-                          </span>
-                          <div className="text-sm font-medium text-ink mt-0.5 break-words">
-                            {translateReactNode(primaryCol.render(row), t)}
-                          </div>
-                        </>
-                      )}
+                  <div
+                    key={key}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={`p-3.5 space-y-2.5 transition-colors ${onRowClick ? 'cursor-pointer' : ''
+                      } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/45'}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        {primaryCol && (
+                          <>
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
+                              {t(primaryCol.header)}
+                            </span>
+                            <div className="text-sm font-medium text-ink mt-0.5 break-words">
+                              {translateReactNode(primaryCol.render(row), t)}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                      {hasActions && <div className="shrink-0 -mr-1">{renderRowActions(row)}</div>}
                     </div>
-                    {hasActions && <div className="shrink-0 -mr-1">{renderRowActions(row)}</div>}
-                  </div>
 
                   {detailCols.length > 0 && (
                     <dl className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-x-3 gap-y-2.5 pt-2 border-t border-line">

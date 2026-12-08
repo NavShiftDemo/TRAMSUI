@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CrudPanel } from '@/components/common';
 import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
+import { CarLoader } from '@/components/CarLoader';
 import {
   accessPermissionsService,
   actionsService,
@@ -18,12 +19,15 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
-import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage, validateKeyIdentifier } from '@/utils';
+import { useAuth, useTranslation } from '@/hooks';
+import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
+
 
 export const SettingsPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { t } = useTranslation();
+  const isDark = usePreferencesStore((s) => s.theme === 'dark');
   const isDeveloper = hasRole('Developer');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -232,28 +236,40 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           {selectedRoleId ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {actions.map((act) => {
-                const checked = selectedActionIds.includes(act.actionId);
-                return (
-                  <label
-                    key={act.actionId}
-                    className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
-                      }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleMatrixAction(act.actionId)}
-                      className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-ink break-words">{act.actionName}</p>
-                      {act.description && <p className="text-[11px] text-secondary mt-0.5 break-words">{act.description}</p>}
-                    </div>
-                  </label>
-                );
-              })}
+            <div className="relative min-h-[160px]">
+              {savingMatrix && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface/85 backdrop-blur-[2px] p-4">
+                  <CarLoader
+                    dark={isDark}
+                    accentColor="#C4F000"
+                    speed={1.2}
+                    label={t('Synchronizing role permissions...')}
+                  />
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {actions.map((act) => {
+                  const checked = selectedActionIds.includes(act.actionId);
+                  return (
+                    <label
+                      key={act.actionId}
+                      className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
+                        }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleMatrixAction(act.actionId)}
+                        className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-ink break-words">{act.actionName}</p>
+                        {act.description && <p className="text-[11px] text-secondary mt-0.5 break-words">{act.description}</p>}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <p className="text-xs text-secondary py-4">Select a role above to configure granular permissions.</p>

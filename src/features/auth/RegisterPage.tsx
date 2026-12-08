@@ -4,6 +4,7 @@ import { Building2, CheckCircle2, Copy, MailCheck, ShieldCheck } from 'lucide-re
 import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
+import { CarLoader } from '@/components/CarLoader';
 import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
@@ -208,6 +209,22 @@ export const RegisterPage: React.FC = () => {
 
       {infoMsg && <div className="mb-3"><Alert type="info" message={infoMsg} /></div>}
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
+
+      <div className="relative">
+        {loading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-[#0D0D0B]/88 backdrop-blur-[2px] p-4">
+            <CarLoader
+              dark
+              accentColor="#C4F000"
+              speed={1.2}
+              label={
+                step === 'form'
+                  ? t('Creating organization workspace...')
+                  : t('Activating organization...')
+              }
+            />
+          </div>
+        )}
 
       {step === 'form' ? (
         <form onSubmit={(e) => void handleRegister(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-2.5">
@@ -457,6 +474,7 @@ export const RegisterPage: React.FC = () => {
           </Button>
         </div>
       )}
+      </div>
     </AuthShell>
   );
 };

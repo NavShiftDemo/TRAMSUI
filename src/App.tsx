@@ -3,6 +3,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import AppRoutes from './routes/AppRoutes';
 import { ErrorBoundary, ToastContainer } from './components/feedback';
+import { PageLoader } from './components/PageLoader';
 import { useAuthStore } from './store/authStore';
 
 export const App: React.FC = () => {
@@ -18,6 +19,7 @@ export const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
+        <PageLoader />
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ToastContainer />
           <AppRoutes />

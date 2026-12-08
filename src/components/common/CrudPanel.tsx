@@ -556,6 +556,8 @@ export function CrudPanel<T>({
         title={editing ? `${t('Edit')} ${t(title || 'Record')}` : `${t('Add')} ${t(title || 'Record')}`}
         subtitle={hasRequiredFields ? t('* Compulsory fields') : undefined}
         size="lg"
+        isLoading={saving}
+        loadingLabel={editing ? t('Saving changes...') : t('Creating record...')}
         footer={
           <>
             <Button variant="outline" onClick={closeModal} disabled={saving} className="w-full sm:w-auto">
