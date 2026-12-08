@@ -21,7 +21,7 @@ function resolveApiProxyTarget(env: Record<string, string>): string {
     }
   }
 
-  return 'http://localhost:5292';
+  return 'https://tramsapi.runasp.net';
 }
 
 export default defineConfig(({ mode }) => {
