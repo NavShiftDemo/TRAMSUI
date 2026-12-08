@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { CarLoader } from '@/components/CarLoader';
+import { usePreferencesStore } from '@/store';
 import { Button } from './Button';
 
 interface ModalProps {
@@ -10,6 +12,8 @@ interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  isLoading?: boolean;
+  loadingLabel?: string;
 }
 
 const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
@@ -27,15 +31,19 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   footer,
   size = 'md',
+  isLoading = false,
+  loadingLabel = 'Processing...',
 }) => {
+  const isDark = usePreferencesStore((s) => s.theme === 'dark');
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isLoading) onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, isLoading, onClose]);
 
   if (!isOpen) return null;
 
@@ -52,14 +60,22 @@ export const Modal: React.FC<ModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 -mr-1 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors shrink-0"
+            disabled={isLoading}
+            className="p-2 -mr-1 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors shrink-0 disabled:opacity-40"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
+        <div className="relative flex-1 min-h-0 flex flex-col">
+          {isLoading && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/85 backdrop-blur-[2px] p-4">
+              <CarLoader dark={isDark} accentColor="#C4F000" speed={1.15} label={loadingLabel} />
+            </div>
+          )}
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
+        </div>
 
         {footer && (
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-line bg-elevated sm:rounded-b-2xl flex flex-wrap items-center justify-end gap-2 shrink-0">
@@ -95,6 +111,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     onClose={onClose}
     title={title}
     size="sm"
+    isLoading={isLoading}
+    loadingLabel="Deleting record..."
     footer={
       <>
         <Button variant="outline" onClick={onClose} disabled={isLoading}>

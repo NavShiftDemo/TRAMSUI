@@ -17,7 +17,7 @@ function resolveApiProxyTarget(env: Record<string, string>): string {
     }
   }
 
-  return 'https://cognitive-trade-recopy.ngrok-free.dev/api';
+  return 'https://crinkly-ocelot-stew.ngrok-free.dev/api';
 }
 
 export default defineConfig(({ mode }) => {

@@ -256,6 +256,8 @@ export function CrudPanel<T>({
         onClose={() => setModalOpen(false)}
         title={editing ? `${t('Edit')} ${t(title || 'Record')}` : `${t('Add')} ${t(title || 'Record')}`}
         size="lg"
+        isLoading={saving}
+        loadingLabel={editing ? t('Saving changes...') : t('Creating record...')}
         footer={
           <>
             <Button variant="outline" onClick={() => setModalOpen(false)} disabled={saving} className="w-full sm:w-auto">

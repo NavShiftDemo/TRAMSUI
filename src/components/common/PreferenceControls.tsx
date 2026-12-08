@@ -137,20 +137,18 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
         {/* Language Selector (English / Tamil / Hindi) */}
         <div className="relative flex items-center">
           <Globe
-            className={`w-3.5 h-3.5 absolute left-2.5 pointer-events-none ${
-              isGlass ? 'text-[#A5AAA0]' : 'text-secondary'
-            }`}
+            className={`w-3.5 h-3.5 absolute left-2.5 pointer-events-none ${isGlass ? 'text-[#A5AAA0]' : 'text-secondary'
+              }`}
           />
           <select
             aria-label={t('Language')}
             title={t('Language')}
             value={language}
             onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-            className={`pl-7 pr-2 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-accent/40 transition ${
-              isGlass
-                ? 'bg-[#252922] text-[#E5E8E2] border border-[#30342C] hover:bg-[#30342C] [&>option]:bg-[#171916] [&>option]:text-[#F5F6F6]'
-                : 'bg-subtle text-ink border border-line hover:bg-elevated hover:border-line-strong'
-            }`}
+            className={`pl-7 pr-2 py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-accent/40 transition ${isGlass
+              ? 'bg-[#252922] text-[#E5E8E2] border border-[#30342C] hover:bg-[#30342C] [&>option]:bg-[#171916] [&>option]:text-[#F5F6F6]'
+              : 'bg-subtle text-ink border border-line hover:bg-elevated hover:border-line-strong'
+              }`}
           >
             {APP_LANGUAGES.map((lang) => (
               <option key={lang.code} value={lang.code}>
@@ -191,11 +189,10 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => setTheme(item.id)}
-                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium border transition ${
-                          selected
-                            ? 'bg-accent-soft border-accent-border text-accent-text font-semibold'
-                            : 'bg-surface border-line text-ink hover:bg-elevated'
-                        }`}
+                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium border transition ${selected
+                          ? 'bg-accent-soft border-accent-border text-accent-text font-semibold'
+                          : 'bg-surface border-line text-ink hover:bg-elevated'
+                          }`}
                       >
                         <span className="flex items-center gap-2">
                           <span className="flex -space-x-1">
@@ -259,6 +256,8 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
           onClose={() => setPwdOpen(false)}
           title={t('Change Password')}
           size="sm"
+          isLoading={pwdSubmitting}
+          loadingLabel={t('Updating password...')}
           footer={
             <>
               <Button

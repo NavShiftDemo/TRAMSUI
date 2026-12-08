@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CrudPanel, PageHeader } from '@/components/common';
 import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
+import { CarLoader } from '@/components/CarLoader';
 import {
   accessPermissionsService,
   actionsService,
@@ -18,12 +19,14 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
-import { useCacheStore, useToastStore } from '@/store';
+import { useAuth, useTranslation } from '@/hooks';
+import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { t } = useTranslation();
+  const isDark = usePreferencesStore((s) => s.theme === 'dark');
   const isDeveloper = hasRole('Developer');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -235,7 +238,18 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           {selectedRoleId ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="relative min-h-[160px]">
+              {savingMatrix && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface/85 backdrop-blur-[2px] p-4">
+                  <CarLoader
+                    dark={isDark}
+                    accentColor="#C4F000"
+                    speed={1.2}
+                    label={t('Synchronizing role permissions...')}
+                  />
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {actions.map((act) => {
                 const checked = selectedActionIds.includes(act.actionId);
                 return (
@@ -257,6 +271,7 @@ export const SettingsPage: React.FC = () => {
                   </label>
                 );
               })}
+              </div>
             </div>
           ) : (
             <p className="text-xs text-secondary py-4">Select a role above to configure granular permissions.</p>

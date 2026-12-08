@@ -163,11 +163,10 @@ export function DataTable<T>({
                   onClick={toggleVoiceSearch}
                   title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
                   aria-label={t('Voice input')}
-                  className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition ${
-                    isVoiceListening
-                      ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
-                      : 'text-muted hover:text-accent-text hover:bg-accent-soft'
-                  }`}
+                  className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg transition ${isVoiceListening
+                    ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
+                    : 'text-muted hover:text-accent-text hover:bg-accent-soft'
+                    }`}
                 >
                   {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
                 </button>
@@ -178,9 +177,9 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="relative min-h-[160px]">
+      <div className="relative min-h-[180px]">
         {loading && (
-          <div className="absolute inset-0 bg-surface/75 backdrop-blur-[1px] z-10 flex items-center justify-center">
+          <div className="absolute inset-0 bg-surface/80 backdrop-blur-[2px] z-10 flex items-center justify-center p-4">
             <Spinner />
           </div>
         )}
@@ -195,45 +194,45 @@ export function DataTable<T>({
                 const key = rowKey(row);
                 const isSelected = selectedRowKey !== undefined && selectedRowKey !== null && key === selectedRowKey;
                 return (
-                <div
-                  key={key}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`p-3.5 space-y-2.5 transition-colors ${
-                    onRowClick ? 'cursor-pointer' : ''
-                  } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/45'}`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      {primaryCol && (
-                        <>
-                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
-                            {t(primaryCol.header)}
-                          </span>
-                          <div className="text-sm font-medium text-ink mt-0.5 break-words">
-                            {translateReactNode(primaryCol.render(row), t)}
-                          </div>
-                        </>
-                      )}
+                  <div
+                    key={key}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={`p-3.5 space-y-2.5 transition-colors ${onRowClick ? 'cursor-pointer' : ''
+                      } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/45'}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        {primaryCol && (
+                          <>
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
+                              {t(primaryCol.header)}
+                            </span>
+                            <div className="text-sm font-medium text-ink mt-0.5 break-words">
+                              {translateReactNode(primaryCol.render(row), t)}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                      {hasActions && <div className="shrink-0 -mr-1">{renderRowActions(row)}</div>}
                     </div>
-                    {hasActions && <div className="shrink-0 -mr-1">{renderRowActions(row)}</div>}
-                  </div>
 
-                  {detailCols.length > 0 && (
-                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-line">
-                      {detailCols.map((col) => (
-                        <div key={col.key} className="min-w-0">
-                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted truncate">
-                            {t(col.header)}
-                          </dt>
-                          <dd className="text-xs text-secondary mt-0.5 break-words">
-                            {translateReactNode(col.render(row), t)}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </div>
-              );})}
+                    {detailCols.length > 0 && (
+                      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-line">
+                        {detailCols.map((col) => (
+                          <div key={col.key} className="min-w-0">
+                            <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted truncate">
+                              {t(col.header)}
+                            </dt>
+                            <dd className="text-xs text-secondary mt-0.5 break-words">
+                              {translateReactNode(col.render(row), t)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* Tablet, Laptop & Desktop Table (>= 768px) */}
@@ -254,25 +253,25 @@ export function DataTable<T>({
                     const key = rowKey(row);
                     const isSelected = selectedRowKey !== undefined && selectedRowKey !== null && key === selectedRowKey;
                     return (
-                    <tr
-                      key={key}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      className={`transition-colors ${onRowClick ? 'cursor-pointer' : ''} ${
-                        isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/50'
-                      }`}
-                    >
-                      {columns.map((col) => (
-                        <td key={col.key} className={`px-4 py-3 align-middle ${col.className || ''}`}>
-                          {translateReactNode(col.render(row), t)}
-                        </td>
-                      ))}
-                      {hasActions && (
-                        <td className="px-4 py-3 text-right align-middle whitespace-nowrap">
-                          {renderRowActions(row)}
-                        </td>
-                      )}
-                    </tr>
-                  );})}
+                      <tr
+                        key={key}
+                        onClick={onRowClick ? () => onRowClick(row) : undefined}
+                        className={`transition-colors ${onRowClick ? 'cursor-pointer' : ''} ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-accent-soft/50'
+                          }`}
+                      >
+                        {columns.map((col) => (
+                          <td key={col.key} className={`px-4 py-3 align-middle ${col.className || ''}`}>
+                            {translateReactNode(col.render(row), t)}
+                          </td>
+                        ))}
+                        {hasActions && (
+                          <td className="px-4 py-3 text-right align-middle whitespace-nowrap">
+                            {renderRowActions(row)}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
