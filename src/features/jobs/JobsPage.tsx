@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Copy, X } from 'lucide-react';
-import { CrudPanel, PageHeader } from '@/components/common';
-import { Badge, Button, Tabs } from '@/components/ui';
+import { CrudPanel, GeneratedCodeBanner } from '@/components/common';
+import { Badge, Tabs } from '@/components/ui';
 import {
   additionalJobsService,
   implementAssetsService,
@@ -43,23 +42,12 @@ export const JobsPage: React.FC = () => {
   const { t } = useTranslation();
   const [tab, setTab] = useState('jobs');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
-  const toastSuccess = useToastStore((s) => s.success);
-  const toastError = useToastStore((s) => s.error);
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [users, setUsers] = useState<UserDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [jobsList, setJobsList] = useState<JobDto[]>([]);
   const [lastCreatedJob, setLastCreatedJob] = useState<JobDto | null>(null);
-
-  const handleCopyJobKey = async (jobKey: string) => {
-    try {
-      await navigator.clipboard.writeText(jobKey);
-      toastSuccess(`Copied Job Key ${jobKey}`);
-    } catch {
-      toastError('Could not copy to clipboard.');
-    }
-  };
 
   const loadLookups = useCallback(async () => {
     try {
@@ -84,11 +72,6 @@ export const JobsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Jobs, Rate Cards & Collections"
-        description="Manage work orders, equipment rate cards, waiting time charges, and customer settlements."
-      />
-
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -103,54 +86,26 @@ export const JobsPage: React.FC = () => {
       {tab === 'jobs' && (
         <div className="space-y-4">
           {lastCreatedJob && (
-            <div className="bg-emerald-50/90 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-                      Job created — share this Job Key for Client / Trip reference:
-                    </p>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface border border-emerald-300 dark:border-emerald-500/40 font-mono text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 select-all">
-                      {lastCreatedJob.jobKey}
-                    </span>
-                  </div>
-                  <p className="text-xs text-emerald-800/90 dark:text-emerald-200/90 break-words">
-                    Trip #{lastCreatedJob.jobId} • Client #{lastCreatedJob.customerId} • Vehicle:{' '}
-                    <span className="font-semibold">
-                      {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
-                    </span>{' '}
-                    • {t('Driver')}:{' '}
-                    <span className="font-semibold">
-                      {lastCreatedJob.driverName ? t(lastCreatedJob.driverName) : `#${lastCreatedJob.driverId}`}
-                    </span>{' '}
-                    • {t('Amount')}: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void handleCopyJobKey(lastCreatedJob.jobKey)}
-                  className="border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  Copy Job Key
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setLastCreatedJob(null)}
-                  className="p-1.5 rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors"
-                  aria-label="Dismiss notification"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <GeneratedCodeBanner
+              title="Job created — share this Job Key for Client / Trip reference:"
+              code={lastCreatedJob.jobKey}
+              copyLabel="Copy Job Key"
+              copiedToastPrefix="Copied Job Key"
+              details={
+                <>
+                  Trip #{lastCreatedJob.jobId} • Client #{lastCreatedJob.customerId} • Vehicle:{' '}
+                  <span className="font-semibold">
+                    {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
+                  </span>{' '}
+                  • {t('Driver')}:{' '}
+                  <span className="font-semibold">
+                    {lastCreatedJob.driverName ? t(lastCreatedJob.driverName) : `#${lastCreatedJob.driverId}`}
+                  </span>{' '}
+                  • {t('Amount')}: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
+                </>
+              }
+              onDismiss={() => setLastCreatedJob(null)}
+            />
           )}
 
           <CrudPanel<JobDto>
@@ -198,11 +153,28 @@ export const JobsPage: React.FC = () => {
                 type: 'number',
                 required: true,
                 defaultValue: 1,
+                min: 1,
               },
-              { name: 'from', label: 'Start Reading (From)', type: 'number', required: true, defaultValue: 0 },
-              { name: 'to', label: 'End Reading (To)', type: 'number' },
-              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number' },
-              { name: 'totalAmount', label: 'Total Amount', type: 'number', required: true },
+              { name: 'from', label: 'Start Reading (From)', type: 'number', required: true, defaultValue: 0, min: 0 },
+              {
+                name: 'to',
+                label: 'End Reading (To)',
+                type: 'number',
+                min: 0,
+                validate: (value, form) => {
+                  if (value === '' || value === null || value === undefined) return null;
+                  const fromVal = form.from;
+                  if (fromVal === '' || fromVal === null || fromVal === undefined) return null;
+                  const toNum = Number(value);
+                  const fromNum = Number(fromVal);
+                  if (!Number.isNaN(toNum) && !Number.isNaN(fromNum) && toNum < fromNum) {
+                    return 'End reading must be greater than or equal to start reading.';
+                  }
+                  return null;
+                },
+              },
+              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number', min: 0 },
+              { name: 'totalAmount', label: 'Total Amount', type: 'number', required: true, min: 0, max: 999999999999.99 },
             ]}
           />
         </div>
@@ -231,10 +203,24 @@ export const JobsPage: React.FC = () => {
               disabledOnEdit: true,
               options: jobsList.map((j) => ({ value: j.jobId, label: `${j.jobKey} (${j.vehicleNumber || j.vehicleId})` })),
             },
-            { name: 'amount', label: 'Waiting Charge Amount', type: 'number', required: true },
+            { name: 'amount', label: 'Waiting Charge Amount', type: 'number', required: true, min: 0, max: 999999999999.99 },
             { name: 'waitingStartTime', label: 'Waiting Start Time', type: 'datetime', required: true },
-            { name: 'waitingEndTime', label: 'Waiting End Time', type: 'datetime', required: true },
-            { name: 'reason', label: 'Reason', type: 'textarea' },
+            {
+              name: 'waitingEndTime',
+              label: 'Waiting End Time',
+              type: 'datetime',
+              required: true,
+              validate: (value, form) => {
+                if (!value || !form.waitingStartTime) return null;
+                const startMs = new Date(String(form.waitingStartTime)).getTime();
+                const endMs = new Date(String(value)).getTime();
+                if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs < startMs) {
+                  return 'Waiting end time must be on or after start time.';
+                }
+                return null;
+              },
+            },
+            { name: 'reason', label: 'Reason', type: 'textarea', maxLength: 255 },
           ]}
         />
       )}
@@ -269,11 +255,11 @@ export const JobsPage: React.FC = () => {
               numericSelect: true,
               options: implementsList.map((i) => ({ value: i.implementAssetId, label: `${i.implementCode} ${i.name || ''}` })),
             },
-            { name: 'calculationType_1', label: 'Primary Unit', type: 'select', numericSelect: true, required: true, defaultValue: UnitsType.Hours, options: unitOptions },
+            { name: 'calculationType_1', label: 'Primary Unit', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: UnitsType.Hours, options: unitOptions },
             { name: 'calculationType_2', label: 'Secondary Unit', type: 'select', numericSelect: true, options: unitOptions },
-            { name: 'amount', label: 'Standard Rate Amount', type: 'number', required: true },
-            { name: 'waitingTimeCharge', label: 'Waiting Time Charge', type: 'number' },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'amount', label: 'Standard Rate Amount', type: 'number', required: true, min: 0 },
+            { name: 'waitingTimeCharge', label: 'Waiting Time Charge', type: 'number', min: 0 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500 },
           ]}
         />
       )}
@@ -307,8 +293,8 @@ export const JobsPage: React.FC = () => {
               required: true,
               options: jobsList.map((j) => ({ value: j.jobKey, label: `${j.jobKey} (${formatCurrency(j.totalAmount)})` })),
             },
-            { name: 'collectedAmount', label: 'Collected Amount', type: 'number', required: true },
-            { name: 'discount', label: 'Discount', type: 'number' },
+            { name: 'collectedAmount', label: 'Collected Amount', type: 'number', required: true, min: 0 },
+            { name: 'discount', label: 'Discount', type: 'number', min: 0 },
             { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
             {
               name: 'paymentType',

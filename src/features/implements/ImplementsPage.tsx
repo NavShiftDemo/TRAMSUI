@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CrudPanel, PageHeader } from '@/components/common';
+import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
   implementAssetsService,
@@ -77,11 +77,6 @@ export const ImplementsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Implements & Attachments"
-        description="Manage physical attachments, implement assets, and master templates."
-      />
-
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -106,8 +101,8 @@ export const ImplementsPage: React.FC = () => {
             { key: 'status', header: 'Status', render: (r) => <Badge color={r.status === AssetStatus.Active || r.status === AssetStatus.Available ? 'green' : 'slate'}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
-            { name: 'implementCode', label: 'Implement Code', type: 'text', required: true },
-            { name: 'name', label: 'Display Name', type: 'text' },
+            { name: 'implementCode', label: 'Implement Code', type: 'text', required: true, maxLength: 50 },
+            { name: 'name', label: 'Display Name', type: 'text', maxLength: 150 },
             {
               name: 'implementMasterId',
               label: 'Implementation Master',
@@ -122,6 +117,8 @@ export const ImplementsPage: React.FC = () => {
               label: 'Ownership Type',
               type: 'select',
               numericSelect: true,
+              required: true,
+              clearable: false,
               defaultValue: OwnerShipType.Own,
               options: [
                 { value: OwnerShipType.Own, label: 'Own' },
@@ -134,6 +131,8 @@ export const ImplementsPage: React.FC = () => {
               label: 'Status',
               type: 'select',
               numericSelect: true,
+              required: true,
+              clearable: false,
               defaultValue: AssetStatus.Active,
               options: [
                 { value: AssetStatus.Active, label: 'Active' },
@@ -143,8 +142,8 @@ export const ImplementsPage: React.FC = () => {
                 { value: AssetStatus.Inactive, label: 'Inactive' },
               ],
             },
-            { name: 'imageUrl', label: 'Image URL', type: 'text' },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'imageUrl', label: 'Image URL', type: 'text', maxLength: 500 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500 },
           ]}
         />
       )}
@@ -168,7 +167,7 @@ export const ImplementsPage: React.FC = () => {
             { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true },
+            { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150 },
             {
               name: 'vehicleCategoryId',
               label: 'Vehicle Category',
@@ -178,8 +177,8 @@ export const ImplementsPage: React.FC = () => {
               onCreateOption: handleQuickCreateCategory,
               options: categories.map((c) => ({ value: c.vehicleCategoryId, label: c.categoryName })),
             },
-            { name: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
           ]}
         />
       )}

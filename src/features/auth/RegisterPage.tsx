@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, MailCheck, ShieldCheck } from 'lucide-react';
+import { Building2, CheckCircle2, Copy, MailCheck, ShieldCheck } from 'lucide-react';
 import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
@@ -9,18 +9,31 @@ import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { useToastStore } from '@/store';
+import { TenantRegistrationResponse, VerifyTenantEmailResponse } from '@/types';
 import { extractErrorMessage } from '@/utils';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const toastSuccess = useToastStore((s) => s.success);
+  const toastError = useToastStore((s) => s.error);
 
-  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [step, setStep] = useState<'form' | 'otp' | 'verified'>('form');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [cooldown, setCooldown] = useState(0);
+  const [registeredTenant, setRegisteredTenant] = useState<TenantRegistrationResponse | null>(null);
+  const [verifiedTenant, setVerifiedTenant] = useState<VerifyTenantEmailResponse | null>(null);
+
+  const handleCopyTenantCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toastSuccess(`${t('Copied Tenant Code')} ${code}`);
+    } catch {
+      toastError(t('Could not copy to clipboard.'));
+    }
+  };
 
   const [form, setForm] = useState({
     businessName: '',
@@ -46,6 +59,22 @@ export const RegisterPage: React.FC = () => {
     e.preventDefault();
     setError('');
 
+    if (
+      !form.businessName.trim() ||
+      !form.companyEmail.trim() ||
+      !form.companyPhoneNo.trim() ||
+      !form.ownerName.trim() ||
+      !form.ownerEmail.trim() ||
+      !form.ownerPhoneNo.trim() ||
+      !form.password
+    ) {
+      return setError('Please fill in all compulsory fields and fix highlighted errors.');
+    }
+
+    if (form.password.length < 8) {
+      return setError('Password must be at least 8 characters long.');
+    }
+
     if (form.password !== form.confirmPassword) {
       return setError('Password and confirm password do not match.');
     }
@@ -53,6 +82,7 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await authService.registerTenant(form);
+      setRegisteredTenant(res.data ?? null);
       setInfoMsg(res.message);
       const deliveryFailed =
         res.message.toLowerCase().includes('failed') ||
@@ -88,8 +118,11 @@ export const RegisterPage: React.FC = () => {
         email: form.ownerEmail.trim(),
         otpCode: otpCode.trim(),
       });
+      setVerifiedTenant(res.data ?? null);
+      setInfoMsg('');
+      setError('');
+      setStep('verified');
       toastSuccess(res.message || 'Organization verified and activated!');
-      navigate(ROUTES.LOGIN);
     } catch (err) {
       setError(extractErrorMessage(err, 'Invalid or expired OTP code.'));
     } finally {
@@ -103,6 +136,7 @@ export const RegisterPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await authService.resendTenantOtp({ email: form.ownerEmail.trim() });
+      if (res.data) setRegisteredTenant(res.data);
       setInfoMsg(res.message);
       setCooldown(60);
       toastSuccess('A new verification OTP has been dispatched.');
@@ -123,24 +157,36 @@ export const RegisterPage: React.FC = () => {
       cardMaxWidth="max-w-2xl"
     >
       {/* Step Progress */}
-      <div className="flex items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-line">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-start sm:items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-line">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
           <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#111310] flex items-center justify-center shrink-0">
-            {step === 'form' ? <Building2 className="w-4 h-4" /> : <MailCheck className="w-4 h-4" />}
+            {step === 'form' ? (
+              <Building2 className="w-4 h-4" />
+            ) : step === 'otp' ? (
+              <MailCheck className="w-4 h-4" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4" />
+            )}
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-white truncate">
-              {step === 'form' ? 'Organization & Owner Setup' : 'Verify Owner Email'}
+            <h2 className="text-base sm:text-lg font-bold text-white leading-snug break-words">
+              {step === 'form'
+                ? 'Organization & Owner Setup'
+                : step === 'otp'
+                  ? 'Verify Owner Email'
+                  : t('Organization Verified')}
             </h2>
-            <p className="text-xs text-[#A5AAA0] truncate">
+            <p className="text-xs text-[#A5AAA0] leading-relaxed break-words mt-0.5">
               {step === 'form'
                 ? t('Step 1 of 2 — Enter organization and primary owner account details')
-                : `${t('Step 2 of 2 — Enter the 6-digit OTP sent to')} ${form.ownerEmail}`}
+                : step === 'otp'
+                  ? `${t('Step 2 of 2 — Enter the 6-digit OTP sent to')} ${form.ownerEmail}`
+                  : t('Your organization workspace is now active. Save your auto-generated Tenant Code below before signing in.')}
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold shrink-0">
-          {step === 'form' ? '1 / 2' : '2 / 2'}
+        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold whitespace-nowrap shrink-0 tabular-nums">
+          {step === 'form' ? '1 / 2' : step === 'otp' ? '2 / 2' : t('Done')}
         </span>
       </div>
 
@@ -169,6 +215,7 @@ export const RegisterPage: React.FC = () => {
             compact
             label="Business Name"
             required
+            maxLength={150}
             value={form.businessName}
             onChange={(e) => setForm({ ...form, businessName: e.target.value })}
             placeholder="NavShift Logistics Pvt Ltd"
@@ -178,6 +225,7 @@ export const RegisterPage: React.FC = () => {
             label="Company Email"
             type="email"
             required
+            maxLength={150}
             value={form.companyEmail}
             onChange={(e) => setForm({ ...form, companyEmail: e.target.value })}
             placeholder="info@company.com"
@@ -186,6 +234,7 @@ export const RegisterPage: React.FC = () => {
             compact
             label="Company Phone"
             required
+            maxLength={20}
             value={form.companyPhoneNo}
             onChange={(e) => setForm({ ...form, companyPhoneNo: e.target.value })}
             placeholder="+91 9876543210"
@@ -194,6 +243,7 @@ export const RegisterPage: React.FC = () => {
             compact
             label="Owner Full Name"
             required
+            maxLength={150}
             value={form.ownerName}
             onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
             placeholder="Kavin Kumar"
@@ -203,6 +253,7 @@ export const RegisterPage: React.FC = () => {
             label="Owner Email (Login ID)"
             type="email"
             required
+            maxLength={150}
             value={form.ownerEmail}
             onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
             placeholder="owner@company.com"
@@ -211,6 +262,7 @@ export const RegisterPage: React.FC = () => {
             compact
             label="Owner Phone"
             required
+            maxLength={20}
             value={form.ownerPhoneNo}
             onChange={(e) => setForm({ ...form, ownerPhoneNo: e.target.value })}
             placeholder="+91 9876543210"
@@ -218,6 +270,7 @@ export const RegisterPage: React.FC = () => {
           <Input
             compact
             label="Alternate Phone"
+            maxLength={20}
             value={form.alternatePhoneNo}
             onChange={(e) => setForm({ ...form, alternatePhoneNo: e.target.value })}
             placeholder="Optional"
@@ -225,6 +278,7 @@ export const RegisterPage: React.FC = () => {
           <Input
             compact
             label="Address"
+            maxLength={255}
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             placeholder="City / HQ address"
@@ -252,7 +306,7 @@ export const RegisterPage: React.FC = () => {
 
           <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-line mt-0.5">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs">
-              <Link to={ROUTES.LOGIN} className="font-medium text-[#A5AAA0] hover:text-white">
+              <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 font-medium text-[#A5AAA0] hover:text-white">
                 Already active? Sign in
               </Link>
               <button
@@ -263,7 +317,7 @@ export const RegisterPage: React.FC = () => {
                   setCooldown(0);
                   setStep('otp');
                 }}
-                className="font-semibold text-[#C4F000] hover:underline"
+                className="inline-flex items-center py-1.5 font-semibold text-[#C4F000] hover:underline"
               >
                 {t('Verify pending OTP →')}
               </button>
@@ -273,8 +327,31 @@ export const RegisterPage: React.FC = () => {
             </Button>
           </div>
         </form>
-      ) : (
+      ) : step === 'otp' ? (
         <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4 max-w-md mx-auto py-2">
+          {registeredTenant?.tenantCode && (
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                  {t('Auto-Generated Tenant Code')}
+                </p>
+                <p className="font-mono text-sm font-bold text-[#C4F000] select-all break-all">
+                  {registeredTenant.tenantCode}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleCopyTenantCode(registeredTenant.tenantCode)}
+                className="shrink-0"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{t('Copy Tenant Code')}</span>
+              </Button>
+            </div>
+          )}
+
           <Input
             label="Owner Email"
             type="email"
@@ -291,7 +368,7 @@ export const RegisterPage: React.FC = () => {
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
             placeholder="000000"
-            className="text-center tracking-[0.5em] text-xl font-bold tabular-nums"
+            className="text-center tracking-[0.35em] sm:tracking-[0.5em] text-xl font-bold tabular-nums"
           />
 
           <Button type="submit" isLoading={loading} size="lg" className="w-full">
@@ -299,11 +376,11 @@ export const RegisterPage: React.FC = () => {
             <span>Verify &amp; Activate Organization</span>
           </Button>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
             <button
               type="button"
               onClick={() => setStep('form')}
-              className="text-secondary hover:text-ink"
+              className="inline-flex items-center py-1.5 text-secondary hover:text-ink"
             >
               {t('← Back to registration details')}
             </button>
@@ -311,12 +388,67 @@ export const RegisterPage: React.FC = () => {
               type="button"
               disabled={cooldown > 0 || loading}
               onClick={() => void handleResend()}
-              className="font-semibold text-accent-text hover:underline disabled:opacity-40"
+              className="inline-flex items-center py-1.5 font-semibold text-accent-text hover:underline disabled:opacity-40"
             >
               {cooldown > 0 ? `${t('Resend OTP in')} ${cooldown}s` : t('Resend OTP')}
             </button>
           </div>
         </form>
+      ) : (
+        <div className="max-w-md mx-auto py-2 space-y-4">
+          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2.5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                  {t('Auto-Generated Tenant Code')}
+                </p>
+                <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-[#C4F000] tracking-wider select-all break-all">
+                  {verifiedTenant?.tenantCode || registeredTenant?.tenantCode || '-'}
+                </p>
+              </div>
+              {(verifiedTenant?.tenantCode || registeredTenant?.tenantCode) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    void handleCopyTenantCode(
+                      verifiedTenant?.tenantCode || registeredTenant?.tenantCode || ''
+                    )
+                  }
+                  className="shrink-0"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{t('Copy Tenant Code')}</span>
+                </Button>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-emerald-500/20 text-xs text-[#D5D9D1] space-y-1">
+              {(verifiedTenant?.businessName || registeredTenant?.businessName || form.businessName) && (
+                <p className="break-words">
+                  <span className="text-[#A5AAA0]">{t('Organization')}: </span>
+                  <span className="font-semibold text-white">
+                    {verifiedTenant?.businessName || registeredTenant?.businessName || form.businessName}
+                  </span>
+                </p>
+              )}
+              {(verifiedTenant?.ownerEmail || form.ownerEmail) && (
+                <p className="break-all">
+                  <span className="text-[#A5AAA0]">{t('Owner Email')}: </span>
+                  <span className="font-semibold text-white">
+                    {verifiedTenant?.ownerEmail || form.ownerEmail}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          <Button type="button" size="lg" className="w-full" onClick={() => navigate(ROUTES.LOGIN)}>
+            <ShieldCheck className="w-4 h-4" />
+            <span>{t('Continue to Sign In')}</span>
+          </Button>
+        </div>
       )}
       </div>
     </AuthShell>

@@ -51,7 +51,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
 
   return (
     <div className="trams-auth-scope dark min-h-screen bg-[#0D0D0B] p-0 sm:p-3 lg:p-4 flex items-stretch">
-      <div className="relative w-full bg-[#111310] rounded-none sm:rounded-3xl overflow-hidden shadow-2xl border-0 sm:border sm:border-[#30342C] flex flex-col">
+      <div className="relative w-full bg-[#111310] rounded-none sm:rounded-3xl overflow-x-clip shadow-2xl border-0 sm:border sm:border-[#30342C] flex flex-col">
         {/* Static Midnight Charcoal Background & Subtle Lime Glow */}
         <div
           aria-hidden="true"
@@ -71,19 +71,19 @@ export const AuthShell: React.FC<AuthShellProps> = ({
           }}
         />
 
-        <div className="relative z-10 flex flex-col flex-1 p-4 sm:p-5 lg:p-6 xl:p-8 gap-5 sm:gap-6 lg:gap-8">
+        <div className="relative z-10 flex flex-col flex-1 p-3.5 sm:p-5 lg:p-6 xl:p-8 gap-4 sm:gap-6 lg:gap-8">
           <Navbar />
 
           {/* Responsive Split Grid:
               - Mobile & Tablet (< 1024px): Editorial header -> Form Card -> Highlight Cards
               - Laptop & Desktop (>= 1024px): Left Hero + Highlights alongside Right Form Card */}
-          <div className="flex-1 my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-12 items-start lg:items-center">
+          <div className="flex-1 my-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 xl:gap-12 items-start lg:items-center">
             {/* Left Section: Brand Identity, Headline & Highlights */}
             <div
-              className={`text-[#F5F6F6] space-y-4 sm:space-y-5 ${isWideCard ? 'lg:col-span-5' : 'lg:col-span-7'
+              className={`text-[#F5F6F6] space-y-3 sm:space-y-5 min-w-0 ${isWideCard ? 'lg:col-span-5' : 'lg:col-span-7'
                 }`}
             >
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#191B17] border border-[#30342C] text-[11px] sm:text-xs font-medium text-[#C4F000]">
                   <span className="w-2 h-2 rounded-full bg-[#C4F000] shrink-0" />
                   <span>{t(badgeText)}</span>
@@ -94,7 +94,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-5xl font-semibold text-white leading-[1.1] tracking-tight">
+              <h1 className="text-2xl min-[400px]:text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-5xl font-semibold text-white leading-[1.12] tracking-tight">
                 {t(headlineTop)}
                 <br />
                 {t(headlineBottom)}

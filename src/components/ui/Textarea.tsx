@@ -1,4 +1,4 @@
-import { type TextareaHTMLAttributes, forwardRef, useRef } from 'react';
+import { type TextareaHTMLAttributes, forwardRef, useId, useRef } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { applyVoiceTranscriptToElement, useVoiceInput } from '@/hooks/useVoiceInput';
@@ -29,6 +29,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     ref
   ) => {
     const { t } = useTranslation();
+    const autoId = useId();
+    const fieldId = id ?? autoId;
     const localRef = useRef<HTMLTextAreaElement | null>(null);
     const showVoice = enableVoice && !disabled && !readOnly;
 
@@ -50,8 +52,13 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       <div className="w-full flex flex-col gap-1.5">
         {label && (
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={id} className="text-xs font-semibold text-secondary uppercase tracking-wider">
-              {t(label)}
+            <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+              <span>{t(label)}</span>
+              {required && (
+                <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+                  *
+                </span>
+              )}
             </label>
             {showVoice && isSupported && (
               <button
@@ -73,7 +80,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         <div className="relative">
           <textarea
             ref={assignRef}
-            id={id}
+            id={fieldId}
             rows={rows}
             disabled={disabled}
             readOnly={readOnly}

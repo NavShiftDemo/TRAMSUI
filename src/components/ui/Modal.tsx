@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
 import { usePreferencesStore } from '@/store';
@@ -14,6 +15,7 @@ interface ModalProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   isLoading?: boolean;
   loadingLabel?: string;
+  closeOnBackdropClick?: boolean;
 }
 
 const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
@@ -33,35 +35,52 @@ export const Modal: React.FC<ModalProps> = ({
   size = 'md',
   isLoading = false,
   loadingLabel = 'Processing...',
+  closeOnBackdropClick = true,
 }) => {
   const isDark = usePreferencesStore((s) => s.theme === 'dark');
+  const titleId = useId();
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isLoading) onClose();
+      if (e.key === 'Escape' && closeOnBackdropClick && !isLoading) onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, isLoading, onClose]);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose, closeOnBackdropClick, isLoading]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-obsidian/70 backdrop-blur-sm">
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (closeOnBackdropClick && !isLoading && e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-obsidian/70 backdrop-blur-sm"
+    >
       <div
-        className={`w-full ${sizeClasses[size]} bg-surface text-ink rounded-t-2xl sm:rounded-2xl shadow-2xl border border-line flex flex-col max-h-[92vh] sm:max-h-[88vh]`}
+        className={`w-full ${sizeClasses[size]} bg-surface text-ink rounded-t-2xl sm:rounded-2xl shadow-2xl border border-line flex flex-col max-h-[92dvh] sm:max-h-[88dvh] overflow-hidden`}
       >
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-line flex items-start justify-between gap-4 shrink-0">
-          <div className="min-w-0">
-            <h3 className="text-base font-semibold text-ink truncate">{title}</h3>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
+          <div className="min-w-0 flex-1">
+            <h3 id={titleId} className="text-base font-semibold text-ink break-words leading-snug">
+              {title}
+            </h3>
             {subtitle && <p className="text-xs text-secondary mt-0.5 break-words">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="p-2 -mr-1 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors shrink-0 disabled:opacity-40"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center -mr-1 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors shrink-0 disabled:opacity-40"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -74,16 +93,17 @@ export const Modal: React.FC<ModalProps> = ({
               <CarLoader dark={isDark} accentColor="#C4F000" speed={1.15} label={loadingLabel} />
             </div>
           )}
-          <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
+          <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-w-0">{children}</div>
         </div>
 
         {footer && (
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-line bg-elevated sm:rounded-b-2xl flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-line bg-elevated sm:rounded-b-2xl flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 shrink-0">
             {footer}
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
@@ -113,17 +133,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     size="sm"
     isLoading={isLoading}
     loadingLabel="Deleting record..."
+    closeOnBackdropClick={!isLoading}
     footer={
       <>
-        <Button variant="outline" onClick={onClose} disabled={isLoading}>
+        <Button variant="outline" onClick={onClose} disabled={isLoading} className="w-full sm:w-auto">
           Cancel
         </Button>
-        <Button variant="danger" onClick={onConfirm} isLoading={isLoading}>
+        <Button variant="danger" onClick={onConfirm} isLoading={isLoading} className="w-full sm:w-auto">
           {confirmLabel}
         </Button>
       </>
     }
   >
-    <p className="text-sm text-secondary">{message}</p>
+    <p className="text-sm text-secondary leading-relaxed">{message}</p>
   </Modal>
 );

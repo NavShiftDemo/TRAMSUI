@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Receipt, Wallet } from 'lucide-react';
-import { CrudPanel, PageHeader } from '@/components/common';
+import { CrudPanel } from '@/components/common';
 import { Badge, StatCard, Tabs } from '@/components/ui';
 import {
   expenseCategoriesService,
@@ -15,12 +15,13 @@ import {
   VehicleDto,
   VehicleMaintenanceRecordDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage, formatCurrency, formatVehicleOptionLabel, todayInputDate } from '@/utils';
 
 export const ExpensesPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const [tab, setTab] = useState('expenses');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
@@ -71,33 +72,38 @@ export const ExpensesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Expenses & Categories"
-        description="Track vehicle and general expenses, vendor bills, and category cost breakdowns."
-      />
-
       {summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <StatCard
             label="Total Expenses"
             value={formatCurrency(summary.totalAmount)}
             icon={<Receipt className="w-5 h-5" />}
             accent="danger"
-            subtext={`${summary.totalCount} total vouchers`}
+            subtext={
+              <>
+                {summary.totalCount} {t('total vouchers')}
+              </>
+            }
           />
           <StatCard
             label="Top Spend Category"
-            value={summary.byCategory[0]?.categoryName || 'N/A'}
+            value={summary.byCategory[0]?.categoryName ? t(summary.byCategory[0].categoryName) : 'N/A'}
             icon={<Wallet className="w-5 h-5" />}
             accent="warning"
             subtext={summary.byCategory[0] ? formatCurrency(summary.byCategory[0].totalAmount) : 'No spend recorded'}
           />
-          <StatCard
-            label="Active Categories"
-            value={categories.filter((c) => c.isActive).length}
-            accent="lime"
-            subtext={`${categories.length} configured categories`}
-          />
+          <div className="sm:col-span-2 lg:col-span-1">
+            <StatCard
+              label="Active Categories"
+              value={categories.filter((c) => c.isActive).length}
+              accent="lime"
+              subtext={
+                <>
+                  {categories.length} {t('configured categories')}
+                </>
+              }
+            />
+          </div>
         </div>
       )}
 
@@ -127,7 +133,7 @@ export const ExpensesPage: React.FC = () => {
             { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-rose-600 dark:text-rose-400">{formatCurrency(r.amount)}</span> },
           ]}
           fields={[
-            { name: 'title', label: 'Expense Title', type: 'text', required: true },
+            { name: 'title', label: 'Expense Title', type: 'text', required: true, maxLength: 150 },
             {
               name: 'expenseCategoryId',
               label: 'Category',
@@ -139,12 +145,13 @@ export const ExpensesPage: React.FC = () => {
               options: categories.map((c) => ({ value: c.expenseCategoryId, label: c.categoryName })),
             },
             { name: 'expenseDate', label: 'Expense Date', type: 'date', required: true, defaultValue: todayInputDate() },
-            { name: 'amount', label: 'Amount', type: 'number', required: true },
+            { name: 'amount', label: 'Amount', type: 'number', required: true, min: 0.01 },
             {
               name: 'paymentMode',
               label: 'Payment Mode',
               type: 'select',
               required: true,
+              clearable: false,
               defaultValue: 'Cash',
               options: [
                 { value: 'Cash', label: 'Cash' },
@@ -154,12 +161,20 @@ export const ExpensesPage: React.FC = () => {
                 { value: 'Credit', label: 'Credit' },
               ],
             },
-            { name: 'isForVehicle', label: 'Vehicle Specific Expense', type: 'checkbox', defaultValue: true },
+            {
+              name: 'isForVehicle',
+              label: 'Vehicle Specific Expense',
+              type: 'checkbox',
+              defaultValue: true,
+              hint: 'New expenses default to vehicle-specific on server; uncheck on edit for general expenses.',
+              onChangeEffect: (nextValue) => (!nextValue ? { vehicleId: '', vehicleMaintenanceRecordId: '' } : {}),
+            },
             {
               name: 'vehicleId',
               label: 'Vehicle',
               type: 'select',
               numericSelect: true,
+              disabledWhen: (form) => !form.isForVehicle,
               options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
             },
             {
@@ -167,6 +182,7 @@ export const ExpensesPage: React.FC = () => {
               label: 'Maintenance Record (Optional)',
               type: 'select',
               numericSelect: true,
+              disabledWhen: (form) => !form.isForVehicle,
               options: maintRecords.map((m) => {
                 const matchedVehicle = vehicles.find((v) => v.vehicleId === m.vehicleId);
                 const vehicleLabel = matchedVehicle
@@ -178,9 +194,9 @@ export const ExpensesPage: React.FC = () => {
                 };
               }),
             },
-            { name: 'vendorName', label: 'Vendor Name', type: 'text' },
-            { name: 'billNumber', label: 'Bill / Invoice No.', type: 'text' },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'vendorName', label: 'Vendor Name', type: 'text', maxLength: 150 },
+            { name: 'billNumber', label: 'Bill / Invoice No.', type: 'text', maxLength: 100 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500 },
           ]}
         />
       )}
@@ -203,9 +219,9 @@ export const ExpensesPage: React.FC = () => {
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'categoryName', label: 'Category Name', type: 'text', required: true },
+            { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100 },
             { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
           ]}
         />
       )}

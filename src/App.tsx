@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import AppRoutes from './routes/AppRoutes';
 import { ErrorBoundary, ToastContainer } from './components/feedback';
 import { PageLoader } from './components/PageLoader';
@@ -17,11 +18,13 @@ export const App: React.FC = () => {
 
   return (
     <ErrorBoundary>
-      <PageLoader />
-      <BrowserRouter>
-        <ToastContainer />
-        <AppRoutes />
-      </BrowserRouter>
+      <MotionConfig reducedMotion="user">
+        <PageLoader />
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <ToastContainer />
+          <AppRoutes />
+        </BrowserRouter>
+      </MotionConfig>
     </ErrorBoundary>
   );
 };

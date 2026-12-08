@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CrudPanel, PageHeader } from '@/components/common';
+import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
   accountNumbersService,
@@ -47,11 +47,6 @@ export const FinancialsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Financials & Payroll"
-        description="Manage employee salary configurations, transaction tallies, incentives, and bank accounts."
-      />
-
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -92,9 +87,9 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, required: true, defaultValue: TransactionType.Salary, options: txTypeOptions },
-            { name: 'amount', label: 'Amount', type: 'number', required: true },
-            { name: 'incentive', label: 'Incentive Bonus', type: 'number' },
+            { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: TransactionType.Salary, options: txTypeOptions },
+            { name: 'amount', label: 'Amount', type: 'number', required: true, min: 0.01 },
+            { name: 'incentive', label: 'Incentive Bonus', type: 'number', min: 0 },
           ]}
         />
       )}
@@ -120,8 +115,8 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'salaryAmount', label: 'Salary Amount', type: 'number', required: true },
-            { name: 'salaryType', label: 'Salary Type', type: 'select', numericSelect: true, required: true, defaultValue: UnitsType.Days, options: salaryUnitOptions },
+            { name: 'salaryAmount', label: 'Salary Amount', type: 'number', required: true, min: 0.01 },
+            { name: 'salaryType', label: 'Salary Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: UnitsType.Days, options: salaryUnitOptions },
           ]}
         />
       )}
@@ -149,12 +144,12 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'accountNo', label: 'Account Number', type: 'text', required: true },
-            { name: 'nonencrypted', label: 'Last 4 / Ref Code', type: 'number', required: true, defaultValue: 0 },
-            { name: 'bankName', label: 'Bank Name', type: 'text', required: true },
-            { name: 'ifsc', label: 'IFSC Code', type: 'text', required: true },
-            { name: 'branchName', label: 'Branch Name', type: 'text', required: true },
-            { name: 'mobileNumber', label: 'Linked Mobile', type: 'text', required: true },
+            { name: 'accountNo', label: 'Account Number', type: 'text', required: true, maxLength: 50 },
+            { name: 'nonencrypted', label: 'Last 4 / Ref Code', type: 'number', required: true, defaultValue: 0, min: 0 },
+            { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'ifsc', label: 'IFSC Code', type: 'text', required: true, maxLength: 20 },
+            { name: 'branchName', label: 'Branch Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'mobileNumber', label: 'Linked Mobile', type: 'text', required: true, maxLength: 20 },
           ]}
         />
       )}

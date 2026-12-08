@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CrudPanel, PageHeader } from '@/components/common';
+import { CrudPanel } from '@/components/common';
 import { Badge } from '@/components/ui';
 import { driversService, usersService } from '@/services/modules.service';
 import { DriverOperatorDto, UserDto } from '@/types';
@@ -18,11 +18,6 @@ export const DriversPage: React.FC = () => {
 
   return (
     <div>
-      <PageHeader
-        title="Drivers & Operators"
-        description="Manage driver operator profiles, driving licenses, expiry tracking, and equipment specializations."
-      />
-
       <CrudPanel<DriverOperatorDto>
         title="Driver Profiles"
         addLabel="Add Driver Profile"
@@ -48,10 +43,10 @@ export const DriversPage: React.FC = () => {
             disabledOnEdit: true,
             options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
           },
-          { name: 'licenseNo', label: 'License Number', type: 'text' },
+          { name: 'licenseNo', label: 'License Number', type: 'text', maxLength: 50 },
           { name: 'licenseExpiryDate', label: 'License Expiry Date', type: 'date' },
-          { name: 'experienceYears', label: 'Experience (Years)', type: 'number' },
-          { name: 'specialization', label: 'Specialization', type: 'text', placeholder: 'e.g. Excavator / Heavy Crane' },
+          { name: 'experienceYears', label: 'Experience (Years)', type: 'number', min: 0, max: 80 },
+          { name: 'specialization', label: 'Specialization', type: 'text', placeholder: 'e.g. Excavator / Heavy Crane', maxLength: 100 },
           { name: 'isActive', label: 'Driver Active', type: 'checkbox', defaultValue: true },
         ]}
       />

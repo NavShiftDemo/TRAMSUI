@@ -6,8 +6,11 @@ import { usePaginatedResource } from '@/hooks/usePaginatedResource';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage, toApiDateOnly, toInputDateOnly } from '@/utils';
+import { Alert } from '../feedback';
 import { Button, ConfirmDialog, DatePicker, Input, Modal, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type FieldType =
   | 'text'
@@ -32,9 +35,26 @@ export interface FieldConfig {
   hideOnCreate?: boolean;
   hideOnEdit?: boolean;
   disabledOnEdit?: boolean;
+  omitOnEdit?: boolean;
+  disabledWhen?: (form: Record<string, unknown>, isEdit: boolean) => boolean;
   fullWidth?: boolean;
   searchable?: boolean;
   clearable?: boolean;
+  min?: number;
+  max?: number;
+  minLength?: number;
+  maxLength?: number;
+  hint?: string;
+  onChangeEffect?: (
+    nextValue: unknown,
+    nextForm: Record<string, unknown>,
+    isEdit: boolean
+  ) => Record<string, unknown>;
+  validate?: (
+    value: unknown,
+    form: Record<string, unknown>,
+    isEdit: boolean
+  ) => string | null;
   onCreateOption?: (inputText: string) => Promise<string | number | null | void>;
 }
 
@@ -89,12 +109,16 @@ export function CrudPanel<T>({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<T | null>(null);
   const [formState, setFormState] = useState<Record<string, unknown>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [deleting, setDeleting] = useState<T | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const initForm = (row: T | null) => {
+    setFieldErrors({});
+    setFormError('');
     if (row) {
       if (mapRowToForm) {
         setFormState(mapRowToForm(row));
@@ -141,11 +165,110 @@ export function CrudPanel<T>({
     setModalOpen(true);
   };
 
+  const closeModal = () => {
+    if (saving) return;
+    setModalOpen(false);
+    setFieldErrors({});
+    setFormError('');
+  };
+
+  const updateFormField = (field: FieldConfig, nextVal: unknown) => {
+    const isEdit = Boolean(editing);
+    setFormState((prev) => {
+      const next = { ...prev, [field.name]: nextVal };
+      if (field.onChangeEffect) {
+        Object.assign(next, field.onChangeEffect(nextVal, next, isEdit));
+      }
+      return next;
+    });
+    setFieldErrors((prev) => {
+      const cleared = { ...prev };
+      delete cleared[field.name];
+      if (field.onChangeEffect) {
+        Object.keys(cleared).forEach((k) => {
+          if (k !== field.name) delete cleared[k];
+        });
+      }
+      return cleared;
+    });
+    if (formError) setFormError('');
+  };
+
+  const validateFields = (
+    fieldsToValidate: FieldConfig[],
+    form: Record<string, unknown>,
+    isEdit: boolean
+  ): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    for (const f of fieldsToValidate) {
+      if (f.disabledWhen?.(form, isEdit)) continue;
+      if (f.type === 'checkbox') continue;
+
+      const raw = form[f.name];
+      const strVal = typeof raw === 'string' ? raw.trim() : raw === undefined || raw === null ? '' : String(raw).trim();
+      const isEmpty = strVal === '';
+
+      if (f.required && isEmpty) {
+        errors[f.name] = 'This field is required.';
+        continue;
+      }
+
+      if (!isEmpty) {
+        if (f.type === 'email' && !EMAIL_REGEX.test(strVal)) {
+          errors[f.name] = 'Enter a valid email address.';
+          continue;
+        }
+        if (f.minLength !== undefined && strVal.length < f.minLength) {
+          errors[f.name] = `${t('Must be at least')} ${f.minLength} ${t('characters.')}`;
+          continue;
+        }
+        if (f.maxLength !== undefined && strVal.length > f.maxLength) {
+          errors[f.name] = `${t('Must be at most')} ${f.maxLength} ${t('characters.')}`;
+          continue;
+        }
+        if (f.type === 'number') {
+          const num = Number(raw);
+          if (!Number.isFinite(num)) {
+            errors[f.name] = 'Enter a valid number.';
+            continue;
+          }
+          if (f.min !== undefined && num < f.min) {
+            errors[f.name] = `${t('Must be at least')} ${f.min}.`;
+            continue;
+          }
+          if (f.max !== undefined && num > f.max) {
+            errors[f.name] = `${t('Must be at most')} ${f.max}.`;
+            continue;
+          }
+        }
+        if (f.type === 'select' && f.numericSelect && f.required) {
+          const num = Number(raw);
+          if (Number.isNaN(num) || (f.min !== undefined && num < f.min)) {
+            errors[f.name] = 'This field is required.';
+            continue;
+          }
+        }
+      }
+
+      if (f.validate) {
+        const customErr = f.validate(raw, form, isEdit);
+        if (customErr) {
+          errors[f.name] = customErr;
+        }
+      }
+    }
+    return errors;
+  };
+
   const defaultPayloadBuilder = (form: Record<string, unknown>, isEdit: boolean) => {
     const payload: Record<string, unknown> = {};
     fields.forEach((f) => {
-      if (isEdit && f.hideOnEdit) return;
+      if (isEdit && (f.hideOnEdit || f.omitOnEdit)) return;
       if (!isEdit && f.hideOnCreate) return;
+      if (f.disabledWhen?.(form, isEdit)) {
+        payload[f.name] = null;
+        return;
+      }
       const val = form[f.name];
       if (f.type === 'number') {
         payload[f.name] = val === '' || val === undefined || val === null ? null : Number(val);
@@ -158,7 +281,7 @@ export function CrudPanel<T>({
       } else if (f.type === 'checkbox') {
         payload[f.name] = Boolean(val);
       } else {
-        payload[f.name] = val === '' ? null : val;
+        payload[f.name] = val === '' ? null : typeof val === 'string' ? val.trim() : val;
       }
     });
     if (!isEdit && allowGlobalTenantToggle && Boolean(form.__shareGlobal)) {
@@ -169,9 +292,19 @@ export function CrudPanel<T>({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const isEdit = Boolean(editing);
+    const currentVisibleFields = fields.filter((f) => (isEdit ? !f.hideOnEdit : !f.hideOnCreate));
+    const errors = validateFields(currentVisibleFields, formState, isEdit);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFormError('Please fill in all compulsory fields and fix highlighted errors.');
+      return;
+    }
+
+    setFieldErrors({});
+    setFormError('');
     setSaving(true);
     try {
-      const isEdit = Boolean(editing);
       const payload = buildPayload ? buildPayload(formState, isEdit) : defaultPayloadBuilder(formState, isEdit);
 
       if (editing) {
@@ -190,7 +323,9 @@ export function CrudPanel<T>({
         onSaved?.(res.data, false, res.message);
       }
     } catch (err) {
-      toastError(extractErrorMessage(err, 'Failed to save changes.'));
+      const msg = extractErrorMessage(err, 'Failed to save changes.');
+      setFormError(msg);
+      toastError(msg);
     } finally {
       setSaving(false);
     }
@@ -213,17 +348,125 @@ export function CrudPanel<T>({
     }
   };
 
-  const visibleFields = fields.filter((f) => (editing ? !f.hideOnEdit : !f.hideOnCreate));
+  const isEditMode = Boolean(editing);
+  const visibleFields = fields.filter((f) => (isEditMode ? !f.hideOnEdit : !f.hideOnCreate));
+  const hasRequiredFields = visibleFields.some((f) => f.required);
+
+  const renderField = (field: FieldConfig) => {
+    const val = formState[field.name];
+    const disabled = Boolean((isEditMode && field.disabledOnEdit) || field.disabledWhen?.(formState, isEditMode));
+    const spanClass = field.fullWidth || field.type === 'textarea' ? 'sm:col-span-2' : '';
+    const fieldId = `crud-field-${field.name}`;
+    const err = fieldErrors[field.name];
+
+    if (field.type === 'checkbox') {
+      return (
+        <div key={field.name} className={spanClass}>
+          <label className="flex items-center gap-2.5 py-2 cursor-pointer">
+            <input
+              id={fieldId}
+              type="checkbox"
+              checked={Boolean(val)}
+              disabled={disabled}
+              onChange={(e) => updateFormField(field, e.target.checked)}
+              className="w-4 h-4 shrink-0 rounded border-line-strong bg-surface accent-[#C4F000] focus:ring-accent/40"
+            />
+            <span className="text-sm font-medium text-ink">{t(field.label)}</span>
+          </label>
+          {field.hint && <p className="text-[11px] text-secondary pl-6">{t(field.hint)}</p>}
+        </div>
+      );
+    }
+
+    if (field.type === 'select') {
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <Select
+            id={fieldId}
+            label={field.label}
+            required={field.required}
+            disabled={disabled}
+            error={err}
+            searchable={field.searchable ?? true}
+            clearable={field.clearable ?? !field.required}
+            placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
+            value={val === undefined || val === null ? '' : String(val)}
+            options={field.options || []}
+            onCreateOption={field.onCreateOption}
+            onChange={(e) => updateFormField(field, e.target.value)}
+          />
+        </div>
+      );
+    }
+
+    if (field.type === 'date') {
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <DatePicker
+            id={fieldId}
+            label={field.label}
+            required={field.required}
+            disabled={disabled}
+            error={err}
+            placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
+            value={String(val ?? '')}
+            onChange={(nextIso) => updateFormField(field, nextIso)}
+          />
+        </div>
+      );
+    }
+
+    if (field.type === 'textarea') {
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <Textarea
+            id={fieldId}
+            label={field.label}
+            required={field.required}
+            disabled={disabled}
+            error={err}
+            minLength={field.minLength}
+            maxLength={field.maxLength}
+            placeholder={field.placeholder}
+            value={String(val ?? '')}
+            onChange={(e) => updateFormField(field, e.target.value)}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div key={field.name} className={`min-w-0 ${spanClass}`}>
+        <Input
+          id={fieldId}
+          label={field.label}
+          type={field.type === 'datetime' ? 'datetime-local' : field.type}
+          step={field.type === 'number' ? 'any' : undefined}
+          min={field.min}
+          max={field.max}
+          minLength={field.minLength}
+          maxLength={field.maxLength}
+          hint={field.hint}
+          required={field.required}
+          disabled={disabled}
+          error={err}
+          placeholder={field.placeholder}
+          value={String(val ?? '')}
+          onChange={(e) => updateFormField(field, e.target.value)}
+        />
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-4">
       {(title || canWrite || headerExtra) && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           {title ? <h2 className="text-base font-semibold text-ink">{t(title)}</h2> : <div />}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
             {headerExtra}
             {canWrite && (
-              <Button size="sm" onClick={openCreate}>
+              <Button size="sm" onClick={openCreate} className="w-full sm:w-auto">
                 <Plus className="w-4 h-4" />
                 {t(addLabel)}
               </Button>
@@ -253,14 +496,16 @@ export function CrudPanel<T>({
 
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeModal}
+        closeOnBackdropClick={!saving}
         title={editing ? `${t('Edit')} ${t(title || 'Record')}` : `${t('Add')} ${t(title || 'Record')}`}
+        subtitle={hasRequiredFields ? t('* Compulsory fields') : undefined}
         size="lg"
         isLoading={saving}
         loadingLabel={editing ? t('Saving changes...') : t('Creating record...')}
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalOpen(false)} disabled={saving} className="w-full sm:w-auto">
+            <Button variant="outline" onClick={closeModal} disabled={saving} className="w-full sm:w-auto">
               {t('Cancel')}
             </Button>
             <Button type="submit" form="crud-panel-form" isLoading={saving} className="w-full sm:w-auto">
@@ -269,105 +514,27 @@ export function CrudPanel<T>({
           </>
         }
       >
-        <form id="crud-panel-form" onSubmit={(e) => void handleSubmit(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {visibleFields.map((field) => {
-            const val = formState[field.name];
-            const disabled = Boolean(editing && field.disabledOnEdit);
-            const spanClass = field.fullWidth || field.type === 'textarea' ? 'sm:col-span-2' : '';
+        <form id="crud-panel-form" noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          {formError && <Alert type="error" message={formError} />}
 
-            if (field.type === 'checkbox') {
-              return (
-                <label key={field.name} className={`flex items-center gap-2.5 pt-2 cursor-pointer ${spanClass}`}>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(val)}
-                    disabled={disabled}
-                    onChange={(e) => setFormState((s) => ({ ...s, [field.name]: e.target.checked }))}
-                    className="w-4 h-4 rounded border-line-strong bg-surface accent-[#C4F000] focus:ring-accent/40"
-                  />
-                  <span className="text-sm font-medium text-ink">{t(field.label)}</span>
-                </label>
-              );
-            }
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {visibleFields.map(renderField)}
+          </div>
 
-            if (field.type === 'select') {
-              return (
-                <div key={field.name} className={spanClass}>
-                  <Select
-                    label={field.label}
-                    required={field.required}
-                    disabled={disabled}
-                    searchable={field.searchable ?? true}
-                    clearable={field.clearable ?? !field.required}
-                    placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
-                    value={val === undefined || val === null ? '' : String(val)}
-                    options={field.options || []}
-                    onCreateOption={field.onCreateOption}
-                    onChange={(e) => setFormState((s) => ({ ...s, [field.name]: e.target.value }))}
-                  />
-                </div>
-              );
-            }
-
-            if (field.type === 'date') {
-              return (
-                <div key={field.name} className={spanClass}>
-                  <DatePicker
-                    label={field.label}
-                    required={field.required}
-                    disabled={disabled}
-                    placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
-                    value={String(val ?? '')}
-                    onChange={(nextIso) => setFormState((s) => ({ ...s, [field.name]: nextIso }))}
-                  />
-                </div>
-              );
-            }
-
-            if (field.type === 'textarea') {
-              return (
-                <div key={field.name} className={spanClass}>
-                  <Textarea
-                    label={field.label}
-                    required={field.required}
-                    disabled={disabled}
-                    placeholder={field.placeholder}
-                    value={String(val ?? '')}
-                    onChange={(e) => setFormState((s) => ({ ...s, [field.name]: e.target.value }))}
-                  />
-                </div>
-              );
-            }
-
-            return (
-              <div key={field.name} className={spanClass}>
-                <Input
-                  label={field.label}
-                  type={field.type === 'datetime' ? 'datetime-local' : field.type}
-                  step={field.type === 'number' ? 'any' : undefined}
-                  required={field.required}
-                  disabled={disabled}
-                  placeholder={field.placeholder}
-                  value={String(val ?? '')}
-                  onChange={(e) => setFormState((s) => ({ ...s, [field.name]: e.target.value }))}
-                />
-              </div>
-            );
-          })}
           {!editing && allowGlobalTenantToggle && (
-            <label className="sm:col-span-2 flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-accent-soft border border-accent-border cursor-pointer">
+            <label className="flex items-start sm:items-center gap-2.5 px-3 py-2.5 rounded-xl bg-accent-soft border border-accent-border cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(formState.__shareGlobal)}
                 onChange={(e) => setFormState((s) => ({ ...s, __shareGlobal: e.target.checked }))}
-                className="w-4 h-4 rounded border-accent-border accent-[#C4F000] focus:ring-accent/40"
+                className="mt-0.5 sm:mt-0 w-4 h-4 shrink-0 rounded border-accent-border accent-[#C4F000] focus:ring-accent/40"
               />
-              <div>
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-ink block">
-                  Share Globally with All Tenants (Tenant ID: 0)
+                  {t('Share Globally with All Tenants (Tenant ID: 0)')}
                 </span>
                 <span className="text-[11px] text-accent-text block">
-                  Leave unchecked to save exclusively for your current organization.
+                  {t('Leave unchecked to save exclusively for your current organization.')}
                 </span>
               </div>
             </label>
