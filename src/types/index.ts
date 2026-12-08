@@ -322,8 +322,8 @@ export interface VehicleDto {
 export interface ImplementationMasterDto {
   implementationMasterId: number;
   tenantId: number;
-  vehicleCategoryId?: number | null;
-  categoryName?: string | null;
+  vehicleTypeId?: number | null;
+  typeName?: string | null;
   implementationName: string;
   description?: string | null;
   isActive: boolean;

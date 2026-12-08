@@ -5,6 +5,7 @@ import {
   implementAssetsService,
   implementationMastersService,
   vehicleCategoriesService,
+  vehicleTypesService,
 } from '@/services/modules.service';
 import {
   AssetStatus,
@@ -12,6 +13,7 @@ import {
   ImplementationMasterDto,
   OwnerShipType,
   VehicleCategoryDto,
+  VehicleTypeDto,
 } from '@/types';
 import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
@@ -26,15 +28,18 @@ export const ImplementsPage: React.FC = () => {
   const toastSuccess = useToastStore((s) => s.success);
   const toastError = useToastStore((s) => s.error);
   const [masters, setMasters] = useState<ImplementationMasterDto[]>([]);
+  const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [categories, setCategories] = useState<VehicleCategoryDto[]>([]);
 
   const loadLookups = useCallback(async () => {
     try {
-      const [m, c] = await Promise.all([
+      const [m, vt, c] = await Promise.all([
         getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       ]);
       setMasters(m);
+      setVehicleTypes(vt);
       setCategories(c);
     } catch (err) {
       toastError(extractErrorMessage(err, 'Could not load implement lookup options.'));
@@ -56,17 +61,37 @@ export const ImplementsPage: React.FC = () => {
     }
   };
 
-  const handleQuickCreateCategory = async (categoryName: string): Promise<number | undefined> => {
+  const handleQuickCreateVehicleType = async (typeName: string): Promise<number | undefined> => {
     try {
-      const res = await vehicleCategoriesService.create({ categoryName });
+      let categoryId = categories[0]?.vehicleCategoryId;
+      if (!categoryId) {
+        const catRes = await vehicleCategoriesService.create({
+          categoryName: 'General',
+          description: 'Default category',
+        });
+        if (catRes.data) {
+          categoryId = catRes.data.vehicleCategoryId;
+          invalidate('lookup:vehicle-categories');
+          setCategories((prev) => [...prev, catRes.data!]);
+        }
+      }
+      if (!categoryId) {
+        toastError('Please create a vehicle category first.');
+        return undefined;
+      }
+
+      const res = await vehicleTypesService.create({
+        typeName,
+        vehicleCategoryId: categoryId,
+      });
       const created = res.data;
       if (!created) return undefined;
-      invalidate('lookup:vehicle-categories');
-      setCategories((prev) => [...prev, created]);
-      toastSuccess(`Vehicle category "${created.categoryName}" added.`);
-      return created.vehicleCategoryId;
+      invalidate('lookup:vehicle-types');
+      setVehicleTypes((prev) => [...prev, created]);
+      toastSuccess(`Vehicle type "${created.typeName}" added.`);
+      return created.vehicleTypeId;
     } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not create vehicle category.'));
+      toastError(extractErrorMessage(err, 'Could not create vehicle type.'));
       return undefined;
     }
   };
@@ -161,7 +186,7 @@ export const ImplementsPage: React.FC = () => {
           onSaved={() => void loadLookups()}
           columns={[
             { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.implementationName}</span> },
-            { key: 'cat', header: 'Vehicle Category', render: (r) => r.categoryName || '-' },
+            { key: 'type', header: 'Vehicle Type', render: (r) => r.typeName || '-' },
             { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
@@ -169,13 +194,13 @@ export const ImplementsPage: React.FC = () => {
           fields={[
             { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150 },
             {
-              name: 'vehicleCategoryId',
-              label: 'Vehicle Category',
+              name: 'vehicleTypeId',
+              label: 'Vehicle Type',
               type: 'select',
               numericSelect: true,
-              placeholder: 'Search or type new category...',
-              onCreateOption: handleQuickCreateCategory,
-              options: categories.map((c) => ({ value: c.vehicleCategoryId, label: c.categoryName })),
+              placeholder: 'Search or type new vehicle type...',
+              onCreateOption: handleQuickCreateVehicleType,
+              options: vehicleTypes.map((t) => ({ value: t.vehicleTypeId, label: t.typeName })),
             },
             { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
             { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
