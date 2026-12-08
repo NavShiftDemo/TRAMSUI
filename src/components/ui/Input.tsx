@@ -1,5 +1,5 @@
-import React, { type InputHTMLAttributes, forwardRef, useRef } from 'react';
-import { Mic, MicOff } from 'lucide-react';
+import React, { type InputHTMLAttributes, forwardRef, useId, useRef, useState } from 'react';
+import { Eye, EyeOff, Mic, MicOff } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { applyVoiceTranscriptToElement, useVoiceInput } from '@/hooks/useVoiceInput';
 
@@ -52,7 +52,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     ref
   ) => {
     const { t } = useTranslation();
+    const autoId = useId();
+    const fieldId = id ?? autoId;
     const localRef = useRef<HTMLInputElement | null>(null);
+    const [showPassword, setShowPassword] = useState(false);
+    const showPasswordToggle = type === 'password' && !rightIcon && !disabled;
+    const resolvedType = showPasswordToggle && showPassword ? 'text' : type;
     const showVoice = enableVoice && !disabled && !readOnly && !NON_VOICE_INPUT_TYPES.has(type);
 
     const { isSupported, isListening, toggleListening } = useVoiceInput({
@@ -73,12 +78,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       <div className={`w-full flex flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
         {label && (
           <label
-            htmlFor={id}
+            htmlFor={fieldId}
             className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-secondary uppercase tracking-wider`}
           >
             <span>{t(label)}</span>
             {required && (
-              <span className="text-rose-600 font-bold text-sm leading-none" title={t('Required')} aria-hidden="true">
+              <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
                 *
               </span>
             )}
@@ -95,22 +100,33 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {leftIcon}
           <input
             ref={assignRef}
-            id={id}
-            type={type}
+            id={fieldId}
+            type={resolvedType}
             disabled={disabled}
             readOnly={readOnly}
             required={required}
             placeholder={placeholder ? t(placeholder) : undefined}
-            className={`w-full ${compact ? 'py-1.5 sm:py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-muted ${className}`}
+            className={`w-full min-w-0 ${compact ? 'py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-muted ${className}`}
             {...props}
           />
+          {showPasswordToggle && (
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              title={t(showPassword ? 'Hide password' : 'Show password')}
+              aria-label={t(showPassword ? 'Hide password' : 'Show password')}
+              className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          )}
           {showVoice && isSupported && (
             <button
               type="button"
               onClick={toggleListening}
               title={isListening ? t('Listening... Speak now') : t('Voice input')}
               aria-label={t('Voice input')}
-              className={`p-1 rounded-lg transition shrink-0 ${isListening
+              className={`min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1.5 rounded-lg transition shrink-0 ${isListening
                   ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse ring-1 ring-rose-300 dark:ring-rose-500/40'
                   : 'text-muted hover:text-accent-text hover:bg-accent-soft'
                 }`}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CrudPanel, PageHeader } from '@/components/common';
+import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
   maintenanceRecordsService,
@@ -57,11 +57,6 @@ export const MaintenancePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Fleet Maintenance"
-        description="Log vehicle servicing records, odometer/hour readings, and configurable maintenance types."
-      />
-
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -105,11 +100,27 @@ export const MaintenancePage: React.FC = () => {
               options: types.map((t) => ({ value: t.maintenanceTypeId, label: t.maintenanceName })),
             },
             { name: 'serviceDate', label: 'Service Date', type: 'date', required: true, defaultValue: todayInputDate() },
-            { name: 'serviceReading', label: 'Service Reading', type: 'number' },
-            { name: 'nextServiceReading', label: 'Next Service Reading', type: 'number' },
-            { name: 'servicePerformedBy', label: 'Performed By', type: 'text' },
-            { name: 'serviceProviderName', label: 'Service Center / Vendor', type: 'text' },
-            { name: 'description', label: 'Service Notes', type: 'textarea' },
+            { name: 'serviceReading', label: 'Service Reading', type: 'number', min: 0 },
+            {
+              name: 'nextServiceReading',
+              label: 'Next Service Reading',
+              type: 'number',
+              min: 0,
+              validate: (value, form) => {
+                if (value === '' || value === null || value === undefined) return null;
+                const currentVal = form.serviceReading;
+                if (currentVal === '' || currentVal === null || currentVal === undefined) return null;
+                const nextNum = Number(value);
+                const curNum = Number(currentVal);
+                if (!Number.isNaN(nextNum) && !Number.isNaN(curNum) && nextNum < curNum) {
+                  return 'Next service reading must be greater than or equal to service reading.';
+                }
+                return null;
+              },
+            },
+            { name: 'servicePerformedBy', label: 'Performed By', type: 'text', maxLength: 150 },
+            { name: 'serviceProviderName', label: 'Service Center / Vendor', type: 'text', maxLength: 150 },
+            { name: 'description', label: 'Service Notes', type: 'textarea', maxLength: 500 },
           ]}
         />
       )}
@@ -132,9 +143,9 @@ export const MaintenancePage: React.FC = () => {
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'maintenanceName', label: 'Maintenance Name', type: 'text', required: true },
+            { name: 'maintenanceName', label: 'Maintenance Name', type: 'text', required: true, maxLength: 100 },
             { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
           ]}
         />
       )}

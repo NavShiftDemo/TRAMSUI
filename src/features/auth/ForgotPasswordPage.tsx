@@ -61,6 +61,9 @@ export const ForgotPasswordPage: React.FC = () => {
   const handleReset = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    if (newPassword.length < 8) {
+      return setError('New password must be at least 8 characters long.');
+    }
     if (newPassword !== confirmPassword) {
       return setError('Passwords do not match.');
     }
@@ -91,14 +94,14 @@ export const ForgotPasswordPage: React.FC = () => {
       headlineAccent="fast"
       subtext="Verify your identity via a time-limited 6-digit OTP and set a new password with signed token verification."
     >
-      <div className="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-line">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center">
+      <div className="flex items-start sm:items-center justify-between gap-2.5 pb-4 mb-4 border-b border-line">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center shrink-0">
             {step === 'reset' ? <ShieldCheck className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
           </div>
-          <div>
-            <h2 className="text-lg font-bold text-white">Reset Password</h2>
-            <p className="text-xs text-[#A5AAA0]">
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-white leading-snug">{t('Reset Password')}</h2>
+            <p className="text-xs text-[#A5AAA0] leading-relaxed break-words mt-0.5">
               {step === 'email'
                 ? t('Request email verification OTP')
                 : step === 'otp'
@@ -107,7 +110,7 @@ export const ForgotPasswordPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold">
+        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold whitespace-nowrap shrink-0 tabular-nums">
           {stepIndex}
         </span>
       </div>
@@ -140,11 +143,25 @@ export const ForgotPasswordPage: React.FC = () => {
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
             placeholder="000000"
-            className="text-center tracking-[0.5em] text-xl font-bold tabular-nums"
+            className="text-center tracking-[0.35em] sm:tracking-[0.5em] text-xl font-bold tabular-nums"
           />
           <Button type="submit" isLoading={loading} size="lg" className="w-full">
             Verify OTP
           </Button>
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setStep('email');
+                setOtpCode('');
+                setError('');
+                setInfo('');
+              }}
+              className="inline-flex items-center py-1.5 text-xs font-medium text-[#A5AAA0] hover:text-white"
+            >
+              {t('← Change email')}
+            </button>
+          </div>
         </form>
       )}
 
@@ -174,8 +191,8 @@ export const ForgotPasswordPage: React.FC = () => {
         </form>
       )}
 
-      <div className="mt-5 pt-4 border-t border-[#30342C] text-center">
-        <Link to={ROUTES.LOGIN} className="text-xs font-medium text-[#A5AAA0] hover:text-white">
+      <div className="mt-4 pt-3 border-t border-[#30342C] text-center">
+        <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 text-xs font-medium text-[#A5AAA0] hover:text-white">
           ← Back to Sign In
         </Link>
       </div>

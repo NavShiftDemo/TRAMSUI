@@ -17,7 +17,7 @@ function resolveApiProxyTarget(env: Record<string, string>): string {
     try {
       return new URL(baseUrl).origin;
     } catch {
-      // Fallback below if malformed
+      return baseUrl.replace(/\/api\/?$/i, '').replace(/\/+$/, '');
     }
   }
 

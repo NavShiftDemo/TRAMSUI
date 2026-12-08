@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, Trash2, Eye, Building2 } from 'lucide-react';
-import { DataTable, PageHeader } from '@/components/common';
+import { DataTable } from '@/components/common';
 import { Badge, Button, Card, Modal, Tabs } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { usePaginatedResource } from '@/hooks/usePaginatedResource';
@@ -58,8 +58,9 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
           <button
             type="button"
             onClick={() => onSelectAudit(row)}
-            className="p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
+            className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
             title="View JSON diff"
+            aria-label="View JSON diff"
           >
             <Eye className="w-4 h-4" />
           </button>
@@ -138,15 +139,6 @@ export const AuditLogsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Audit Trail & Error Logs"
-        description={
-          canViewDataAudits
-            ? 'Inspect database mutations (DataAudit), API & UI runtime exceptions, login telemetry, and table catalog.'
-            : 'Inspect API & UI runtime exceptions, login telemetry, and table catalog.'
-        }
-      />
-
       <Tabs
         activeKey={tab}
         onChange={setTab}
@@ -173,8 +165,9 @@ export const AuditLogsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedError(row)}
-              className="p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
+              className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
               title="View stack trace"
+              aria-label="View stack trace"
             >
               <Eye className="w-4 h-4" />
             </button>
@@ -287,13 +280,13 @@ export const AuditLogsPage: React.FC = () => {
       >
         {selectedAudit && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div>
+            <div className="min-w-0">
               <p className="font-semibold text-secondary mb-1">{t('Old Values')}</p>
               <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
                 {selectedAudit.oldValues || 'null'}
               </pre>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="font-semibold text-secondary mb-1">{t('New Values')}</p>
               <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
                 {selectedAudit.newValues || 'null'}

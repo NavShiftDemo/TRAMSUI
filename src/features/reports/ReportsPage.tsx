@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DataTable, PageHeader } from '@/components/common';
+import { DataTable } from '@/components/common';
 import { Badge, Button, DatePicker, Tabs } from '@/components/ui';
 import { usePaginatedResource } from '@/hooks/usePaginatedResource';
 import { reportsService } from '@/services/modules.service';
@@ -28,11 +28,6 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Analytical Reports"
-        description="Paginated financial reconciliation, vehicle profitability, and driver payroll statements."
-      />
-
       <Tabs
         activeKey={tab}
         onChange={(k) => setTab(k as typeof tab)}
@@ -56,8 +51,8 @@ export const ReportsPage: React.FC = () => {
           onPageSizeChange={financial.handlePageSizeChange}
           rowKey={(r) => r.jobKey}
           filters={
-            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-end gap-2 w-full sm:w-auto">
-              <div className="w-full sm:w-44">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-end gap-2 w-full sm:w-auto">
+              <div className="w-full sm:w-40">
                 <DatePicker
                   compact
                   placeholder="From date"
@@ -65,7 +60,7 @@ export const ReportsPage: React.FC = () => {
                   onChange={setFromDate}
                 />
               </div>
-              <div className="w-full sm:w-44">
+              <div className="w-full sm:w-40">
                 <DatePicker
                   compact
                   placeholder="To date"
@@ -73,7 +68,7 @@ export const ReportsPage: React.FC = () => {
                   onChange={setToDate}
                 />
               </div>
-              <Button size="sm" variant="secondary" onClick={applyDates} className="w-full sm:w-auto">
+              <Button size="sm" variant="secondary" onClick={applyDates} className="w-full sm:w-auto min-h-[36px] sm:min-h-0">
                 Apply Dates
               </Button>
             </div>

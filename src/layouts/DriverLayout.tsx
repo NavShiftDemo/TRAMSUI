@@ -18,42 +18,42 @@ export const DriverLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      <header className="trams-sidebar-shell bg-[#141711] text-[#E5E8DF] border-b border-[#30342C] px-3 sm:px-6 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-[#C4F000]/40">
+      <header className="trams-sidebar-shell bg-[#141711] text-[#E5E8DF] border-b border-[#30342C] px-3 sm:px-6 min-h-[60px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-[#C4F000]/40 shrink-0">
             T
           </div>
-          <div>
-            <div className="font-bold text-sm tracking-wide flex items-center gap-2 text-white">
+          <div className="min-w-0">
+            <div className="font-bold text-sm tracking-wide flex flex-wrap items-center gap-1.5 sm:gap-2 text-white">
               <span>{APP_NAME}</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#C4F000]/15 text-[#C4F000] border border-[#C4F000]/35">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#C4F000]/15 text-[#C4F000] border border-[#C4F000]/35 whitespace-nowrap">
                 {t('Driver Portal')}
               </span>
             </div>
-            <div className="text-xs text-[#A5AAA0] truncate max-w-[180px]">
+            <div className="text-xs text-[#A5AAA0] truncate max-w-[160px] sm:max-w-[220px]">
               {user?.tenantName || 'Fleet Operations'}
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm max-w-full">
           <PreferenceControls variant="glass" />
-          <div className="hidden md:block text-right pl-1">
-            <div className="text-xs font-semibold text-white">{user?.name || 'Driver'}</div>
-            <div className="text-[11px] text-[#A5AAA0]">{user?.email}</div>
+          <div className="hidden md:block text-right pl-1 max-w-[160px]">
+            <div className="text-xs font-semibold text-white truncate">{user?.name || 'Driver'}</div>
+            <div className="text-[11px] text-[#A5AAA0] truncate">{user?.email}</div>
           </div>
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/25 text-xs font-medium hover:bg-rose-600 hover:text-white transition-colors"
+            className="inline-flex items-center justify-center min-h-[36px] gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/25 text-xs font-medium hover:bg-rose-600 hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>{t('Sign out')}</span>
           </button>
         </div>
       </header>
 
-      <main className="flex-1 p-4 sm:p-6 max-w-6xl mx-auto w-full">
+      <main className="flex-1 p-3 sm:p-5 md:p-6 max-w-6xl mx-auto w-full min-w-0">
         <Outlet key={activeTenantId ?? 'default'} />
       </main>
     </div>

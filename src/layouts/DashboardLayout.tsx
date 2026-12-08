@@ -41,33 +41,33 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: 'Fleet & Assets',
+    title: 'Fleet',
     items: [
-      { label: 'Vehicles & Masters', path: ROUTES.VEHICLES, icon: Truck },
+      { label: 'Vehicles', path: ROUTES.VEHICLES, icon: Truck },
       { label: 'Implements', path: ROUTES.IMPLEMENTS, icon: Cog },
-      { label: 'Drivers & Operators', path: ROUTES.DRIVERS, icon: Users },
+      { label: 'Drivers', path: ROUTES.DRIVERS, icon: Users },
     ],
   },
   {
-    title: 'Operations & Billing',
+    title: 'Operations',
     items: [
-      { label: 'Jobs & Rate Cards', path: ROUTES.JOBS, icon: ClipboardList },
+      { label: 'Jobs & Billing', path: ROUTES.JOBS, icon: ClipboardList },
       { label: 'Maintenance', path: ROUTES.MAINTENANCE, icon: Wrench },
       { label: 'Expenses', path: ROUTES.EXPENSES, icon: Receipt },
     ],
   },
   {
-    title: 'Finance & Reports',
+    title: 'Finance',
     items: [
-      { label: 'Financials & Payroll', path: ROUTES.FINANCIALS, icon: Wallet },
+      { label: 'Payroll & Accounts', path: ROUTES.FINANCIALS, icon: Wallet },
       { label: 'Reports', path: ROUTES.REPORTS, icon: BarChart3 },
     ],
   },
   {
-    title: 'Governance',
+    title: 'Administration',
     items: [
-      { label: 'Audit & Error Logs', path: ROUTES.AUDIT_LOGS, icon: ShieldAlert },
-      { label: 'Users, Roles & RBAC', path: ROUTES.SETTINGS, icon: Settings },
+      { label: 'System Logs', path: ROUTES.AUDIT_LOGS, icon: ShieldAlert },
+      { label: 'Users & Access', path: ROUTES.SETTINGS, icon: Settings },
     ],
   },
 ];
@@ -104,6 +104,24 @@ export const DashboardLayout: React.FC = () => {
     document.title = `${t(activeNav.label)} — ${APP_NAME}`;
   }, [activeNav.label, t]);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileOpen]);
+
   const handleLogout = async () => {
     await logout();
     navigate(ROUTES.LOGIN);
@@ -114,7 +132,7 @@ export const DashboardLayout: React.FC = () => {
   const renderSidebar = (isCollapsed: boolean) => (
     <div
       className={`trams-sidebar-shell flex flex-col h-full bg-[#141711] text-[#E5E8DF] border-r border-[#30342C] transition-all duration-200 ${
-        isCollapsed ? 'w-[76px]' : 'w-64'
+        isCollapsed ? 'w-[76px]' : 'w-64 max-w-[85vw]'
       }`}
     >
       {/* Brand Bar */}
@@ -145,7 +163,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-[#A5AAA0] hover:text-white hover:bg-[#252922]"
+            className="lg:hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#A5AAA0] hover:text-white hover:bg-[#252922]"
             aria-label="Close navigation menu"
           >
             <X className="w-4 h-4" />
@@ -222,7 +240,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="p-2 rounded-lg text-danger hover:bg-danger/15 transition-colors shrink-0"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-danger hover:bg-danger/15 transition-colors shrink-0"
             title="Sign out"
             aria-label="Sign out"
           >
@@ -242,7 +260,12 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          className="fixed inset-0 z-50 lg:hidden flex"
+        >
           <div
             className="fixed inset-0 bg-obsidian/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
@@ -253,12 +276,12 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="min-h-[56px] sm:min-h-[64px] bg-surface/95 backdrop-blur-md border-b border-line px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="min-h-[52px] sm:min-h-[64px] bg-surface/95 backdrop-blur-md border-b border-line px-3 sm:px-6 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 sticky top-0 z-20">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-secondary hover:text-ink hover:bg-subtle"
+              className="lg:hidden min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-secondary hover:text-ink hover:bg-subtle shrink-0"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
@@ -266,7 +289,7 @@ export const DashboardLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="hidden lg:inline-flex p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
+              className="hidden lg:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -278,11 +301,11 @@ export const DashboardLayout: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-2 text-xs text-secondary min-w-0">
-              <span className="hidden sm:inline font-medium text-muted">{t(activeNav.group)}</span>
-              <span className="hidden sm:inline text-line-strong">/</span>
+              <span className="hidden sm:inline font-medium text-muted shrink-0">{t(activeNav.group)}</span>
+              <span className="hidden sm:inline text-line-strong shrink-0">/</span>
               <span className="font-semibold text-ink truncate">{t(activeNav.label)}</span>
               {user?.tenantCode && (
-                <span className="hidden md:inline-flex ml-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-secondary font-mono text-[11px] font-medium">
+                <span className="hidden md:inline-flex ml-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-secondary font-mono text-[11px] font-medium shrink-0">
                   {activeTenantId !== null
                     ? activeTenantId === 0
                       ? t('All Tenants')
@@ -293,12 +316,12 @@ export const DashboardLayout: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
             <PreferenceControls />
 
             <Link
               to={ROUTES.JOBS}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-hover shadow-sm transition-colors"
+              className="hidden sm:inline-flex items-center min-h-[36px] gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-accent-ink hover:bg-accent-hover shadow-sm transition-colors shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               {t('Jobs')}
@@ -308,7 +331,7 @@ export const DashboardLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.AUDIT_LOGS)}
-                className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-colors tabular-nums shrink-0"
+                className="inline-flex items-center min-h-[36px] gap-1.5 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-colors tabular-nums shrink-0"
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span className="sm:hidden">{cachedErrorCount} err</span>
