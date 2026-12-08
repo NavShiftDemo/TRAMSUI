@@ -1,15 +1,15 @@
 import React from 'react';
-import { Loader2, Inbox } from 'lucide-react';
+import { Inbox } from 'lucide-react';
+import { CarLoader } from '@/components/CarLoader';
 import { useTranslation } from '@/hooks/useTranslation';
+import { usePreferencesStore } from '@/store';
 
 export const Spinner: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => {
   const { t } = useTranslation();
+  const isDark = usePreferencesStore((s) => s.theme === 'dark');
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 py-10 text-xs font-medium text-secondary">
-      <div className="w-8 h-8 rounded-xl bg-accent-soft border border-accent-border flex items-center justify-center">
-        <Loader2 className="w-4 h-4 animate-spin text-accent-text" />
-      </div>
-      <span>{t(label)}</span>
+    <div className="flex items-center justify-center py-6">
+      <CarLoader dark={isDark} accentColor="#C4F000" label={t(label)} />
     </div>
   );
 };
@@ -23,18 +23,18 @@ export const EmptyState: React.FC<{
   description = 'There are no items matching your current criteria.',
   action,
 }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="py-12 px-4 text-center flex flex-col items-center">
-      <div className="w-12 h-12 rounded-2xl bg-elevated border border-line text-secondary flex items-center justify-center mb-3.5 shadow-card">
-        <Inbox className="w-5 h-5" />
+    const { t } = useTranslation();
+    return (
+      <div className="py-12 px-4 text-center flex flex-col items-center">
+        <div className="w-12 h-12 rounded-2xl bg-elevated border border-line text-secondary flex items-center justify-center mb-3.5 shadow-card">
+          <Inbox className="w-5 h-5" />
+        </div>
+        <p className="text-sm font-semibold text-ink">{t(title)}</p>
+        <p className="text-xs text-secondary mt-1 max-w-sm leading-relaxed">{t(description)}</p>
+        {action && <div className="mt-4">{action}</div>}
       </div>
-      <p className="text-sm font-semibold text-ink">{t(title)}</p>
-      <p className="text-xs text-secondary mt-1 max-w-sm leading-relaxed">{t(description)}</p>
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  );
-};
+    );
+  };
 
 export const Alert: React.FC<{
   type?: 'error' | 'success' | 'info' | 'warning';

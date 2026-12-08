@@ -4,6 +4,7 @@ import { KeyRound, ShieldCheck } from 'lucide-react';
 import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
+import { CarLoader } from '@/components/CarLoader';
 import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
@@ -118,6 +119,24 @@ export const ForgotPasswordPage: React.FC = () => {
       {info && <div className="mb-4"><Alert type="info" message={info} /></div>}
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
 
+      <div className="relative">
+        {loading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-[#0D0D0B]/88 backdrop-blur-[2px] p-4">
+            <CarLoader
+              dark
+              accentColor="#C4F000"
+              speed={1.2}
+              label={
+                step === 'email'
+                  ? t('Sending verification OTP...')
+                  : step === 'otp'
+                    ? t('Verifying OTP code...')
+                    : t('Updating password...')
+              }
+            />
+          </div>
+        )}
+
       {step === 'email' && (
         <form onSubmit={(e) => void handleSendOtp(e)} className="space-y-4">
           <Input
@@ -190,6 +209,7 @@ export const ForgotPasswordPage: React.FC = () => {
           </Button>
         </form>
       )}
+      </div>
 
       <div className="mt-4 pt-3 border-t border-[#30342C] text-center">
         <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 text-xs font-medium text-[#A5AAA0] hover:text-white">
