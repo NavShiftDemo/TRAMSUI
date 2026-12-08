@@ -20,7 +20,14 @@ import {
 } from '@/types';
 import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatCurrency } from '@/utils';
+import {
+  extractErrorMessage,
+  formatCurrency,
+  formatVehicleNumberInput,
+  validateCurrencyAmount,
+  validateIndianVehicleNumber,
+  validateWholeNumber,
+} from '@/utils';
 
 const masterStatusOptions = [
   { value: VehicleMasterStatus.Active, label: 'Active' },
@@ -210,8 +217,18 @@ export const VehiclesPage: React.FC = () => {
             { key: 'km', header: 'KM / Price', render: (r) => r.purchasePrice ? formatCurrency(r.purchasePrice) : r.currentKilometers ?? '-' },
           ]}
           fields={[
-            { name: 'vehicleNumber', label: 'Vehicle Number', type: 'text', required: true, maxLength: 50 },
-            { name: 'modelName', label: 'Model Name', type: 'text', maxLength: 100 },
+            {
+              name: 'vehicleNumber',
+              label: 'Vehicle Number',
+              type: 'text',
+              required: true,
+              maxLength: 50,
+              autoCapitalize: 'characters',
+              placeholder: 'e.g. TN01AB1234 or 22BH1234AA',
+              formatOnChange: formatVehicleNumberInput,
+              validate: validateIndianVehicleNumber,
+            },
+            { name: 'modelName', label: 'Model Name', type: 'text', maxLength: 100, placeholder: 'e.g. 3DX Super / Tipper 2518' },
             {
               name: 'vehicleTypeId',
               label: 'Vehicle Type',
@@ -244,14 +261,31 @@ export const VehiclesPage: React.FC = () => {
             },
             { name: 'ownershipType', label: 'Ownership', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: OwnerShipType.Own, options: ownershipOptions },
             { name: 'vehicleStatus', label: 'Status', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: AssetStatus.Active, options: assetStatusOptions },
-            { name: 'manufacturingYear', label: 'Mfg Year', type: 'number', min: 1900, max: 2100 },
+            {
+              name: 'manufacturingYear',
+              label: 'Mfg Year',
+              type: 'number',
+              inputMode: 'numeric',
+              min: 1900,
+              max: 2100,
+              placeholder: 'e.g. 2024',
+              validate: validateWholeNumber,
+            },
             { name: 'purchaseDate', label: 'Purchase Date', type: 'date' },
-            { name: 'purchasePrice', label: 'Purchase Price', type: 'number', min: 0 },
-            { name: 'currentKilometers', label: 'Current KM / Hours', type: 'number', min: 0 },
-            { name: 'topSpeed', label: 'Top Speed', type: 'number', min: 0 },
+            {
+              name: 'purchasePrice',
+              label: 'Purchase Price',
+              type: 'number',
+              inputMode: 'decimal',
+              min: 0,
+              placeholder: 'e.g. 2500000',
+              validate: validateCurrencyAmount,
+            },
+            { name: 'currentKilometers', label: 'Current KM / Hours', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 12500' },
+            { name: 'topSpeed', label: 'Top Speed', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 80' },
             { name: 'isImplement', label: 'Supports Implements', type: 'checkbox', defaultValue: false },
-            { name: 'imageUrl', label: 'Image URL', type: 'text', maxLength: 500 },
-            { name: 'description', label: 'Notes', type: 'textarea', maxLength: 500 },
+            { name: 'imageUrl', label: 'Image URL', type: 'url', maxLength: 500, placeholder: 'https://example.com/vehicle.jpg' },
+            { name: 'description', label: 'Notes', type: 'textarea', maxLength: 500, placeholder: 'e.g. 4WD backhoe loader with AC cabin' },
           ]}
         />
       )}
@@ -274,9 +308,9 @@ export const VehiclesPage: React.FC = () => {
             { key: 'status', header: 'Status', render: (r) => masterBadge(r.status) },
           ]}
           fields={[
-            { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Earthmoving' },
             { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Heavy construction and excavation vehicles' },
           ]}
         />
       )}
@@ -310,9 +344,9 @@ export const VehiclesPage: React.FC = () => {
               onCreateOption: handleQuickCreateCategory,
               options: categories.map((c) => ({ value: c.vehicleCategoryId, label: c.categoryName })),
             },
-            { name: 'typeName', label: 'Type Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'typeName', label: 'Type Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Backhoe Loader' },
             { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Standard front loader with rear excavator' },
           ]}
         />
       )}
@@ -335,9 +369,9 @@ export const VehiclesPage: React.FC = () => {
             { key: 'status', header: 'Status', render: (r) => masterBadge(r.status) },
           ]}
           fields={[
-            { name: 'brandName', label: 'Brand Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'brandName', label: 'Brand Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. JCB' },
             { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Equipment manufacturer details' },
           ]}
         />
       )}
@@ -359,7 +393,7 @@ export const VehiclesPage: React.FC = () => {
             { key: 'status', header: 'Status', render: (r) => masterBadge(r.status) },
           ]}
           fields={[
-            { name: 'fuelName', label: 'Fuel Name', type: 'text', required: true, maxLength: 50 },
+            { name: 'fuelName', label: 'Fuel Name', type: 'text', required: true, maxLength: 50, placeholder: 'e.g. Diesel' },
             { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
           ]}
         />

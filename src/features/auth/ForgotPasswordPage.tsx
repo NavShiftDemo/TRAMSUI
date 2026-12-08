@@ -138,6 +138,7 @@ export const ForgotPasswordPage: React.FC = () => {
         <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4">
           <Input
             label="6-Digit OTP Code"
+            inputMode="numeric"
             maxLength={6}
             required
             value={otpCode}

@@ -15,7 +15,7 @@ import {
 } from '@/types';
 import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage } from '@/utils';
+import { extractErrorMessage, formatUpperCodeInput } from '@/utils';
 
 export const ImplementsPage: React.FC = () => {
   const { hasRole } = useAuth();
@@ -101,8 +101,17 @@ export const ImplementsPage: React.FC = () => {
             { key: 'status', header: 'Status', render: (r) => <Badge color={r.status === AssetStatus.Active || r.status === AssetStatus.Available ? 'green' : 'slate'}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
-            { name: 'implementCode', label: 'Implement Code', type: 'text', required: true, maxLength: 50 },
-            { name: 'name', label: 'Display Name', type: 'text', maxLength: 150 },
+            {
+              name: 'implementCode',
+              label: 'Implement Code',
+              type: 'text',
+              required: true,
+              maxLength: 50,
+              autoCapitalize: 'characters',
+              placeholder: 'e.g. IMP-01',
+              formatOnChange: (v) => formatUpperCodeInput(v, false),
+            },
+            { name: 'name', label: 'Display Name', type: 'text', maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },
             {
               name: 'implementMasterId',
               label: 'Implementation Master',
@@ -142,8 +151,8 @@ export const ImplementsPage: React.FC = () => {
                 { value: AssetStatus.Inactive, label: 'Inactive' },
               ],
             },
-            { name: 'imageUrl', label: 'Image URL', type: 'text', maxLength: 500 },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500 },
+            { name: 'imageUrl', label: 'Image URL', type: 'url', maxLength: 500, placeholder: 'https://example.com/implement.jpg' },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500, placeholder: 'e.g. Heavy-duty rock breaker attachment' },
           ]}
         />
       )}
@@ -167,7 +176,7 @@ export const ImplementsPage: React.FC = () => {
             { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150 },
+            { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },
             {
               name: 'vehicleCategoryId',
               label: 'Vehicle Category',
@@ -178,7 +187,7 @@ export const ImplementsPage: React.FC = () => {
               options: categories.map((c) => ({ value: c.vehicleCategoryId, label: c.categoryName })),
             },
             { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Attachment specification and tonnage' },
           ]}
         />
       )}

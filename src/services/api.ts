@@ -25,9 +25,16 @@ api.interceptors.request.use(
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const skipTenantHeader = Boolean(config.headers && 'X-Skip-Tenant-Header' in config.headers);
+    if (skipTenantHeader && config.headers) {
+      delete config.headers['X-Skip-Tenant-Header'];
+    }
     const activeTenant = localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY);
-    if (activeTenant !== null && activeTenant !== '' && config.headers) {
-      config.headers['X-Tenant-Id'] = activeTenant;
+    const isTenantsEndpoint = Boolean(config.url && /^\/tenants(?:[/?]|$)/i.test(config.url));
+    if (!skipTenantHeader && activeTenant !== null && activeTenant !== '' && config.headers) {
+      if (!(isTenantsEndpoint && activeTenant === '0')) {
+        config.headers['X-Tenant-Id'] = activeTenant;
+      }
     }
     const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
     if (language && config.headers) {

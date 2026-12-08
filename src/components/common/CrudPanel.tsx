@@ -5,7 +5,15 @@ import { PaginationQuery } from '@/types';
 import { usePaginatedResource } from '@/hooks/usePaginatedResource';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, toApiDateOnly, toInputDateOnly } from '@/utils';
+import {
+  extractErrorMessage,
+  formatIndianMobileInput,
+  toApiDateOnly,
+  toInputDateOnly,
+  toInputDateTimeLocal,
+  validateHttpUrl,
+  validateIndianMobile,
+} from '@/utils';
 import { Alert } from '../feedback';
 import { Button, ConfirmDialog, DatePicker, Input, Modal, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
@@ -17,6 +25,8 @@ export type FieldType =
   | 'number'
   | 'email'
   | 'password'
+  | 'tel'
+  | 'url'
   | 'date'
   | 'datetime'
   | 'select'
@@ -29,7 +39,9 @@ export interface FieldConfig {
   type: FieldType;
   required?: boolean;
   placeholder?: string;
-  options?: { value: string | number; label: string }[];
+  options?:
+    | { value: string | number; label: string }[]
+    | ((form: Record<string, unknown>, isEdit: boolean) => { value: string | number; label: string }[]);
   numericSelect?: boolean;
   defaultValue?: unknown;
   hideOnCreate?: boolean;
@@ -45,6 +57,9 @@ export interface FieldConfig {
   minLength?: number;
   maxLength?: number;
   hint?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  autoCapitalize?: string;
+  formatOnChange?: (value: string) => string;
   onChangeEffect?: (
     nextValue: unknown,
     nextForm: Record<string, unknown>,
@@ -68,6 +83,9 @@ interface CrudPanelProps<T> {
   searchPlaceholder?: string;
   cacheInvalidatePrefix?: string;
   canWrite?: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
   canEditRow?: (row: T) => boolean;
   canDeleteRow?: (row: T) => boolean;
   allowGlobalTenantToggle?: boolean;
@@ -89,6 +107,9 @@ export function CrudPanel<T>({
   searchPlaceholder = 'Search...',
   cacheInvalidatePrefix,
   canWrite = true,
+  canCreate,
+  canEdit,
+  canDelete,
   canEditRow,
   canDeleteRow,
   allowGlobalTenantToggle = false,
@@ -130,10 +151,12 @@ export function CrudPanel<T>({
         const raw = record[f.name];
         if (f.type === 'date') {
           mapped[f.name] = toInputDateOnly(typeof raw === 'string' ? raw : '');
-        } else if (f.type === 'datetime' && typeof raw === 'string') {
-          mapped[f.name] = raw.slice(0, 16);
+        } else if (f.type === 'datetime') {
+          mapped[f.name] = toInputDateTimeLocal(typeof raw === 'string' ? raw : '');
+        } else if (f.type === 'checkbox') {
+          mapped[f.name] = Boolean(raw ?? f.defaultValue ?? false);
         } else {
-          mapped[f.name] = raw ?? f.defaultValue ?? (f.type === 'checkbox' ? false : '');
+          mapped[f.name] = f.required ? raw ?? f.defaultValue ?? '' : raw ?? '';
         }
       });
       setFormState(mapped);
@@ -174,10 +197,18 @@ export function CrudPanel<T>({
 
   const updateFormField = (field: FieldConfig, nextVal: unknown) => {
     const isEdit = Boolean(editing);
+    let processedVal = nextVal;
+    if (typeof nextVal === 'string') {
+      if (field.formatOnChange) {
+        processedVal = field.formatOnChange(nextVal);
+      } else if (field.type === 'tel') {
+        processedVal = formatIndianMobileInput(nextVal);
+      }
+    }
     setFormState((prev) => {
-      const next = { ...prev, [field.name]: nextVal };
+      const next = { ...prev, [field.name]: processedVal };
       if (field.onChangeEffect) {
-        Object.assign(next, field.onChangeEffect(nextVal, next, isEdit));
+        Object.assign(next, field.onChangeEffect(processedVal, next, isEdit));
       }
       return next;
     });
@@ -217,6 +248,20 @@ export function CrudPanel<T>({
         if (f.type === 'email' && !EMAIL_REGEX.test(strVal)) {
           errors[f.name] = 'Enter a valid email address.';
           continue;
+        }
+        if (f.type === 'tel') {
+          const telErr = validateIndianMobile(strVal);
+          if (telErr) {
+            errors[f.name] = telErr;
+            continue;
+          }
+        }
+        if (f.type === 'url') {
+          const urlErr = validateHttpUrl(strVal);
+          if (urlErr) {
+            errors[f.name] = urlErr;
+            continue;
+          }
         }
         if (f.minLength !== undefined && strVal.length < f.minLength) {
           errors[f.name] = `${t('Must be at least')} ${f.minLength} ${t('characters.')}`;
@@ -349,6 +394,9 @@ export function CrudPanel<T>({
   };
 
   const isEditMode = Boolean(editing);
+  const allowCreate = canCreate ?? canWrite;
+  const allowEdit = canEdit ?? canWrite;
+  const allowDelete = canDelete ?? canWrite;
   const visibleFields = fields.filter((f) => (isEditMode ? !f.hideOnEdit : !f.hideOnCreate));
   const hasRequiredFields = visibleFields.some((f) => f.required);
 
@@ -379,6 +427,8 @@ export function CrudPanel<T>({
     }
 
     if (field.type === 'select') {
+      const resolvedOptions =
+        typeof field.options === 'function' ? field.options(formState, isEditMode) : field.options || [];
       return (
         <div key={field.name} className={`min-w-0 ${spanClass}`}>
           <Select
@@ -391,7 +441,7 @@ export function CrudPanel<T>({
             clearable={field.clearable ?? !field.required}
             placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
             value={val === undefined || val === null ? '' : String(val)}
-            options={field.options || []}
+            options={resolvedOptions}
             onCreateOption={field.onCreateOption}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
@@ -441,6 +491,11 @@ export function CrudPanel<T>({
           id={fieldId}
           label={field.label}
           type={field.type === 'datetime' ? 'datetime-local' : field.type}
+          inputMode={
+            field.inputMode ??
+            (field.type === 'tel' ? 'numeric' : field.type === 'url' ? 'url' : undefined)
+          }
+          autoCapitalize={field.autoCapitalize}
           step={field.type === 'number' ? 'any' : undefined}
           min={field.min}
           max={field.max}
@@ -460,12 +515,12 @@ export function CrudPanel<T>({
 
   return (
     <div className="space-y-4">
-      {(title || canWrite || headerExtra) && (
+      {(title || allowCreate || headerExtra) && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           {title ? <h2 className="text-base font-semibold text-ink">{t(title)}</h2> : <div />}
           <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
             {headerExtra}
-            {canWrite && (
+            {allowCreate && (
               <Button size="sm" onClick={openCreate} className="w-full sm:w-auto">
                 <Plus className="w-4 h-4" />
                 {t(addLabel)}
@@ -488,8 +543,8 @@ export function CrudPanel<T>({
         onPageChange={resource.setPageNumber}
         onPageSizeChange={resource.handlePageSizeChange}
         filters={filters}
-        onEdit={canWrite ? openEdit : undefined}
-        onDelete={canWrite ? (row) => setDeleting(row) : undefined}
+        onEdit={allowEdit ? openEdit : undefined}
+        onDelete={allowDelete ? (row) => setDeleting(row) : undefined}
         canEditRow={canEditRow}
         canDeleteRow={canDeleteRow}
       />

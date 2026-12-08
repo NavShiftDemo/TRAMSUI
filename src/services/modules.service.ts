@@ -43,7 +43,15 @@ import {
   VehicleUtilizationReportRowDto,
 } from '../types';
 
-export const tenantsService = createCrudService<TenantDto>('/tenants');
+export const tenantsService = {
+  ...createCrudService<TenantDto>('/tenants'),
+  async getAllCatalog(): Promise<TenantDto[]> {
+    const res = await api.get<ApiResponse<PagedResult<TenantDto>>>('/tenants?pageNumber=1&pageSize=100', {
+      headers: { 'X-Skip-Tenant-Header': '1' },
+    });
+    return res.data.data?.items || [];
+  },
+};
 export const usersService = createCrudService<UserDto>('/users');
 export const rolesService = createCrudService<RoleDto>('/roles');
 export const userRolesService = {

@@ -4,7 +4,12 @@ import { Badge } from '@/components/ui';
 import { driversService, usersService } from '@/services/modules.service';
 import { DriverOperatorDto, UserDto } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage } from '@/utils';
+import {
+  extractErrorMessage,
+  formatUpperCodeInput,
+  validateLicenseNo,
+  validateWholeNumber,
+} from '@/utils';
 
 export const DriversPage: React.FC = () => {
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
@@ -43,9 +48,28 @@ export const DriversPage: React.FC = () => {
             disabledOnEdit: true,
             options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
           },
-          { name: 'licenseNo', label: 'License Number', type: 'text', maxLength: 50 },
+          {
+            name: 'licenseNo',
+            label: 'License Number',
+            type: 'text',
+            maxLength: 50,
+            minLength: 6,
+            autoCapitalize: 'characters',
+            placeholder: 'e.g. TN01 20200012345',
+            formatOnChange: (v) => formatUpperCodeInput(v, true),
+            validate: validateLicenseNo,
+          },
           { name: 'licenseExpiryDate', label: 'License Expiry Date', type: 'date' },
-          { name: 'experienceYears', label: 'Experience (Years)', type: 'number', min: 0, max: 80 },
+          {
+            name: 'experienceYears',
+            label: 'Experience (Years)',
+            type: 'number',
+            inputMode: 'numeric',
+            min: 0,
+            max: 80,
+            placeholder: 'e.g. 5',
+            validate: validateWholeNumber,
+          },
           { name: 'specialization', label: 'Specialization', type: 'text', placeholder: 'e.g. Excavator / Heavy Crane', maxLength: 100 },
           { name: 'isActive', label: 'Driver Active', type: 'checkbox', defaultValue: true },
         ]}

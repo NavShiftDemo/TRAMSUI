@@ -27,6 +27,8 @@ const NON_VOICE_INPUT_TYPES = new Set([
   'radio',
   'color',
   'range',
+  'tel',
+  'url',
 ]);
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(

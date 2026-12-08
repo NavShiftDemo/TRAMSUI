@@ -20,7 +20,7 @@ import {
 } from '@/types';
 import { useAuth } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage } from '@/utils';
+import { extractErrorMessage, validateKeyIdentifier } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
   const { hasRole } = useAuth();
@@ -138,13 +138,13 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'name', label: 'Full Name', type: 'text', required: true, maxLength: 150 },
-            { name: 'email', label: 'Email', type: 'email', required: true, maxLength: 150 },
-            { name: 'phoneNo', label: 'Phone Number', type: 'text', required: true, maxLength: 20 },
-            { name: 'alternatePhoneNo', label: 'Alternate Phone', type: 'text', maxLength: 20 },
-            { name: 'password', label: 'Password', type: 'password', required: true, hideOnEdit: true, minLength: 8 },
-            { name: 'newPassword', label: 'New Password (optional)', type: 'password', hideOnCreate: true, minLength: 8 },
-            { name: 'address', label: 'Address', type: 'text', fullWidth: true, maxLength: 255 },
+            { name: 'name', label: 'Full Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Ravi Kumar' },
+            { name: 'email', label: 'Email', type: 'email', required: true, maxLength: 150, placeholder: 'e.g. ravi@company.com' },
+            { name: 'phoneNo', label: 'Phone Number', type: 'tel', required: true, maxLength: 10, placeholder: 'e.g. 9876543210' },
+            { name: 'alternatePhoneNo', label: 'Alternate Phone', type: 'tel', maxLength: 10, placeholder: 'e.g. 9876543210' },
+            { name: 'password', label: 'Password', type: 'password', required: true, hideOnEdit: true, minLength: 8, placeholder: 'Min 8 characters' },
+            { name: 'newPassword', label: 'New Password (optional)', type: 'password', hideOnCreate: true, minLength: 8, placeholder: 'Min 8 chars (leave blank to keep)' },
+            { name: 'address', label: 'Address', type: 'text', fullWidth: true, maxLength: 255, placeholder: 'e.g. 12 Gandhi Road, Chennai' },
             { name: 'isActive', label: 'Account Active', type: 'checkbox', defaultValue: true },
           ]}
         />
@@ -168,9 +168,9 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'roleName', label: 'Role Name', type: 'text', required: true, maxLength: 50 },
+            { name: 'roleName', label: 'Role Name', type: 'text', required: true, maxLength: 50, placeholder: 'e.g. Site Supervisor' },
             { name: 'isActive', label: 'Role Active', type: 'checkbox', defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Manages vehicle dispatch and daily logs' },
           ]}
         />
       )}
@@ -181,6 +181,8 @@ export const SettingsPage: React.FC = () => {
           addLabel="Assign Role"
           service={userRolesService}
           rowKey={(r) => r.userRoleId}
+          cacheInvalidatePrefix="lookup:users"
+          onSaved={() => void loadLookups()}
           columns={[
             { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
             { key: 'role', header: 'Role', render: (r) => <Badge color="lime">{r.roleName || `#${r.roleId}`}</Badge> },
@@ -274,8 +276,8 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100 },
-            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true, maxLength: 100 },
+            { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Vehicles' },
+            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. vehicles', validate: validateKeyIdentifier },
           ]}
         />
       )}
@@ -295,9 +297,9 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'actionName', label: 'Action Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'actionName', label: 'Action Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. VEHICLES_CREATE', validate: validateKeyIdentifier },
             { name: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Allows creating new fleet vehicles' },
           ]}
         />
       )}

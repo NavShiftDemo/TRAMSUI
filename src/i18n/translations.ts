@@ -443,6 +443,90 @@ export const UI_TRANSLATIONS: TranslationDict = {
   'Done': { en: 'Done', ta: 'முடிந்தது', hi: 'पूर्ण' },
   'Owner Email': { en: 'Owner Email', ta: 'உரிமையாளர் மின்னஞ்சல்', hi: 'स्वामी ईमेल' },
   'Continue to Sign In': { en: 'Continue to Sign In', ta: 'உள்நுழைவதற்குத் தொடரவும்', hi: 'साइन इन के लिए आगे बढ़ें' },
+  'All Vehicles': { en: 'All Vehicles', ta: 'அனைத்து வாகனங்கள்', hi: 'सभी वाहन' },
+  'All Drivers': { en: 'All Drivers', ta: 'அனைத்து ஓட்டுநர்கள்', hi: 'सभी चालक' },
+  'All Jobs': { en: 'All Jobs', ta: 'அனைத்து பணிகள்', hi: 'सभी कार्य' },
+  'All Settlements': { en: 'All Settlements', ta: 'அனைத்து தீர்வுகள்', hi: 'सभी निपटान' },
+  'Clear Filters': { en: 'Clear Filters', ta: 'வடிகட்டிகளை நீக்கு', hi: 'फ़िल्टर हटाएं' },
+  'Select Driver / Operator': { en: 'Select Driver / Operator', ta: 'ஓட்டுநர் / இயக்குநரைத் தேர்ந்தெடு', hi: 'चालक / ऑपरेटर चुनें' },
+  'No active drivers — add in Drivers page': {
+    en: 'No active drivers — add in Drivers page',
+    ta: 'செயலில் உள்ள ஓட்டுநர்கள் இல்லை — ஓட்டுநர்கள் பக்கத்தில் சேர்க்கவும்',
+    hi: 'कोई सक्रिय चालक नहीं मिला — ड्राइवर्स पेज में जोड़ें',
+  },
+  'Numeric client ID (>= 1; no Customer directory API yet).': {
+    en: 'Numeric client ID (>= 1; no Customer directory API yet).',
+    ta: 'எண் வாடிக்கையாளர் ஐடி (>= 1; வாடிக்கையாளர் பட்டியல் API இன்னும் இல்லை).',
+    hi: 'संख्यात्मक ग्राहक आईडी (>= 1; अभी ग्राहक डायरेक्टरी API नहीं है)।',
+  },
+  'Customer ID must be a whole number.': {
+    en: 'Customer ID must be a whole number.',
+    ta: 'வாடிக்கையாளர் ஐடி முழு எண்ணாக இருக்க வேண்டும்.',
+    hi: 'ग्राहक आईडी पूर्ण संख्या होनी चाहिए।',
+  },
+  'Auto-suggested from matching vehicle Rate Card when readings are entered (editable).': {
+    en: 'Auto-suggested from matching vehicle Rate Card when readings are entered (editable).',
+    ta: 'அளவுகள் உள்ளிடும்போது பொருந்தும் வாகன கட்டண அட்டையிலிருந்து தானாகக் கணக்கிடப்படும் (மாற்றலாம்).',
+    hi: 'रीडिंग दर्ज करने पर संबंधित वाहन रेट कार्ड से स्वतः सुझाया जाता है (संपादन योग्य)।',
+  },
+  'ID': { en: 'ID', ta: 'ஐடி', hi: 'आईडी' },
+  'Root': { en: 'Root', ta: 'முதன்மை', hi: 'रूट' },
+  'Created': { en: 'Created', ta: 'உருவாக்கப்பட்டது', hi: 'निर्मित' },
+  'Enter a valid 10-digit Indian mobile number.': {
+    en: 'Enter a valid 10-digit Indian mobile number.',
+    ta: 'சரியான 10 இலக்க இந்திய கைபேசி எண்ணை உள்ளிடவும்.',
+    hi: 'मान्य 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।',
+  },
+  'Enter a valid Indian RC number (e.g. TN01AB1234, TN-01-AB-1234, or 22BH1234AA).': {
+    en: 'Enter a valid Indian RC number (e.g. TN01AB1234, TN-01-AB-1234, or 22BH1234AA).',
+    ta: 'சரியான இந்திய பதிவு எண்ணை உள்ளிடவும் (எ.கா. TN01AB1234, TN-01-AB-1234, அல்லது 22BH1234AA).',
+    hi: 'मान्य भारतीय आरसी नंबर दर्ज करें (उदा. TN01AB1234, TN-01-AB-1234, या 22BH1234AA)।',
+  },
+  'Enter a valid 11-character IFSC code (e.g. SBIN0001234).': {
+    en: 'Enter a valid 11-character IFSC code (e.g. SBIN0001234).',
+    ta: 'சரியான 11 எழுத்து IFSC குறியீட்டை உள்ளிடவும் (எ.கா. SBIN0001234).',
+    hi: 'मान्य 11 अक्षरों का IFSC कोड दर्ज करें (उदा. SBIN0001234)।',
+  },
+  'Enter a valid account number (6–20 digits).': {
+    en: 'Enter a valid account number (6–20 digits).',
+    ta: 'சரியான வங்கிக் கணக்கு எண்ணை உள்ளிடவும் (6–20 இலக்கங்கள்).',
+    hi: 'मान्य खाता संख्या दर्ज करें (6–20 अंक)।',
+  },
+  'Enter a valid http:// or https:// URL.': {
+    en: 'Enter a valid http:// or https:// URL.',
+    ta: 'சரியான http:// அல்லது https:// இணைய முகவரியை உள்ளிடவும்.',
+    hi: 'मान्य http:// या https:// URL दर्ज करें।',
+  },
+  'Enter a whole number.': {
+    en: 'Enter a whole number.',
+    ta: 'முழு எண்ணை உள்ளிடவும்.',
+    hi: 'पूर्ण संख्या दर्ज करें।',
+  },
+  'Optional (10-digit mobile)': {
+    en: 'Optional (10-digit mobile)',
+    ta: 'விருப்பம் (10 இலக்க கைபேசி)',
+    hi: 'वैकल्पिक (10 अंकों का मोबाइल)',
+  },
+  'Enter a valid license number (e.g. TN01 20200012345).': {
+    en: 'Enter a valid license number (e.g. TN01 20200012345).',
+    ta: 'சரியான ஓட்டுநர் உரிம எண்ணை உள்ளிடவும் (எ.கா. TN01 20200012345).',
+    hi: 'मान्य ड्राइविंग लाइसेंस नंबर दर्ज करें (उदा. TN01 20200012345)।',
+  },
+  'Use letters, numbers, or _ . : - without spaces.': {
+    en: 'Use letters, numbers, or _ . : - without spaces.',
+    ta: 'இடைவெளி இல்லாமல் எழுத்துகள், எண்கள் அல்லது _ . : - ஐப் பயன்படுத்தவும்.',
+    hi: 'बिना स्पेस के अक्षर, अंक या _ . : - का उपयोग करें।',
+  },
+  'Enter a valid amount with up to 2 decimal places.': {
+    en: 'Enter a valid amount with up to 2 decimal places.',
+    ta: 'அதிகபட்சம் 2 தசம இடங்களுடன் சரியான தொகையை உள்ளிடவும்.',
+    hi: 'अधिकतम 2 दशमलव स्थानों के साथ मान्य राशि दर्ज करें।',
+  },
+  'Min 8 chars (leave blank to keep)': {
+    en: 'Min 8 chars (leave blank to keep)',
+    ta: 'குறைந்தது 8 எழுத்துகள் (மாற்றாவிடில் காலியாக விடவும்)',
+    hi: 'न्यूनतम 8 अक्षर (न बदलने के लिए खाली छोड़ें)',
+  },
 };
 
 const NORMALIZED_LOOKUP: Record<AppLanguage, Map<string, string>> = {

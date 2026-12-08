@@ -9,7 +9,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { useToastStore } from '@/store';
 import { TenantRegistrationResponse, VerifyTenantEmailResponse } from '@/types';
-import { extractErrorMessage } from '@/utils';
+import { extractErrorMessage, formatIndianMobileInput, validateIndianMobile } from '@/utils';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -68,6 +68,23 @@ export const RegisterPage: React.FC = () => {
       !form.password
     ) {
       return setError('Please fill in all compulsory fields and fix highlighted errors.');
+    }
+
+    const companyPhoneErr = validateIndianMobile(form.companyPhoneNo);
+    if (companyPhoneErr) {
+      return setError(companyPhoneErr);
+    }
+
+    const ownerPhoneErr = validateIndianMobile(form.ownerPhoneNo);
+    if (ownerPhoneErr) {
+      return setError(ownerPhoneErr);
+    }
+
+    if (form.alternatePhoneNo.trim()) {
+      const altPhoneErr = validateIndianMobile(form.alternatePhoneNo);
+      if (altPhoneErr) {
+        return setError(altPhoneErr);
+      }
     }
 
     if (form.password.length < 8) {
@@ -216,11 +233,13 @@ export const RegisterPage: React.FC = () => {
           <Input
             compact
             label="Company Phone"
+            type="tel"
+            inputMode="numeric"
             required
-            maxLength={20}
+            maxLength={10}
             value={form.companyPhoneNo}
-            onChange={(e) => setForm({ ...form, companyPhoneNo: e.target.value })}
-            placeholder="+91 9876543210"
+            onChange={(e) => setForm({ ...form, companyPhoneNo: formatIndianMobileInput(e.target.value) })}
+            placeholder="e.g. 9876543210"
           />
           <Input
             compact
@@ -244,19 +263,23 @@ export const RegisterPage: React.FC = () => {
           <Input
             compact
             label="Owner Phone"
+            type="tel"
+            inputMode="numeric"
             required
-            maxLength={20}
+            maxLength={10}
             value={form.ownerPhoneNo}
-            onChange={(e) => setForm({ ...form, ownerPhoneNo: e.target.value })}
-            placeholder="+91 9876543210"
+            onChange={(e) => setForm({ ...form, ownerPhoneNo: formatIndianMobileInput(e.target.value) })}
+            placeholder="e.g. 9876543210"
           />
           <Input
             compact
             label="Alternate Phone"
-            maxLength={20}
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={form.alternatePhoneNo}
-            onChange={(e) => setForm({ ...form, alternatePhoneNo: e.target.value })}
-            placeholder="Optional"
+            onChange={(e) => setForm({ ...form, alternatePhoneNo: formatIndianMobileInput(e.target.value) })}
+            placeholder="Optional (10-digit mobile)"
           />
           <Input
             compact
@@ -346,6 +369,7 @@ export const RegisterPage: React.FC = () => {
 
           <Input
             label="6-Digit Verification OTP"
+            inputMode="numeric"
             maxLength={6}
             required
             value={otpCode}

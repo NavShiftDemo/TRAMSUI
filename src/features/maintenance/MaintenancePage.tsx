@@ -100,12 +100,14 @@ export const MaintenancePage: React.FC = () => {
               options: types.map((t) => ({ value: t.maintenanceTypeId, label: t.maintenanceName })),
             },
             { name: 'serviceDate', label: 'Service Date', type: 'date', required: true, defaultValue: todayInputDate() },
-            { name: 'serviceReading', label: 'Service Reading', type: 'number', min: 0 },
+            { name: 'serviceReading', label: 'Service Reading', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 12500' },
             {
               name: 'nextServiceReading',
               label: 'Next Service Reading',
               type: 'number',
+              inputMode: 'decimal',
               min: 0,
+              placeholder: 'e.g. 15000',
               validate: (value, form) => {
                 if (value === '' || value === null || value === undefined) return null;
                 const currentVal = form.serviceReading;
@@ -118,9 +120,9 @@ export const MaintenancePage: React.FC = () => {
                 return null;
               },
             },
-            { name: 'servicePerformedBy', label: 'Performed By', type: 'text', maxLength: 150 },
-            { name: 'serviceProviderName', label: 'Service Center / Vendor', type: 'text', maxLength: 150 },
-            { name: 'description', label: 'Service Notes', type: 'textarea', maxLength: 500 },
+            { name: 'servicePerformedBy', label: 'Performed By', type: 'text', maxLength: 150, placeholder: 'e.g. Karthik Mechanics' },
+            { name: 'serviceProviderName', label: 'Service Center / Vendor', type: 'text', maxLength: 150, placeholder: 'e.g. Sri Murugan Auto Works' },
+            { name: 'description', label: 'Service Notes', type: 'textarea', maxLength: 500, placeholder: 'e.g. Engine oil & hydraulic filter changed' },
           ]}
         />
       )}
@@ -143,9 +145,9 @@ export const MaintenancePage: React.FC = () => {
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'maintenanceName', label: 'Maintenance Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'maintenanceName', label: 'Maintenance Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Full Engine Service' },
             { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Periodic 500-hour inspection & fluid check' },
           ]}
         />
       )}
