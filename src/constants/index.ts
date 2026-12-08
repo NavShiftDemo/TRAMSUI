@@ -30,14 +30,72 @@ export const THEME_STORAGE_KEY = 'trams_theme';
 export const VOICE_LANG_STORAGE_KEY = 'trams_voice_lang';
 export const ACTIVE_TENANT_STORAGE_KEY = 'trams_active_tenant_id';
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+function isLoopbackHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return LOOPBACK_HOSTS.has(lower) || lower.endsWith('.localhost');
+}
+
+function normalizeApiBaseUrl(raw: string): string {
+  return raw.trim().replace(/([^:]\/)\/+/g, '$1').replace(/\/+$/, '');
+}
+
+function isLoopbackApiUrl(url: string): boolean {
+  if (!/^https?:\/\//i.test(url)) return false;
+  try {
+    return isLoopbackHostname(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+function resolveLoopbackFallbackPath(url: string): string {
+  try {
+    const pathname = new URL(url).pathname.replace(/\/+$/, '');
+    return pathname && pathname !== '/' ? pathname : '/api';
+  } catch {
+    return '/api';
+  }
+}
+
+function shouldProxyLoopbackTarget(url: string): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    isLoopbackApiUrl(url) &&
+    !isLoopbackHostname(window.location.hostname)
+  );
+}
+
 export const API_BASE_URL = (() => {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
-  if (configured) return configured.replace(/\/+$/, '');
+  if (configured) {
+    const normalized = normalizeApiBaseUrl(configured);
+    // Avoid Chromium's loopback Private Network Access block when UI is opened via ngrok/remote host.
+    if (shouldProxyLoopbackTarget(normalized)) {
+      return resolveLoopbackFallbackPath(normalized);
+    }
+    return normalized;
+  }
 
   const origin = import.meta.env.VITE_API_ORIGIN?.trim();
-  if (origin) return `${origin.replace(/\/+$/, '')}/api`;
+  if (origin) {
+    if (import.meta.env.DEV) {
+      return '/api';
+    }
+    const normalizedOrigin = normalizeApiBaseUrl(origin);
+    const originApiUrl = /\/api$/i.test(normalizedOrigin) ? normalizedOrigin : `${normalizedOrigin}/api`;
+    if (shouldProxyLoopbackTarget(originApiUrl)) {
+      return '/api';
+    }
+    return originApiUrl;
+  }
 
   return '/api';
 })();
 
-export const IS_NGROK_API = /ngrok/i.test(API_BASE_URL);
+export const IS_NGROK_API =
+  /ngrok/i.test(API_BASE_URL) ||
+  (typeof window !== 'undefined' &&
+    API_BASE_URL.startsWith('/') &&
+    /ngrok/i.test(window.location.hostname));
