@@ -31,7 +31,8 @@ export type FieldType =
   | 'datetime'
   | 'select'
   | 'textarea'
-  | 'checkbox';
+  | 'checkbox'
+  | 'toggle';
 
 export interface FieldConfig {
   name: string;
@@ -49,6 +50,8 @@ export interface FieldConfig {
   disabledOnEdit?: boolean;
   omitOnEdit?: boolean;
   disabledWhen?: (form: Record<string, unknown>, isEdit: boolean) => boolean;
+  hiddenWhen?: (form: Record<string, unknown>, isEdit: boolean) => boolean;
+  excludeFromPayload?: boolean;
   fullWidth?: boolean;
   searchable?: boolean;
   clearable?: boolean;
@@ -232,7 +235,7 @@ export function CrudPanel<T>({
   ): Record<string, string> => {
     const errors: Record<string, string> = {};
     for (const f of fieldsToValidate) {
-      if (f.disabledWhen?.(form, isEdit)) continue;
+      if (f.disabledWhen?.(form, isEdit) || f.hiddenWhen?.(form, isEdit)) continue;
       if (f.type === 'checkbox') continue;
 
       const raw = form[f.name];
@@ -308,9 +311,10 @@ export function CrudPanel<T>({
   const defaultPayloadBuilder = (form: Record<string, unknown>, isEdit: boolean) => {
     const payload: Record<string, unknown> = {};
     fields.forEach((f) => {
+      if (f.excludeFromPayload) return;
       if (isEdit && (f.hideOnEdit || f.omitOnEdit)) return;
       if (!isEdit && f.hideOnCreate) return;
-      if (f.disabledWhen?.(form, isEdit)) {
+      if (f.disabledWhen?.(form, isEdit) || f.hiddenWhen?.(form, isEdit)) {
         payload[f.name] = null;
         return;
       }
@@ -338,7 +342,9 @@ export function CrudPanel<T>({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const isEdit = Boolean(editing);
-    const currentVisibleFields = fields.filter((f) => (isEdit ? !f.hideOnEdit : !f.hideOnCreate));
+    const currentVisibleFields = fields.filter(
+      (f) => (isEdit ? !f.hideOnEdit : !f.hideOnCreate) && !f.hiddenWhen?.(formState, isEdit)
+    );
     const errors = validateFields(currentVisibleFields, formState, isEdit);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -397,7 +403,9 @@ export function CrudPanel<T>({
   const allowCreate = canCreate ?? canWrite;
   const allowEdit = canEdit ?? canWrite;
   const allowDelete = canDelete ?? canWrite;
-  const visibleFields = fields.filter((f) => (isEditMode ? !f.hideOnEdit : !f.hideOnCreate));
+  const visibleFields = fields.filter(
+    (f) => (isEditMode ? !f.hideOnEdit : !f.hideOnCreate) && !f.hiddenWhen?.(formState, isEditMode)
+  );
   const hasRequiredFields = visibleFields.some((f) => f.required);
 
   const renderField = (field: FieldConfig) => {
@@ -406,6 +414,56 @@ export function CrudPanel<T>({
     const spanClass = field.fullWidth || field.type === 'textarea' ? 'sm:col-span-2' : '';
     const fieldId = `crud-field-${field.name}`;
     const err = fieldErrors[field.name];
+
+    if (field.type === 'toggle') {
+      const resolvedOptions =
+        typeof field.options === 'function' ? field.options(formState, isEditMode) : field.options || [];
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <div className="w-full flex flex-col gap-1.5">
+            {field.label && (
+              <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
+                <span>{t(field.label)}</span>
+                {field.required && (
+                  <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+                    *
+                  </span>
+                )}
+              </span>
+            )}
+            <div
+              id={fieldId}
+              role="radiogroup"
+              aria-label={t(field.label)}
+              className="grid grid-flow-col auto-cols-fr gap-1.5 p-1 bg-subtle rounded-xl border border-line"
+            >
+              {resolvedOptions.map((opt) => {
+                const active = String(val ?? '') === String(opt.value);
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={disabled}
+                    onClick={() => updateFormField(field, opt.value)}
+                    className={`min-h-[38px] px-3 py-2 text-xs rounded-lg transition-all flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
+                      active
+                        ? 'bg-accent text-accent-ink font-semibold shadow-sm'
+                        : 'text-secondary hover:text-ink hover:bg-surface/50 font-medium'
+                    }`}
+                  >
+                    {t(opt.label)}
+                  </button>
+                );
+              })}
+            </div>
+            {err && <p className="text-xs text-rose-600">{t(err)}</p>}
+            {!err && field.hint && <p className="text-[11px] text-secondary">{t(field.hint)}</p>}
+          </div>
+        </div>
+      );
+    }
 
     if (field.type === 'checkbox') {
       return (

@@ -527,6 +527,21 @@ export const UI_TRANSLATIONS: TranslationDict = {
     ta: 'குறைந்தது 8 எழுத்துகள் (மாற்றாவிடில் காலியாக விடவும்)',
     hi: 'न्यूनतम 8 अक्षर (न बदलने के लिए खाली छोड़ें)',
   },
+  'Rate Card For': {
+    en: 'Rate Card For',
+    ta: 'கட்டண அட்டை வகை',
+    hi: 'दर कार्ड किसके लिए',
+  },
+  'Implement Asset': {
+    en: 'Implement Asset',
+    ta: 'உபகரண சொத்து',
+    hi: 'उपकरण संपत्ति',
+  },
+  'All Implements': {
+    en: 'All Implements',
+    ta: 'அனைத்து உபகரணங்களும்',
+    hi: 'सभी उपकरण',
+  },
 };
 
 const NORMALIZED_LOOKUP: Record<AppLanguage, Map<string, string>> = {

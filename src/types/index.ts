@@ -415,7 +415,7 @@ export interface ExpenseSummaryDto {
 export interface RateCardDto {
   rateCardId: number;
   tenantId: number;
-  vehicleId: number;
+  vehicleId?: number | null;
   vehicleNumber?: string | null;
   implementAssetId?: number | null;
   implementCode?: string | null;

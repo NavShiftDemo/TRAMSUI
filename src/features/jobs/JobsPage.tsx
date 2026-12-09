@@ -68,6 +68,7 @@ export const JobsPage: React.FC = () => {
   const [jobFilterToDate, setJobFilterToDate] = useState('');
   const [waitingFilterJobId, setWaitingFilterJobId] = useState('');
   const [rateFilterVehicleId, setRateFilterVehicleId] = useState('');
+  const [rateFilterImplementId, setRateFilterImplementId] = useState('');
   const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
 
   const loadLookups = useCallback(async () => {
@@ -232,6 +233,15 @@ export const JobsPage: React.FC = () => {
     [implementsList]
   );
 
+  const allImplementOptions = useMemo(
+    () =>
+      implementsList.map((i) => ({
+        value: i.implementAssetId,
+        label: `${i.implementCode} ${i.name || ''}`.trim(),
+      })),
+    [implementsList]
+  );
+
   const getImplementFieldOptions = useCallback(
     (form: Record<string, unknown>, isEdit: boolean) => {
       if (
@@ -303,8 +313,11 @@ export const JobsPage: React.FC = () => {
   );
 
   const rateExtraQuery = useMemo(
-    () => ({ vehicleId: rateFilterVehicleId || '' }),
-    [rateFilterVehicleId]
+    () => ({
+      vehicleId: rateFilterVehicleId || '',
+      implementAssetId: rateFilterImplementId || '',
+    }),
+    [rateFilterVehicleId, rateFilterImplementId]
   );
 
   const paymentExtraQuery = useMemo(
@@ -607,21 +620,61 @@ export const JobsPage: React.FC = () => {
           cacheInvalidatePrefix="lookup:rate-cards"
           extraQuery={rateExtraQuery}
           onSaved={() => void loadLookups()}
+          mapRowToForm={(row) => ({
+            rateCardFor: row.implementAssetId && !row.vehicleId ? 'implement' : 'vehicle',
+            vehicleId: row.vehicleId ?? '',
+            implementAssetId: row.implementAssetId ?? '',
+            calculationType_1: row.calculationType_1 ?? UnitsType.Hours,
+            calculationType_2: row.calculationType_2 ?? '',
+            amount: row.amount ?? '',
+            waitingTimeCharge: row.waitingTimeCharge ?? '',
+            description: row.description ?? '',
+          })}
           filters={
-            <div className="w-full sm:w-52">
-              <Select
-                compact
-                clearable
-                placeholder="All Vehicles"
-                value={rateFilterVehicleId}
-                onChange={(e) => setRateFilterVehicleId(e.target.value)}
-                options={allVehicleOptions}
-              />
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <div className="w-full sm:w-52">
+                <Select
+                  compact
+                  clearable
+                  placeholder="All Vehicles"
+                  value={rateFilterVehicleId}
+                  onChange={(e) => setRateFilterVehicleId(e.target.value)}
+                  options={allVehicleOptions}
+                />
+              </div>
+              <div className="w-full sm:w-52">
+                <Select
+                  compact
+                  clearable
+                  placeholder="All Implements"
+                  value={rateFilterImplementId}
+                  onChange={(e) => setRateFilterImplementId(e.target.value)}
+                  options={allImplementOptions}
+                />
+              </div>
             </div>
           }
           columns={[
-            { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
-            { key: 'imp', header: 'Implement', render: (r) => r.implementCode || '-' },
+            {
+              key: 'veh',
+              header: 'Vehicle',
+              render: (r) =>
+                r.vehicleId ? (
+                  <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span>
+                ) : (
+                  '-'
+                ),
+            },
+            {
+              key: 'imp',
+              header: 'Implement',
+              render: (r) =>
+                r.implementCode || r.implementAssetId ? (
+                  <span className="font-mono font-semibold text-ink">{r.implementCode || `#${r.implementAssetId}`}</span>
+                ) : (
+                  '-'
+                ),
+            },
             { key: 'u1', header: 'Primary Unit', render: (r) => <Badge color="lime">{r.calculationType1Label || UnitsType[r.calculationType_1]}</Badge> },
             { key: 'u2', header: 'Secondary Unit', render: (r) => r.calculationType2Label || '-' },
             { key: 'amt', header: 'Rate Amount', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.amount)}</span> },
@@ -629,18 +682,37 @@ export const JobsPage: React.FC = () => {
           ]}
           fields={[
             {
+              name: 'rateCardFor',
+              label: 'Rate Card For',
+              type: 'toggle',
+              fullWidth: true,
+              excludeFromPayload: true,
+              defaultValue: 'vehicle',
+              options: [
+                { value: 'vehicle', label: 'Vehicle' },
+                { value: 'implement', label: 'Implements' },
+              ],
+              onChangeEffect: (nextValue) =>
+                nextValue === 'implement' ? { vehicleId: '' } : { implementAssetId: '' },
+            },
+            {
               name: 'vehicleId',
               label: 'Vehicle',
               type: 'select',
               numericSelect: true,
               required: true,
+              fullWidth: true,
+              hiddenWhen: (form) => form.rateCardFor === 'implement',
               options: getVehicleFieldOptions,
             },
             {
               name: 'implementAssetId',
-              label: 'Implement Asset (Optional)',
+              label: 'Implement Asset',
               type: 'select',
               numericSelect: true,
+              required: true,
+              fullWidth: true,
+              hiddenWhen: (form) => form.rateCardFor !== 'implement',
               options: getImplementFieldOptions,
             },
             { name: 'calculationType_1', label: 'Primary Unit', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: UnitsType.Hours, options: unitOptions },
