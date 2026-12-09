@@ -16,7 +16,16 @@ import {
   UserDto,
 } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatCurrency } from '@/utils';
+import {
+  extractErrorMessage,
+  formatCurrency,
+  formatDigitsInput,
+  formatUpperCodeInput,
+  validateBankAccountNo,
+  validateCurrencyAmount,
+  validateIfscCode,
+  validateWholeNumber,
+} from '@/utils';
 
 const txTypeOptions = [
   { value: TransactionType.Salary, label: 'Salary' },
@@ -88,8 +97,25 @@ export const FinancialsPage: React.FC = () => {
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
             { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: TransactionType.Salary, options: txTypeOptions },
-            { name: 'amount', label: 'Amount', type: 'number', required: true, min: 0.01 },
-            { name: 'incentive', label: 'Incentive Bonus', type: 'number', min: 0 },
+            {
+              name: 'amount',
+              label: 'Amount',
+              type: 'number',
+              inputMode: 'decimal',
+              required: true,
+              min: 0.01,
+              placeholder: 'e.g. 15000.00',
+              validate: validateCurrencyAmount,
+            },
+            {
+              name: 'incentive',
+              label: 'Incentive Bonus',
+              type: 'number',
+              inputMode: 'decimal',
+              min: 0,
+              placeholder: 'e.g. 1000.00',
+              validate: validateCurrencyAmount,
+            },
           ]}
         />
       )}
@@ -115,7 +141,16 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'salaryAmount', label: 'Salary Amount', type: 'number', required: true, min: 0.01 },
+            {
+              name: 'salaryAmount',
+              label: 'Salary Amount',
+              type: 'number',
+              inputMode: 'decimal',
+              required: true,
+              min: 0.01,
+              placeholder: 'e.g. 20000.00',
+              validate: validateCurrencyAmount,
+            },
             { name: 'salaryType', label: 'Salary Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: UnitsType.Days, options: salaryUnitOptions },
           ]}
         />
@@ -144,12 +179,43 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'accountNo', label: 'Account Number', type: 'text', required: true, maxLength: 50 },
-            { name: 'nonencrypted', label: 'Last 4 / Ref Code', type: 'number', required: true, defaultValue: 0, min: 0 },
-            { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100 },
-            { name: 'ifsc', label: 'IFSC Code', type: 'text', required: true, maxLength: 20 },
-            { name: 'branchName', label: 'Branch Name', type: 'text', required: true, maxLength: 100 },
-            { name: 'mobileNumber', label: 'Linked Mobile', type: 'text', required: true, maxLength: 20 },
+            {
+              name: 'accountNo',
+              label: 'Account Number',
+              type: 'text',
+              inputMode: 'numeric',
+              required: true,
+              maxLength: 20,
+              placeholder: 'e.g. 123456789012',
+              formatOnChange: (v) => formatDigitsInput(v, 20),
+              validate: validateBankAccountNo,
+            },
+            {
+              name: 'nonencrypted',
+              label: 'Last 4 / Ref Code',
+              type: 'number',
+              inputMode: 'numeric',
+              required: true,
+              defaultValue: 0,
+              min: 0,
+              max: 9999,
+              placeholder: 'e.g. 9012',
+              validate: validateWholeNumber,
+            },
+            { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. State Bank of India' },
+            {
+              name: 'ifsc',
+              label: 'IFSC Code',
+              type: 'text',
+              required: true,
+              maxLength: 11,
+              autoCapitalize: 'characters',
+              placeholder: 'e.g. SBIN0001234',
+              formatOnChange: (v) => formatUpperCodeInput(v, false).slice(0, 11),
+              validate: validateIfscCode,
+            },
+            { name: 'branchName', label: 'Branch Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Anna Nagar' },
+            { name: 'mobileNumber', label: 'Linked Mobile', type: 'tel', required: true, maxLength: 10, placeholder: 'e.g. 9876543210' },
           ]}
         />
       )}

@@ -17,7 +17,14 @@ import {
 } from '@/types';
 import { useAuth, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatCurrency, formatVehicleOptionLabel, todayInputDate } from '@/utils';
+import {
+  extractErrorMessage,
+  formatCurrency,
+  formatUpperCodeInput,
+  formatVehicleOptionLabel,
+  todayInputDate,
+  validateCurrencyAmount,
+} from '@/utils';
 
 export const ExpensesPage: React.FC = () => {
   const { hasRole } = useAuth();
@@ -133,7 +140,7 @@ export const ExpensesPage: React.FC = () => {
             { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-rose-600 dark:text-rose-400">{formatCurrency(r.amount)}</span> },
           ]}
           fields={[
-            { name: 'title', label: 'Expense Title', type: 'text', required: true, maxLength: 150 },
+            { name: 'title', label: 'Expense Title', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Diesel Refill - 50L' },
             {
               name: 'expenseCategoryId',
               label: 'Category',
@@ -145,7 +152,16 @@ export const ExpensesPage: React.FC = () => {
               options: categories.map((c) => ({ value: c.expenseCategoryId, label: c.categoryName })),
             },
             { name: 'expenseDate', label: 'Expense Date', type: 'date', required: true, defaultValue: todayInputDate() },
-            { name: 'amount', label: 'Amount', type: 'number', required: true, min: 0.01 },
+            {
+              name: 'amount',
+              label: 'Amount',
+              type: 'number',
+              inputMode: 'decimal',
+              required: true,
+              min: 0.01,
+              placeholder: 'e.g. 1500.00',
+              validate: validateCurrencyAmount,
+            },
             {
               name: 'paymentMode',
               label: 'Payment Mode',
@@ -194,9 +210,17 @@ export const ExpensesPage: React.FC = () => {
                 };
               }),
             },
-            { name: 'vendorName', label: 'Vendor Name', type: 'text', maxLength: 150 },
-            { name: 'billNumber', label: 'Bill / Invoice No.', type: 'text', maxLength: 100 },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500 },
+            { name: 'vendorName', label: 'Vendor Name', type: 'text', maxLength: 150, placeholder: 'e.g. IndianOil Fuel Station' },
+            {
+              name: 'billNumber',
+              label: 'Bill / Invoice No.',
+              type: 'text',
+              maxLength: 100,
+              autoCapitalize: 'characters',
+              placeholder: 'e.g. INV-2026-001',
+              formatOnChange: (v) => formatUpperCodeInput(v, false),
+            },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500, placeholder: 'e.g. Filled full tank prior to site dispatch' },
           ]}
         />
       )}
@@ -219,9 +243,9 @@ export const ExpensesPage: React.FC = () => {
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Fuel / Spare Parts' },
             { name: 'isActive', label: 'Active', type: 'checkbox', hideOnCreate: true, defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Daily diesel, grease, and replacement parts' },
           ]}
         />
       )}

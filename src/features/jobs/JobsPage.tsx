@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrudPanel, GeneratedCodeBanner } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
+import { Badge, Button, DatePicker, Select, Tabs } from '@/components/ui';
 import {
   additionalJobsService,
+  driversService,
   implementAssetsService,
   jobPaymentsService,
   jobsService,
@@ -12,6 +13,8 @@ import {
 } from '@/services/modules.service';
 import {
   AdditionalJobDto,
+  AssetStatus,
+  DriverOperatorDto,
   ImplementAssetDto,
   JobDto,
   JobPaymentDto,
@@ -23,7 +26,14 @@ import {
 } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
 import { useTranslation } from '@/hooks';
-import { extractErrorMessage, formatCurrency, formatDateTime, formatVehicleOptionLabel } from '@/utils';
+import {
+  extractErrorMessage,
+  formatCurrency,
+  formatDateTime,
+  formatVehicleOptionLabel,
+  toIsoDateBoundary,
+  validateCurrencyAmount,
+} from '@/utils';
 
 const unitOptions = [
   { value: UnitsType.Hours, label: 'Hours' },
@@ -45,22 +55,49 @@ export const JobsPage: React.FC = () => {
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [users, setUsers] = useState<UserDto[]>([]);
+  const [drivers, setDrivers] = useState<DriverOperatorDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [jobsList, setJobsList] = useState<JobDto[]>([]);
+  const [rateCards, setRateCards] = useState<RateCardDto[]>([]);
   const [lastCreatedJob, setLastCreatedJob] = useState<JobDto | null>(null);
+
+  // Table filters
+  const [jobFilterVehicle, setJobFilterVehicle] = useState('');
+  const [jobFilterDriver, setJobFilterDriver] = useState('');
+  const [jobFilterFromDate, setJobFilterFromDate] = useState('');
+  const [jobFilterToDate, setJobFilterToDate] = useState('');
+  const [waitingFilterJobId, setWaitingFilterJobId] = useState('');
+  const [rateFilterVehicleId, setRateFilterVehicleId] = useState('');
+  const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
 
   const loadLookups = useCallback(async () => {
     try {
-      const [v, u, i, j] = await Promise.all([
-        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:jobs', () => jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      const [v, u, d, i, j, rc] = await Promise.all([
+        getOrFetch('lookup:vehicles', () =>
+          vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ),
+        getOrFetch('lookup:users', () =>
+          usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ).catch(() => [] as UserDto[]),
+        getOrFetch('lookup:drivers', () =>
+          driversService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ).catch(() => [] as DriverOperatorDto[]),
+        getOrFetch('lookup:impl-assets', () =>
+          implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ).catch(() => [] as ImplementAssetDto[]),
+        getOrFetch('lookup:jobs', () =>
+          jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ),
+        getOrFetch('lookup:rate-cards', () =>
+          rateCardsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ).catch(() => [] as RateCardDto[]),
       ]);
       setVehicles(v);
       setUsers(u);
+      setDrivers(d);
       setImplementsList(i);
       setJobsList(j);
+      setRateCards(rc);
     } catch (err) {
       useToastStore.getState().error(extractErrorMessage(err, 'Could not load job lookup data.'));
     }
@@ -69,6 +106,215 @@ export const JobsPage: React.FC = () => {
   useEffect(() => {
     void loadLookups();
   }, [loadLookups, tab]);
+
+  const activeDriverOptions = useMemo(() => {
+    const userById = new Map<number, UserDto>(users.map((u) => [u.userId, u]));
+    const inactiveDriverUserIds = new Set(drivers.filter((d) => !d.isActive).map((d) => d.userId));
+    const optionsMap = new Map<number, { value: number; label: string }>();
+
+    drivers
+      .filter((d) => d.isActive)
+      .forEach((d) => {
+        const linkedUser = userById.get(d.userId);
+        const name = d.driverName || linkedUser?.name || `Driver #${d.userId}`;
+        const phone = d.driverPhone || linkedUser?.phoneNo;
+        const spec = d.specialization ? ` — ${d.specialization}` : '';
+        optionsMap.set(d.userId, {
+          value: d.userId,
+          label: `${name}${phone ? ` (${phone})` : ''}${spec}`,
+        });
+      });
+
+    users
+      .filter(
+        (u) =>
+          u.isActive &&
+          !inactiveDriverUserIds.has(u.userId) &&
+          !optionsMap.has(u.userId) &&
+          u.roles.some((r) => /driver|operator/i.test(r.roleName))
+      )
+      .forEach((u) => {
+        optionsMap.set(u.userId, {
+          value: u.userId,
+          label: `${u.name}${u.phoneNo ? ` (${u.phoneNo})` : ''}`,
+        });
+      });
+
+    return Array.from(optionsMap.values());
+  }, [drivers, users]);
+
+  const driverFilterOptions = useMemo(() => {
+    const optionsMap = new Map<number, { value: number; label: string }>(
+      activeDriverOptions.map((opt) => [opt.value, opt])
+    );
+    drivers
+      .filter((d) => !d.isActive && !optionsMap.has(d.userId))
+      .forEach((d) => {
+        optionsMap.set(d.userId, {
+          value: d.userId,
+          label: `${d.driverName || `Driver #${d.userId}`} (${t('Inactive')})`,
+        });
+      });
+    return Array.from(optionsMap.values());
+  }, [activeDriverOptions, drivers, t]);
+
+  const getDriverFieldOptions = useCallback(
+    (form: Record<string, unknown>, isEdit: boolean) => {
+      if (!isEdit || form.driverId === undefined || form.driverId === null || form.driverId === '') {
+        return activeDriverOptions;
+      }
+      const currentId = Number(form.driverId);
+      if (Number.isNaN(currentId) || activeDriverOptions.some((o) => o.value === currentId)) {
+        return activeDriverOptions;
+      }
+      const dMatch = drivers.find((d) => d.userId === currentId);
+      const uMatch = users.find((u) => u.userId === currentId);
+      const jMatch = jobsList.find((j) => j.driverId === currentId);
+      const fallbackName =
+        dMatch?.driverName || uMatch?.name || jMatch?.driverName || `Driver #${currentId}`;
+      return [
+        ...activeDriverOptions,
+        { value: currentId, label: `${fallbackName} (${t('Inactive')})` },
+      ];
+    },
+    [activeDriverOptions, drivers, users, jobsList, t]
+  );
+
+  const activeVehicleOptions = useMemo(
+    () =>
+      vehicles
+        .filter((v) => v.vehicleStatus !== AssetStatus.Inactive)
+        .map((v) => ({
+          value: v.vehicleId,
+          label:
+            v.vehicleStatus === AssetStatus.Maintenance
+              ? `${formatVehicleOptionLabel(v)} (${t('Maintenance')})`
+              : formatVehicleOptionLabel(v),
+        })),
+    [vehicles, t]
+  );
+
+  const allVehicleOptions = useMemo(
+    () => vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
+    [vehicles]
+  );
+
+  const getVehicleFieldOptions = useCallback(
+    (form: Record<string, unknown>, isEdit: boolean) => {
+      if (!isEdit || form.vehicleId === undefined || form.vehicleId === null || form.vehicleId === '') {
+        return activeVehicleOptions;
+      }
+      const currentId = Number(form.vehicleId);
+      if (Number.isNaN(currentId) || activeVehicleOptions.some((o) => o.value === currentId)) {
+        return activeVehicleOptions;
+      }
+      const match = vehicles.find((v) => v.vehicleId === currentId);
+      const jMatch = jobsList.find((j) => j.vehicleId === currentId);
+      const fallbackLabel = match
+        ? formatVehicleOptionLabel(match)
+        : jMatch?.vehicleNumber || `#${currentId}`;
+      return [
+        ...activeVehicleOptions,
+        { value: currentId, label: `${fallbackLabel} (${t('Inactive')})` },
+      ];
+    },
+    [activeVehicleOptions, vehicles, jobsList, t]
+  );
+
+  const activeImplementOptions = useMemo(
+    () =>
+      implementsList
+        .filter((i) => i.status !== AssetStatus.Inactive)
+        .map((i) => ({
+          value: i.implementAssetId,
+          label: `${i.implementCode} ${i.name || ''}`.trim(),
+        })),
+    [implementsList]
+  );
+
+  const getImplementFieldOptions = useCallback(
+    (form: Record<string, unknown>, isEdit: boolean) => {
+      if (
+        !isEdit ||
+        form.implementAssetId === undefined ||
+        form.implementAssetId === null ||
+        form.implementAssetId === ''
+      ) {
+        return activeImplementOptions;
+      }
+      const currentId = Number(form.implementAssetId);
+      if (Number.isNaN(currentId) || activeImplementOptions.some((o) => o.value === currentId)) {
+        return activeImplementOptions;
+      }
+      const match = implementsList.find((i) => i.implementAssetId === currentId);
+      const fallbackLabel = match ? `${match.implementCode} ${match.name || ''}`.trim() : `#${currentId}`;
+      return [
+        ...activeImplementOptions,
+        { value: currentId, label: `${fallbackLabel} (${t('Inactive')})` },
+      ];
+    },
+    [activeImplementOptions, implementsList, t]
+  );
+
+  const applyRateSuggestion = useCallback(
+    (nextForm: Record<string, unknown>, isEdit: boolean): Record<string, unknown> => {
+      if (isEdit) return {};
+      const vId = Number(nextForm.vehicleId);
+      if (!vId) return {};
+      const card =
+        rateCards.find((rc) => rc.vehicleId === vId && !rc.implementAssetId) ||
+        rateCards.find((rc) => rc.vehicleId === vId);
+      if (!card) return {};
+
+      if (nextForm.to === '' || nextForm.to === null || nextForm.to === undefined) return {};
+      const fromNum = Number(nextForm.from);
+      const toNum = Number(nextForm.to);
+      if (Number.isNaN(fromNum) || Number.isNaN(toNum) || toNum <= fromNum) return {};
+
+      const suggested = Number(((toNum - fromNum) * card.amount).toFixed(2));
+      const prevTotal = nextForm.totalAmount;
+      const prevAuto = nextForm.__autoTotalAmount;
+      if (
+        prevTotal === '' ||
+        prevTotal === undefined ||
+        prevTotal === null ||
+        String(prevTotal) === String(prevAuto)
+      ) {
+        return { totalAmount: suggested, __autoTotalAmount: suggested };
+      }
+      return {};
+    },
+    [rateCards]
+  );
+
+  const jobExtraQuery = useMemo(
+    () => ({
+      vehicleId: jobFilterVehicle || '',
+      driverId: jobFilterDriver || '',
+      fromDate: toIsoDateBoundary(jobFilterFromDate, false) || '',
+      toDate: toIsoDateBoundary(jobFilterToDate, true) || '',
+    }),
+    [jobFilterVehicle, jobFilterDriver, jobFilterFromDate, jobFilterToDate]
+  );
+
+  const waitingExtraQuery = useMemo(
+    () => ({ jobId: waitingFilterJobId || '' }),
+    [waitingFilterJobId]
+  );
+
+  const rateExtraQuery = useMemo(
+    () => ({ vehicleId: rateFilterVehicleId || '' }),
+    [rateFilterVehicleId]
+  );
+
+  const paymentExtraQuery = useMemo(
+    () => ({ settlementStatus: paymentFilterSettlement || '' }),
+    [paymentFilterSettlement]
+  );
+
+  const hasJobFilters = Boolean(
+    jobFilterVehicle || jobFilterDriver || jobFilterFromDate || jobFilterToDate
+  );
 
   return (
     <div className="space-y-6">
@@ -114,6 +360,64 @@ export const JobsPage: React.FC = () => {
             service={jobsService}
             rowKey={(r) => r.jobId}
             cacheInvalidatePrefix="lookup:jobs"
+            extraQuery={jobExtraQuery}
+            filters={
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <div className="w-full sm:w-44">
+                  <Select
+                    compact
+                    clearable
+                    placeholder="All Vehicles"
+                    value={jobFilterVehicle}
+                    onChange={(e) => setJobFilterVehicle(e.target.value)}
+                    options={allVehicleOptions}
+                  />
+                </div>
+                <div className="w-full sm:w-44">
+                  <Select
+                    compact
+                    clearable
+                    placeholder="All Drivers"
+                    value={jobFilterDriver}
+                    onChange={(e) => setJobFilterDriver(e.target.value)}
+                    options={driverFilterOptions}
+                  />
+                </div>
+                <div className="w-full sm:w-36">
+                  <DatePicker
+                    compact
+                    clearable
+                    placeholder="From date"
+                    value={jobFilterFromDate}
+                    onChange={setJobFilterFromDate}
+                  />
+                </div>
+                <div className="w-full sm:w-36">
+                  <DatePicker
+                    compact
+                    clearable
+                    placeholder="To date"
+                    value={jobFilterToDate}
+                    onChange={setJobFilterToDate}
+                  />
+                </div>
+                {hasJobFilters && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setJobFilterVehicle('');
+                      setJobFilterDriver('');
+                      setJobFilterFromDate('');
+                      setJobFilterToDate('');
+                    }}
+                    className="w-full sm:w-auto"
+                  >
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
+            }
             onSaved={(saved, isEdit) => {
               if (!isEdit && saved) {
                 setLastCreatedJob(saved);
@@ -130,14 +434,15 @@ export const JobsPage: React.FC = () => {
               { key: 'wait', header: 'Waiting', render: (r) => (r.waitingTotalAmount > 0 ? <Badge color="amber">{formatCurrency(r.waitingTotalAmount)}</Badge> : '-') },
             ]}
             fields={[
-              { name: 'jobKey', label: 'Job Key', type: 'text', hideOnCreate: true, disabledOnEdit: true },
+              { name: 'jobKey', label: 'Job Key', type: 'text', hideOnCreate: true, disabledOnEdit: true, omitOnEdit: true },
               {
                 name: 'vehicleId',
                 label: 'Vehicle',
                 type: 'select',
                 numericSelect: true,
                 required: true,
-                options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
+                onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
+                options: getVehicleFieldOptions,
               },
               {
                 name: 'driverId',
@@ -145,22 +450,50 @@ export const JobsPage: React.FC = () => {
                 type: 'select',
                 numericSelect: true,
                 required: true,
-                options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
+                placeholder:
+                  activeDriverOptions.length === 0
+                    ? 'No active drivers — add in Drivers page'
+                    : 'Select Driver / Operator',
+                options: getDriverFieldOptions,
               },
               {
                 name: 'customerId',
                 label: 'Customer ID / Client',
                 type: 'number',
+                inputMode: 'numeric',
                 required: true,
                 defaultValue: 1,
                 min: 1,
+                placeholder: 'e.g. 1',
+                hint: 'Numeric client ID (>= 1; no Customer directory API yet).',
+                validate: (value) => {
+                  if (value === '' || value === null || value === undefined) return null;
+                  const num = Number(value);
+                  if (!Number.isInteger(num)) {
+                    return 'Customer ID must be a whole number.';
+                  }
+                  return null;
+                },
               },
-              { name: 'from', label: 'Start Reading (From)', type: 'number', required: true, defaultValue: 0, min: 0 },
+              {
+                name: 'from',
+                label: 'Start Reading (From)',
+                type: 'number',
+                inputMode: 'decimal',
+                required: true,
+                defaultValue: 0,
+                min: 0,
+                placeholder: 'e.g. 1200',
+                onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
+              },
               {
                 name: 'to',
                 label: 'End Reading (To)',
                 type: 'number',
+                inputMode: 'decimal',
                 min: 0,
+                placeholder: 'e.g. 1250',
+                onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
                 validate: (value, form) => {
                   if (value === '' || value === null || value === undefined) return null;
                   const fromVal = form.from;
@@ -173,8 +506,19 @@ export const JobsPage: React.FC = () => {
                   return null;
                 },
               },
-              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number', min: 0 },
-              { name: 'totalAmount', label: 'Total Amount', type: 'number', required: true, min: 0, max: 999999999999.99 },
+              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 2.5' },
+              {
+                name: 'totalAmount',
+                label: 'Total Amount',
+                type: 'number',
+                inputMode: 'decimal',
+                required: true,
+                min: 0,
+                max: 999999999999.99,
+                placeholder: 'e.g. 2500.00',
+                hint: 'Auto-suggested from matching vehicle Rate Card when readings are entered (editable).',
+                validate: validateCurrencyAmount,
+              },
             ]}
           />
         </div>
@@ -186,6 +530,24 @@ export const JobsPage: React.FC = () => {
           addLabel="Add Waiting Charge"
           service={additionalJobsService}
           rowKey={(r) => r.waitingId}
+          cacheInvalidatePrefix="lookup:jobs"
+          extraQuery={waitingExtraQuery}
+          onSaved={() => void loadLookups()}
+          filters={
+            <div className="w-full sm:w-56">
+              <Select
+                compact
+                clearable
+                placeholder="All Jobs"
+                value={waitingFilterJobId}
+                onChange={(e) => setWaitingFilterJobId(e.target.value)}
+                options={jobsList.map((j) => ({
+                  value: j.jobId,
+                  label: `${j.jobKey} (${j.vehicleNumber || j.vehicleId})`,
+                }))}
+              />
+            </div>
+          }
           columns={[
             { key: 'job', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey || `Job #${r.jobId}`}</span> },
             { key: 'start', header: 'Start Time', render: (r) => formatDateTime(r.waitingStartTime) },
@@ -201,9 +563,20 @@ export const JobsPage: React.FC = () => {
               numericSelect: true,
               required: true,
               disabledOnEdit: true,
+              omitOnEdit: true,
               options: jobsList.map((j) => ({ value: j.jobId, label: `${j.jobKey} (${j.vehicleNumber || j.vehicleId})` })),
             },
-            { name: 'amount', label: 'Waiting Charge Amount', type: 'number', required: true, min: 0, max: 999999999999.99 },
+            {
+              name: 'amount',
+              label: 'Waiting Charge Amount',
+              type: 'number',
+              inputMode: 'decimal',
+              required: true,
+              min: 0,
+              max: 999999999999.99,
+              placeholder: 'e.g. 300.00',
+              validate: validateCurrencyAmount,
+            },
             { name: 'waitingStartTime', label: 'Waiting Start Time', type: 'datetime', required: true },
             {
               name: 'waitingEndTime',
@@ -220,7 +593,7 @@ export const JobsPage: React.FC = () => {
                 return null;
               },
             },
-            { name: 'reason', label: 'Reason', type: 'textarea', maxLength: 255 },
+            { name: 'reason', label: 'Reason', type: 'textarea', maxLength: 255, placeholder: 'e.g. Site loading / unloading delay' },
           ]}
         />
       )}
@@ -231,6 +604,21 @@ export const JobsPage: React.FC = () => {
           addLabel="Add Rate Card"
           service={rateCardsService}
           rowKey={(r) => r.rateCardId}
+          cacheInvalidatePrefix="lookup:rate-cards"
+          extraQuery={rateExtraQuery}
+          onSaved={() => void loadLookups()}
+          filters={
+            <div className="w-full sm:w-52">
+              <Select
+                compact
+                clearable
+                placeholder="All Vehicles"
+                value={rateFilterVehicleId}
+                onChange={(e) => setRateFilterVehicleId(e.target.value)}
+                options={allVehicleOptions}
+              />
+            </div>
+          }
           columns={[
             { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
             { key: 'imp', header: 'Implement', render: (r) => r.implementCode || '-' },
@@ -246,20 +634,37 @@ export const JobsPage: React.FC = () => {
               type: 'select',
               numericSelect: true,
               required: true,
-              options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
+              options: getVehicleFieldOptions,
             },
             {
               name: 'implementAssetId',
               label: 'Implement Asset (Optional)',
               type: 'select',
               numericSelect: true,
-              options: implementsList.map((i) => ({ value: i.implementAssetId, label: `${i.implementCode} ${i.name || ''}` })),
+              options: getImplementFieldOptions,
             },
             { name: 'calculationType_1', label: 'Primary Unit', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: UnitsType.Hours, options: unitOptions },
             { name: 'calculationType_2', label: 'Secondary Unit', type: 'select', numericSelect: true, options: unitOptions },
-            { name: 'amount', label: 'Standard Rate Amount', type: 'number', required: true, min: 0 },
-            { name: 'waitingTimeCharge', label: 'Waiting Time Charge', type: 'number', min: 0 },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500 },
+            {
+              name: 'amount',
+              label: 'Standard Rate Amount',
+              type: 'number',
+              inputMode: 'decimal',
+              required: true,
+              min: 0,
+              placeholder: 'e.g. 1200.00',
+              validate: validateCurrencyAmount,
+            },
+            {
+              name: 'waitingTimeCharge',
+              label: 'Waiting Time Charge',
+              type: 'number',
+              inputMode: 'decimal',
+              min: 0,
+              placeholder: 'e.g. 200.00',
+              validate: validateCurrencyAmount,
+            },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500, placeholder: 'e.g. Standard hourly operating rate' },
           ]}
         />
       )}
@@ -270,6 +675,19 @@ export const JobsPage: React.FC = () => {
           addLabel="Record Payment"
           service={jobPaymentsService}
           rowKey={(r) => r.jobPaymentId}
+          extraQuery={paymentExtraQuery}
+          filters={
+            <div className="w-full sm:w-48">
+              <Select
+                compact
+                clearable
+                placeholder="All Settlements"
+                value={paymentFilterSettlement}
+                onChange={(e) => setPaymentFilterSettlement(e.target.value)}
+                options={settlementOptions}
+              />
+            </div>
+          }
           columns={[
             { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
             { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.collectedAmount)}</span> },
@@ -278,8 +696,12 @@ export const JobsPage: React.FC = () => {
               key: 'st',
               header: 'Settlement',
               render: (r) => (
-                <Badge color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : 'amber'}>
-                  {r.settlementStatus === SettlementType.Fully_Paid ? 'Fully Paid' : 'Partially Paid'}
+                <Badge color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
+                  {r.settlementStatus === SettlementType.Fully_Paid
+                    ? 'Fully Paid'
+                    : r.settlementStatus === SettlementType.Partially_Paid
+                      ? 'Partially Paid'
+                      : '-'}
                 </Badge>
               ),
             },
@@ -293,8 +715,25 @@ export const JobsPage: React.FC = () => {
               required: true,
               options: jobsList.map((j) => ({ value: j.jobKey, label: `${j.jobKey} (${formatCurrency(j.totalAmount)})` })),
             },
-            { name: 'collectedAmount', label: 'Collected Amount', type: 'number', required: true, min: 0 },
-            { name: 'discount', label: 'Discount', type: 'number', min: 0 },
+            {
+              name: 'collectedAmount',
+              label: 'Collected Amount',
+              type: 'number',
+              inputMode: 'decimal',
+              required: true,
+              min: 0,
+              placeholder: 'e.g. 1500.00',
+              validate: validateCurrencyAmount,
+            },
+            {
+              name: 'discount',
+              label: 'Discount',
+              type: 'number',
+              inputMode: 'decimal',
+              min: 0,
+              placeholder: 'e.g. 100.00',
+              validate: validateCurrencyAmount,
+            },
             { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
             {
               name: 'paymentType',

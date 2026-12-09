@@ -176,6 +176,43 @@ export function toInputDateOnly(apiDate?: string | null): string {
   return '';
 }
 
+/** Converts API UTC/ISO datetime (or dd-MM-yyyy HH:mm:ss) to local <input type="datetime-local"> yyyy-MM-ddTHH:mm */
+export function toInputDateTimeLocal(apiDateTime?: string | null): string {
+  if (!apiDateTime) return '';
+  const trimmed = apiDateTime.trim();
+  const dmyTime = /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(trimmed);
+  const parsed = dmyTime
+    ? new Date(
+        `${dmyTime[3]}-${dmyTime[2]}-${dmyTime[1]}T${dmyTime[4] ?? '00'}:${dmyTime[5] ?? '00'}:${dmyTime[6] ?? '00'}Z`
+      )
+    : new Date(trimmed);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(trimmed) ? trimmed.slice(0, 16) : '';
+  }
+
+  const y = parsed.getFullYear();
+  const m = String(parsed.getMonth() + 1).padStart(2, '0');
+  const d = String(parsed.getDate()).padStart(2, '0');
+  const hh = String(parsed.getHours()).padStart(2, '0');
+  const mm = String(parsed.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
+
+/** Converts <DatePicker> yyyy-MM-dd into a UTC ISO boundary timestamp for DateTime query filters */
+export function toIsoDateBoundary(isoDate?: string | null, endOfDay = false): string | undefined {
+  if (!isoDate) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const dt = endOfDay
+    ? new Date(year, month, day, 23, 59, 59, 999)
+    : new Date(year, month, day, 0, 0, 0, 0);
+  return dt.toISOString();
+}
+
 export function todayInputDate(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -206,6 +243,117 @@ export function formatVehicleOptionLabel(v: {
     .map((s) => (typeof s === 'string' ? s.trim() : ''))
     .filter(Boolean);
   return parts.length > 0 ? parts.join(' - ') : `#${v.vehicleId ?? ''}`;
+}
+
+export function formatIndianMobileInput(raw: string): string {
+  let digits = raw.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    digits = digits.slice(2);
+  } else if (digits.length === 11 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 10);
+}
+
+export function validateIndianMobile(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const digits = String(value).replace(/\D/g, '');
+  if (!/^[6-9]\d{9}$/.test(digits)) {
+    return 'Enter a valid 10-digit Indian mobile number.';
+  }
+  return null;
+}
+
+export function formatUpperCodeInput(raw: string, allowSpaces = true): string {
+  const upper = raw.toUpperCase();
+  return allowSpaces ? upper.replace(/[^A-Z0-9\s-]/g, '') : upper.replace(/[^A-Z0-9_-]/g, '');
+}
+
+export function formatVehicleNumberInput(raw: string): string {
+  return formatUpperCodeInput(raw, true);
+}
+
+const STANDARD_INDIAN_RC_REGEX = /^[A-Z]{2}[\s-]?\d{1,2}(?:[\s-]?[A-Z]{1,3})?[\s-]?\d{1,4}$/;
+const BHARAT_BH_RC_REGEX = /^\d{2}[\s-]?BH[\s-]?\d{4}[\s-]?[A-HJ-NP-Z]{1,2}$/;
+
+export function validateIndianVehicleNumber(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const normalized = String(value).trim().toUpperCase();
+  if (!STANDARD_INDIAN_RC_REGEX.test(normalized) && !BHARAT_BH_RC_REGEX.test(normalized)) {
+    return 'Enter a valid Indian RC number (e.g. TN01AB1234, TN-01-AB-1234, or 22BH1234AA).';
+  }
+  return null;
+}
+
+export function formatDigitsInput(raw: string, maxDigits?: number): string {
+  const digits = raw.replace(/\D/g, '');
+  return maxDigits ? digits.slice(0, maxDigits) : digits;
+}
+
+export function validateIfscCode(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const normalized = String(value).trim().toUpperCase();
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(normalized)) {
+    return 'Enter a valid 11-character IFSC code (e.g. SBIN0001234).';
+  }
+  return null;
+}
+
+export function validateBankAccountNo(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const digits = String(value).trim();
+  if (!/^\d{6,20}$/.test(digits)) {
+    return 'Enter a valid account number (6–20 digits).';
+  }
+  return null;
+}
+
+export function validateHttpUrl(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  try {
+    const parsed = new URL(String(value).trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'Enter a valid http:// or https:// URL.';
+    }
+    return null;
+  } catch {
+    return 'Enter a valid http:// or https:// URL.';
+  }
+}
+
+export function validateWholeNumber(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const num = Number(value);
+  if (!Number.isInteger(num)) {
+    return 'Enter a whole number.';
+  }
+  return null;
+}
+
+export function validateLicenseNo(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const normalized = String(value).trim().toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9\s-]{4,48}[A-Z0-9]$/.test(normalized)) {
+    return 'Enter a valid license number (e.g. TN01 20200012345).';
+  }
+  return null;
+}
+
+export function validateKeyIdentifier(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  if (!/^[A-Za-z0-9_.:-]+$/.test(String(value).trim())) {
+    return 'Use letters, numbers, or _ . : - without spaces.';
+  }
+  return null;
+}
+
+export function validateCurrencyAmount(value: unknown): string | null {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const str = String(value).trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(str) || !Number.isFinite(Number(str))) {
+    return 'Enter a valid amount with up to 2 decimal places.';
+  }
+  return null;
 }
 
 export * from './translateNode';

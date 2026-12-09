@@ -154,6 +154,8 @@ export interface TenantDto {
   companyPhoneNo?: string | null;
   isActive: boolean;
   createdAt: string;
+  createdBy?: number | null;
+  updatedAt?: string | null;
 }
 
 export interface RoleSummaryDto {
@@ -425,6 +427,7 @@ export interface RateCardDto {
   description?: string | null;
   waitingTimeCharge?: number | null;
   createdAt: string;
+  updatedAt?: string | null;
 }
 
 export interface JobDto {
@@ -442,6 +445,7 @@ export interface JobDto {
   waitingTotalAmount: number;
   jobKey: string;
   createdAt: string;
+  updatedAt?: string | null;
 }
 
 export interface AdditionalJobDto {
@@ -466,6 +470,7 @@ export interface JobPaymentDto {
   settlementStatusLabel?: string | null;
   paymentType?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
 }
 
 export interface AccountNumberDto {

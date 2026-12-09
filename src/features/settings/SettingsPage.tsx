@@ -19,9 +19,10 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
+import { extractErrorMessage, validateKeyIdentifier } from '@/utils';
 import { useAuth, useTranslation } from '@/hooks';
 import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
-import { extractErrorMessage } from '@/utils';
+
 
 export const SettingsPage: React.FC = () => {
   const { user, hasRole } = useAuth();
@@ -148,13 +149,13 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'name', label: 'Full Name', type: 'text', required: true, maxLength: 150 },
-            { name: 'email', label: 'Email', type: 'email', required: true, maxLength: 150 },
-            { name: 'phoneNo', label: 'Phone Number', type: 'text', required: true, maxLength: 20 },
-            { name: 'alternatePhoneNo', label: 'Alternate Phone', type: 'text', maxLength: 20 },
-            { name: 'password', label: 'Password', type: 'password', required: true, hideOnEdit: true, minLength: 8 },
-            { name: 'newPassword', label: 'New Password (optional)', type: 'password', hideOnCreate: true, minLength: 8 },
-            { name: 'address', label: 'Address', type: 'text', fullWidth: true, maxLength: 255 },
+            { name: 'name', label: 'Full Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Ravi Kumar' },
+            { name: 'email', label: 'Email', type: 'email', required: true, maxLength: 150, placeholder: 'e.g. ravi@company.com' },
+            { name: 'phoneNo', label: 'Phone Number', type: 'tel', required: true, maxLength: 10, placeholder: 'e.g. 9876543210' },
+            { name: 'alternatePhoneNo', label: 'Alternate Phone', type: 'tel', maxLength: 10, placeholder: 'e.g. 9876543210' },
+            { name: 'password', label: 'Password', type: 'password', required: true, hideOnEdit: true, minLength: 8, placeholder: 'Min 8 characters' },
+            { name: 'newPassword', label: 'New Password (optional)', type: 'password', hideOnCreate: true, minLength: 8, placeholder: 'Min 8 chars (leave blank to keep)' },
+            { name: 'address', label: 'Address', type: 'text', fullWidth: true, maxLength: 255, placeholder: 'e.g. 12 Gandhi Road, Chennai' },
             { name: 'isActive', label: 'Account Active', type: 'checkbox', defaultValue: true },
           ]}
         />
@@ -178,9 +179,9 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'roleName', label: 'Role Name', type: 'text', required: true, maxLength: 50 },
+            { name: 'roleName', label: 'Role Name', type: 'text', required: true, maxLength: 50, placeholder: 'e.g. Site Supervisor' },
             { name: 'isActive', label: 'Role Active', type: 'checkbox', defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Manages vehicle dispatch and daily logs' },
           ]}
         />
       )}
@@ -191,6 +192,8 @@ export const SettingsPage: React.FC = () => {
           addLabel="Assign Role"
           service={userRolesService}
           rowKey={(r) => r.userRoleId}
+          cacheInvalidatePrefix="lookup:users"
+          onSaved={() => void loadLookups()}
           columns={[
             { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
             { key: 'role', header: 'Role', render: (r) => <Badge color="lime">{r.roleName || `#${r.roleId}`}</Badge> },
@@ -252,27 +255,27 @@ export const SettingsPage: React.FC = () => {
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {actions.map((act) => {
-                const checked = selectedActionIds.includes(act.actionId);
-                return (
-                  <label
-                    key={act.actionId}
-                    className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
-                      }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleMatrixAction(act.actionId)}
-                      className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-ink break-words">{act.actionName}</p>
-                      {act.description && <p className="text-[11px] text-secondary mt-0.5 break-words">{act.description}</p>}
-                    </div>
-                  </label>
-                );
-              })}
+                {actions.map((act) => {
+                  const checked = selectedActionIds.includes(act.actionId);
+                  return (
+                    <label
+                      key={act.actionId}
+                      className={`border rounded-xl p-3 flex items-start gap-2.5 cursor-pointer transition ${checked ? 'border-accent-border bg-accent-soft' : 'border-line hover:border-line-strong'
+                        }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleMatrixAction(act.actionId)}
+                        className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-ink break-words">{act.actionName}</p>
+                        {act.description && <p className="text-[11px] text-secondary mt-0.5 break-words">{act.description}</p>}
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -296,8 +299,8 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100 },
-            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true, maxLength: 100 },
+            { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Vehicles' },
+            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. vehicles', validate: validateKeyIdentifier },
           ]}
         />
       )}
@@ -317,9 +320,9 @@ export const SettingsPage: React.FC = () => {
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'actionName', label: 'Action Name', type: 'text', required: true, maxLength: 100 },
+            { name: 'actionName', label: 'Action Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. VEHICLES_CREATE', validate: validateKeyIdentifier },
             { name: 'isActive', label: 'Active', type: 'checkbox', defaultValue: true },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255 },
+            { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Allows creating new fleet vehicles' },
           ]}
         />
       )}

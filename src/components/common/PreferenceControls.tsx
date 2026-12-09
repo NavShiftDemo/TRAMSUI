@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { tenantsService } from '@/services/modules.service';
-import { usePreferencesStore, useToastStore } from '@/store';
+import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 import { AppLanguage, TenantDto, VoiceLanguage } from '@/types';
 import { extractErrorMessage } from '@/utils';
 import { Button, Input, Modal } from '../ui';
@@ -30,7 +30,12 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
   const toastSuccess = useToastStore((s) => s.success);
 
   const canSwitchTenant = !publicOnly && isActiveSystemDeveloper();
-  const [tenants, setTenants] = useState<TenantDto[]>([]);
+  const cachedTenants = useCacheStore(
+    (s) => s.entries['lookup:tenants']?.data as TenantDto[] | undefined
+  );
+  const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const [localTenants, setLocalTenants] = useState<TenantDto[]>([]);
+  const tenants = cachedTenants ?? localTenants;
 
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [themePos, setThemePos] = useState<{ top: number; left: number; width: number; maxHeight: number; openUp: boolean } | null>(null);
@@ -59,12 +64,11 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
   };
 
   useEffect(() => {
-    if (!canSwitchTenant) return;
+    if (!canSwitchTenant || cachedTenants !== undefined) return;
     let active = true;
-    tenantsService
-      .getAll({ pageNumber: 1, pageSize: 100 })
-      .then((res) => {
-        if (active) setTenants(res.items || []);
+    void getOrFetch('lookup:tenants', () => tenantsService.getAllCatalog())
+      .then((items) => {
+        if (active) setLocalTenants(items);
       })
       .catch(() => {
         // Keep silent if tenant catalog fails temporarily
@@ -72,7 +76,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
     return () => {
       active = false;
     };
-  }, [canSwitchTenant]);
+  }, [canSwitchTenant, cachedTenants, getOrFetch]);
 
   const updateThemePos = () => {
     const btn = themeBtnRef.current;
