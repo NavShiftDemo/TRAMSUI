@@ -66,6 +66,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setSession: (token, user) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    useCacheStore.getState().invalidate();
     const canSwitch = checkIsActiveSystemDeveloper(user);
     if (!canSwitch) {
       localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);

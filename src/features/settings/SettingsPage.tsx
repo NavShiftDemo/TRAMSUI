@@ -24,7 +24,7 @@ import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const SettingsPage: React.FC = () => {
-  const { hasRole } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useTranslation();
   const isDark = usePreferencesStore((s) => s.theme === 'dark');
   const isDeveloper = hasRole('Developer');
@@ -99,6 +99,13 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  const canViewSystemRoles = Boolean(
+    user?.isSystemUser ||
+    isDeveloper ||
+    roles.some((r) => r.isSystemRole && hasRole(r.roleName))
+  );
+  const visibleRoles = canViewSystemRoles ? roles : roles.filter((r) => !r.isSystemRole);
+
   return (
     <div className="space-y-6">
       <Tabs
@@ -167,7 +174,7 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-ink">{r.roleName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : r.isSystemRole ? 'System' : 'Organization'}</Badge> },
+            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.isSystemRole ? 'System' : r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
@@ -206,7 +213,7 @@ export const SettingsPage: React.FC = () => {
               numericSelect: true,
               required: true,
               disabledOnEdit: true,
-              options: roles.map((r) => ({ value: r.roleId, label: r.roleName })),
+              options: visibleRoles.map((r) => ({ value: r.roleId, label: r.roleName })),
             },
           ]}
         />
@@ -228,7 +235,7 @@ export const SettingsPage: React.FC = () => {
               placeholder="Choose role..."
               value={selectedRoleId}
               onChange={(e) => setSelectedRoleId(e.target.value)}
-              options={roles.map((r) => ({ value: r.roleId, label: r.roleName }))}
+              options={visibleRoles.map((r) => ({ value: r.roleId, label: r.roleName }))}
             />
           </div>
 
