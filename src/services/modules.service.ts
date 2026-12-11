@@ -8,6 +8,7 @@ import {
   AdditionalJobDto,
   AmountTallyDto,
   ApiResponse,
+  CustomerDropdownDto,
   DashboardSummaryDto,
   DataAuditDto,
   DriverOperatorDto,
@@ -56,6 +57,10 @@ export const usersService = createCrudService<UserDto>('/users');
 export const rolesService = createCrudService<RoleDto>('/roles');
 export const userRolesService = {
   ...createCrudService<UserRoleMappingDto>('/user-roles'),
+  async sync(payload: { userId: number; roleIds: number[] }) {
+    const res = await api.post<ApiResponse<UserRoleMappingDto[]>>('/user-roles/sync', payload);
+    return res.data;
+  },
   async toggleStatus(id: number, isActive: boolean) {
     const res = await api.patch<ApiResponse<boolean>>(`/user-roles/${id}/status?isActive=${isActive}`);
     return res.data;
@@ -112,7 +117,15 @@ export const expensesService = {
 };
 
 export const rateCardsService = createCrudService<RateCardDto>('/rate-cards');
-export const jobsService = createCrudService<JobDto>('/jobs');
+export const jobsService = {
+  ...createCrudService<JobDto>('/jobs'),
+  async getCustomers(filter?: PaginationQuery): Promise<PagedResult<CustomerDropdownDto>> {
+    const res = await api.get<ApiResponse<PagedResult<CustomerDropdownDto>>>(
+      `/jobs/customers${buildQueryParams(filter)}`
+    );
+    return res.data.data;
+  },
+};
 export const additionalJobsService = createCrudService<AdditionalJobDto>('/additional-jobs');
 export const jobPaymentsService = createCrudService<JobPaymentDto>('/job-payments');
 

@@ -454,16 +454,6 @@ export const UI_TRANSLATIONS: TranslationDict = {
     ta: 'செயலில் உள்ள ஓட்டுநர்கள் இல்லை — ஓட்டுநர்கள் பக்கத்தில் சேர்க்கவும்',
     hi: 'कोई सक्रिय चालक नहीं मिला — ड्राइवर्स पेज में जोड़ें',
   },
-  'Numeric client ID (>= 1; no Customer directory API yet).': {
-    en: 'Numeric client ID (>= 1; no Customer directory API yet).',
-    ta: 'எண் வாடிக்கையாளர் ஐடி (>= 1; வாடிக்கையாளர் பட்டியல் API இன்னும் இல்லை).',
-    hi: 'संख्यात्मक ग्राहक आईडी (>= 1; अभी ग्राहक डायरेक्टरी API नहीं है)।',
-  },
-  'Customer ID must be a whole number.': {
-    en: 'Customer ID must be a whole number.',
-    ta: 'வாடிக்கையாளர் ஐடி முழு எண்ணாக இருக்க வேண்டும்.',
-    hi: 'ग्राहक आईडी पूर्ण संख्या होनी चाहिए।',
-  },
   'Auto-suggested from matching vehicle Rate Card when readings are entered (editable).': {
     en: 'Auto-suggested from matching vehicle Rate Card when readings are entered (editable).',
     ta: 'அளவுகள் உள்ளிடும்போது பொருந்தும் வாகன கட்டண அட்டையிலிருந்து தானாகக் கணக்கிடப்படும் (மாற்றலாம்).',
@@ -546,6 +536,31 @@ export const UI_TRANSLATIONS: TranslationDict = {
     en: 'Performed By',
     ta: 'செய்தவர்',
     hi: 'किसके द्वारा किया गया',
+  },
+  'Customer / Client': {
+    en: 'Customer / Client',
+    ta: 'வாடிக்கையாளர்',
+    hi: 'ग्राहक / क्लाइंट',
+  },
+  'All Customers': {
+    en: 'All Customers',
+    ta: 'அனைத்து வாடிக்கையாளர்கள்',
+    hi: 'सभी ग्राहक',
+  },
+  'Select Customer / Client': {
+    en: 'Select Customer / Client',
+    ta: 'வாடிக்கையாளரைத் தேர்ந்தெடு',
+    hi: 'ग्राहक / क्लाइंट चुनें',
+  },
+  'No active customers — assign Customer/Client role in Users': {
+    en: 'No active customers — assign Customer/Client role in Users',
+    ta: 'செயலில் உள்ள வாடிக்கையாளர்கள் இல்லை — பயனர்களில் Customer/Client பங்கை ஒதுக்கவும்',
+    hi: 'कोई सक्रिय ग्राहक नहीं मिला — उपयोगकर्ताओं में Customer/Client भूमिका असाइन करें',
+  },
+  'Search job key, vehicle, driver, or customer...': {
+    en: 'Search job key, vehicle, driver, or customer...',
+    ta: 'பணி குறியீடு, வாகனம், ஓட்டுநர் அல்லது வாடிக்கையாளரைத் தேடு...',
+    hi: 'जॉब की, वाहन, चालक या ग्राहक खोजें...',
   },
 };
 

@@ -15,7 +15,7 @@ import {
   validateIndianMobile,
 } from '@/utils';
 import { Alert } from '../feedback';
-import { Button, ConfirmDialog, DatePicker, Input, Modal, Select, Textarea } from '../ui';
+import { Button, ConfirmDialog, DatePicker, Input, Modal, MultiSelect, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,6 +30,7 @@ export type FieldType =
   | 'date'
   | 'datetime'
   | 'select'
+  | 'multiselect'
   | 'textarea'
   | 'checkbox'
   | 'toggle';
@@ -158,6 +159,8 @@ export function CrudPanel<T>({
           mapped[f.name] = toInputDateTimeLocal(typeof raw === 'string' ? raw : '');
         } else if (f.type === 'checkbox') {
           mapped[f.name] = Boolean(raw ?? f.defaultValue ?? false);
+        } else if (f.type === 'multiselect') {
+          mapped[f.name] = Array.isArray(raw) ? raw : [];
         } else {
           mapped[f.name] = f.required ? raw ?? f.defaultValue ?? '' : raw ?? '';
         }
@@ -166,7 +169,9 @@ export function CrudPanel<T>({
     } else {
       const defaults: Record<string, unknown> = {};
       fields.forEach((f) => {
-        defaults[f.name] = f.defaultValue ?? (f.type === 'checkbox' ? false : '');
+        defaults[f.name] =
+          f.defaultValue ??
+          (f.type === 'checkbox' ? false : f.type === 'multiselect' ? [] : '');
       });
       setFormState(defaults);
     }
@@ -239,6 +244,20 @@ export function CrudPanel<T>({
       if (f.type === 'checkbox') continue;
 
       const raw = form[f.name];
+
+      if (f.type === 'multiselect') {
+        const arr = Array.isArray(raw) ? raw : [];
+        if (f.required && arr.length === 0) {
+          errors[f.name] = 'Select at least one option.';
+          continue;
+        }
+        if (f.validate) {
+          const customErr = f.validate(arr, form, isEdit);
+          if (customErr) errors[f.name] = customErr;
+        }
+        continue;
+      }
+
       const strVal = typeof raw === 'string' ? raw.trim() : raw === undefined || raw === null ? '' : String(raw).trim();
       const isEmpty = strVal === '';
 
@@ -323,6 +342,11 @@ export function CrudPanel<T>({
         payload[f.name] = val === '' || val === undefined || val === null ? null : Number(val);
       } else if (f.type === 'select' && f.numericSelect) {
         payload[f.name] = val === '' || val === undefined || val === null ? null : Number(val);
+      } else if (f.type === 'multiselect') {
+        const arr = Array.isArray(val) ? val : [];
+        payload[f.name] = f.numericSelect
+          ? arr.map((item) => Number(item)).filter((n) => Number.isFinite(n))
+          : arr;
       } else if (f.type === 'date') {
         payload[f.name] = toApiDateOnly(typeof val === 'string' ? val : undefined) ?? null;
       } else if (f.type === 'datetime') {
@@ -503,6 +527,31 @@ export function CrudPanel<T>({
             onCreateOption={field.onCreateOption}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
+        </div>
+      );
+    }
+
+    if (field.type === 'multiselect') {
+      const resolvedOptions =
+        typeof field.options === 'function' ? field.options(formState, isEditMode) : field.options || [];
+      const selectedValues = Array.isArray(val) ? (val as (string | number)[]) : [];
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <MultiSelect
+            id={fieldId}
+            name={field.name}
+            label={field.label}
+            required={field.required}
+            disabled={disabled}
+            error={err}
+            searchable={field.searchable ?? true}
+            clearable={field.clearable ?? true}
+            placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
+            value={selectedValues}
+            options={resolvedOptions}
+            onChange={(nextValues) => updateFormField(field, nextValues)}
+          />
+          {!err && field.hint && <p className="text-[11px] text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }
