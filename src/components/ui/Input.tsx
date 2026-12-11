@@ -12,6 +12,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   compact?: boolean;
   enableVoice?: boolean;
   voiceLang?: string;
+  maskable?: boolean;
 }
 
 const NON_VOICE_INPUT_TYPES = new Set([
@@ -42,6 +43,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       compact = false,
       enableVoice = true,
       voiceLang,
+      maskable = false,
       className = '',
       id,
       type = 'text',
@@ -49,6 +51,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       disabled,
       readOnly,
       required,
+      style,
+      autoComplete,
       ...props
     },
     ref
@@ -58,9 +62,18 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const fieldId = id ?? autoId;
     const localRef = useRef<HTMLInputElement | null>(null);
     const [showPassword, setShowPassword] = useState(false);
-    const showPasswordToggle = type === 'password' && !rightIcon && !disabled;
-    const resolvedType = showPasswordToggle && showPassword ? 'text' : type;
-    const showVoice = enableVoice && !disabled && !readOnly && !NON_VOICE_INPUT_TYPES.has(type);
+    const isPassword = type === 'password';
+    const showVisibilityToggle = (isPassword || maskable) && !rightIcon && !disabled;
+    const isMaskedWithCss = maskable && !isPassword && !showPassword;
+    const resolvedType = isPassword && showPassword ? 'text' : type;
+    const showVoice = enableVoice && !disabled && !readOnly && !maskable && !NON_VOICE_INPUT_TYPES.has(type);
+    const toggleVisibilityText = isPassword
+      ? showPassword
+        ? 'Hide password'
+        : 'Show password'
+      : showPassword
+        ? 'Hide value'
+        : 'Show value';
 
     const { isSupported, isListening, toggleListening } = useVoiceInput({
       langOverride: voiceLang,
@@ -107,16 +120,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            autoComplete={maskable ? 'off' : autoComplete}
+            style={
+              isMaskedWithCss
+                ? ({ ...style, WebkitTextSecurity: 'disc' } as React.CSSProperties)
+                : style
+            }
             placeholder={placeholder ? t(placeholder) : undefined}
             className={`w-full min-w-0 ${compact ? 'py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-muted ${className}`}
             {...props}
           />
-          {showPasswordToggle && (
+          {showVisibilityToggle && (
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              title={t(showPassword ? 'Hide password' : 'Show password')}
-              aria-label={t(showPassword ? 'Hide password' : 'Show password')}
+              title={t(toggleVisibilityText)}
+              aria-label={t(toggleVisibilityText)}
               className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

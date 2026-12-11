@@ -549,6 +549,21 @@ export const UI_TRANSLATIONS: TranslationDict = {
     ta: 'செய்தவர்',
     hi: 'किसके द्वारा किया गया',
   },
+  'Show value': {
+    en: 'Show value',
+    ta: 'மதிப்பைக் காட்டு',
+    hi: 'मान दिखाएं',
+  },
+  'Hide value': {
+    en: 'Hide value',
+    ta: 'மதிப்பை மறை',
+    hi: 'मान छिपाएं',
+  },
+  'Leave blank to keep existing': {
+    en: 'Leave blank to keep existing',
+    ta: 'தற்போதையதை வைத்திருக்க காலியாக விடவும்',
+    hi: 'मौजूदा को बनाए रखने के लिए खाली छोड़ें',
+  },
   'Customer / Client': {
     en: 'Customer / Client',
     ta: 'வாடிக்கையாளர்',

@@ -40,7 +40,9 @@ export interface FieldConfig {
   label: string;
   type: FieldType;
   required?: boolean;
-  placeholder?: string;
+  requiredWhen?: (form: Record<string, unknown>, isEdit: boolean) => boolean;
+  placeholder?: string | ((form: Record<string, unknown>, isEdit: boolean) => string);
+  maskable?: boolean;
   options?:
     | { value: string | number; label: string }[]
     | ((form: Record<string, unknown>, isEdit: boolean) => { value: string | number; label: string }[]);
@@ -260,8 +262,9 @@ export function CrudPanel<T>({
 
       const strVal = typeof raw === 'string' ? raw.trim() : raw === undefined || raw === null ? '' : String(raw).trim();
       const isEmpty = strVal === '';
+      const isRequired = Boolean(f.required || f.requiredWhen?.(form, isEdit));
 
-      if (f.required && isEmpty) {
+      if (isRequired && isEmpty) {
         errors[f.name] = 'This field is required.';
         continue;
       }
@@ -308,7 +311,7 @@ export function CrudPanel<T>({
             continue;
           }
         }
-        if (f.type === 'select' && f.numericSelect && f.required) {
+        if (f.type === 'select' && f.numericSelect && isRequired) {
           const num = Number(raw);
           if (Number.isNaN(num) || (f.min !== undefined && num < f.min)) {
             errors[f.name] = 'This field is required.';
@@ -430,11 +433,14 @@ export function CrudPanel<T>({
   const visibleFields = fields.filter(
     (f) => (isEditMode ? !f.hideOnEdit : !f.hideOnCreate) && !f.hiddenWhen?.(formState, isEditMode)
   );
-  const hasRequiredFields = visibleFields.some((f) => f.required);
+  const hasRequiredFields = visibleFields.some((f) => Boolean(f.required || f.requiredWhen?.(formState, isEditMode)));
 
   const renderField = (field: FieldConfig) => {
     const val = formState[field.name];
     const disabled = Boolean((isEditMode && field.disabledOnEdit) || field.disabledWhen?.(formState, isEditMode));
+    const required = Boolean(field.required || field.requiredWhen?.(formState, isEditMode));
+    const resolvedPlaceholder =
+      typeof field.placeholder === 'function' ? field.placeholder(formState, isEditMode) : field.placeholder;
     const spanClass = field.fullWidth || field.type === 'textarea' ? 'sm:col-span-2' : '';
     const fieldId = `crud-field-${field.name}`;
     const err = fieldErrors[field.name];
@@ -448,7 +454,7 @@ export function CrudPanel<T>({
             {field.label && (
               <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
                 <span>{t(field.label)}</span>
-                {field.required && (
+                {required && (
                   <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
                     *
                   </span>
@@ -516,12 +522,12 @@ export function CrudPanel<T>({
           <Select
             id={fieldId}
             label={field.label}
-            required={field.required}
+            required={required}
             disabled={disabled}
             error={err}
             searchable={field.searchable ?? true}
-            clearable={field.clearable ?? !field.required}
-            placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
+            clearable={field.clearable ?? !required}
+            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
             value={val === undefined || val === null ? '' : String(val)}
             options={resolvedOptions}
             onCreateOption={field.onCreateOption}
@@ -541,12 +547,12 @@ export function CrudPanel<T>({
             id={fieldId}
             name={field.name}
             label={field.label}
-            required={field.required}
+            required={required}
             disabled={disabled}
             error={err}
             searchable={field.searchable ?? true}
             clearable={field.clearable ?? true}
-            placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
             value={selectedValues}
             options={resolvedOptions}
             onChange={(nextValues) => updateFormField(field, nextValues)}
@@ -562,10 +568,10 @@ export function CrudPanel<T>({
           <DatePicker
             id={fieldId}
             label={field.label}
-            required={field.required}
+            required={required}
             disabled={disabled}
             error={err}
-            placeholder={field.placeholder ? t(field.placeholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
             value={String(val ?? '')}
             onChange={(nextIso) => updateFormField(field, nextIso)}
           />
@@ -579,12 +585,12 @@ export function CrudPanel<T>({
           <Textarea
             id={fieldId}
             label={field.label}
-            required={field.required}
+            required={required}
             disabled={disabled}
             error={err}
             minLength={field.minLength}
             maxLength={field.maxLength}
-            placeholder={field.placeholder}
+            placeholder={resolvedPlaceholder}
             value={String(val ?? '')}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
@@ -598,6 +604,7 @@ export function CrudPanel<T>({
           id={fieldId}
           label={field.label}
           type={field.type === 'datetime' ? 'datetime-local' : field.type}
+          maskable={field.maskable}
           inputMode={
             field.inputMode ??
             (field.type === 'tel' ? 'numeric' : field.type === 'url' ? 'url' : undefined)
@@ -609,10 +616,10 @@ export function CrudPanel<T>({
           minLength={field.minLength}
           maxLength={field.maxLength}
           hint={field.hint}
-          required={field.required}
+          required={required}
           disabled={disabled}
           error={err}
-          placeholder={field.placeholder}
+          placeholder={resolvedPlaceholder}
           value={String(val ?? '')}
           onChange={(e) => updateFormField(field, e.target.value)}
         />

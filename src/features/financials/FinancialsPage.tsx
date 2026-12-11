@@ -24,8 +24,21 @@ import {
   validateBankAccountNo,
   validateCurrencyAmount,
   validateIfscCode,
-  validateWholeNumber,
 } from '@/utils';
+
+function formatMaskedAccountNo(accountNo?: string | null, nonencrypted?: number): string {
+  const raw = (accountNo || '').trim();
+  if (raw.includes('*') || raw.includes('#')) {
+    return raw;
+  }
+  if (/^\d{4,}$/.test(raw)) {
+    return `${'*'.repeat(Math.max(4, raw.length - 4))}${raw.slice(-4)}`;
+  }
+  if (nonencrypted !== undefined && nonencrypted !== null && nonencrypted > 0) {
+    return `********${String(nonencrypted).padStart(4, '0')}`;
+  }
+  return raw || '-';
+}
 
 const txTypeOptions = [
   { value: TransactionType.Salary, label: 'Salary' },
@@ -162,9 +175,17 @@ export const FinancialsPage: React.FC = () => {
           addLabel="Add Bank Account"
           service={accountNumbersService}
           rowKey={(r) => r.accountId}
+          mapRowToForm={(row) => ({
+            userId: row.userId,
+            accountNo: '',
+            bankName: row.bankName,
+            ifsc: row.ifsc,
+            branchName: row.branchName,
+            mobileNumber: row.mobileNumber,
+          })}
           columns={[
             { key: 'usr', header: 'Account Holder', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
-            { key: 'acc', header: 'Account Number', render: (r) => <span className="font-mono">{r.accountNo}</span> },
+            { key: 'acc', header: 'Account Number', render: (r) => <span className="font-mono">{formatMaskedAccountNo(r.accountNo, r.nonencrypted)}</span> },
             { key: 'bank', header: 'Bank & Branch', render: (r) => `${r.bankName} (${r.branchName})` },
             { key: 'ifsc', header: 'IFSC', render: (r) => <span className="font-mono">{r.ifsc}</span> },
             { key: 'mob', header: 'Mobile', render: (r) => r.mobileNumber },
@@ -183,24 +204,14 @@ export const FinancialsPage: React.FC = () => {
               name: 'accountNo',
               label: 'Account Number',
               type: 'text',
+              maskable: true,
               inputMode: 'numeric',
-              required: true,
+              requiredWhen: (_form, isEdit) => !isEdit,
               maxLength: 20,
-              placeholder: 'e.g. 123456789012',
+              placeholder: (_form, isEdit) =>
+                isEdit ? 'Leave blank to keep existing' : 'e.g. 123456789012',
               formatOnChange: (v) => formatDigitsInput(v, 20),
               validate: validateBankAccountNo,
-            },
-            {
-              name: 'nonencrypted',
-              label: 'Last 4 / Ref Code',
-              type: 'number',
-              inputMode: 'numeric',
-              required: true,
-              defaultValue: 0,
-              min: 0,
-              max: 9999,
-              placeholder: 'e.g. 9012',
-              validate: validateWholeNumber,
             },
             { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. State Bank of India' },
             {
