@@ -23,22 +23,35 @@ import {
   UserRoleMappingDto,
 } from '@/types';
 import { extractErrorMessage, validateKeyIdentifier } from '@/utils';
-import { useAuth, useTranslation } from '@/hooks';
-import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
+import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
+import { isDarkTheme, useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 
 
 export const SettingsPage: React.FC = () => {
   const { user, activeTenantId, hasRole } = useAuth();
+  const { canAction, isFullAccess } = usePermissions();
   const { t } = useTranslation();
-  const isDark = usePreferencesStore((s) => s.theme === 'dark');
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const isDeveloper = hasRole('Developer');
-  const isFullMenuAccess = Boolean(user?.isSystemUser || isDeveloper);
+  const isFullMenuAccess = Boolean(user?.isSystemUser || isDeveloper || isFullAccess);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const toastSuccess = useToastStore((s) => s.success);
   const toastError = useToastStore((s) => s.error);
 
-  const [tab, setTab] = useState('users');
+  const tabDefs = useMemo(
+    () => [
+      { key: 'users', label: 'Users', menuKey: 'settings' },
+      { key: 'roles', label: 'Roles', menuKey: 'roles' },
+      { key: 'user-roles', label: 'User Roles', menuKey: 'user_roles' },
+      { key: 'permissions', label: 'Role Permissions', menuKey: 'role_permissions' },
+      { key: 'menus', label: 'Menus', menuKey: 'menus', systemOnly: true },
+      { key: 'actions', label: 'Actions', menuKey: 'actions', systemOnly: true },
+      { key: 'menu-actions', label: 'Menu Actions', menuKey: 'menu_actions', systemOnly: true },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const [roles, setRoles] = useState<RoleDto[]>([]);
   const [users, setUsers] = useState<UserDto[]>([]);
   const [menus, setMenus] = useState<MenuDto[]>([]);
@@ -76,18 +89,24 @@ export const SettingsPage: React.FC = () => {
     }
   }, [getOrFetch, toastError]);
 
-  const loadMatrix = useCallback(async () => {
-    setLoadingMatrix(true);
-    try {
-      const items = await accessPermissionsService.getMatrix();
-      setMatrixMenus(items);
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not load assignable menu permissions.'));
-      setMatrixMenus([]);
-    } finally {
-      setLoadingMatrix(false);
-    }
-  }, [toastError]);
+  const loadMatrix = useCallback(
+    async (targetRoleId?: string) => {
+      setLoadingMatrix(true);
+      try {
+        const parsedRoleId = targetRoleId ? Number(targetRoleId) : undefined;
+        const items = await accessPermissionsService.getMatrix(
+          parsedRoleId && Number.isFinite(parsedRoleId) ? parsedRoleId : undefined
+        );
+        setMatrixMenus(items);
+      } catch (err) {
+        toastError(extractErrorMessage(err, 'Could not load assignable menu permissions.'));
+        setMatrixMenus([]);
+      } finally {
+        setLoadingMatrix(false);
+      }
+    },
+    [toastError]
+  );
 
   useEffect(() => {
     void loadLookups();
@@ -95,9 +114,9 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     if (tab === 'permissions') {
-      void loadMatrix();
+      void loadMatrix(selectedRoleId);
     }
-  }, [tab, activeTenantId, loadMatrix]);
+  }, [tab, activeTenantId, selectedRoleId, loadMatrix]);
 
   useEffect(() => {
     if (!selectedRoleId) {
@@ -273,23 +292,30 @@ export const SettingsPage: React.FC = () => {
   );
 
   const activeMenus = useMemo(() => menus.filter((m) => m.isActive), [menus]);
+  const rootMenuOptions = useMemo(
+    () =>
+      activeMenus
+        .filter((m) => !m.parentMenuId)
+        .map((m) => ({ value: m.menuId, label: `${m.menuName} (${m.menuKey})` })),
+    [activeMenus]
+  );
   const activeActions = useMemo(() => actions.filter((a) => a.isActive), [actions]);
+
+  const canManageMatrix = canAction('role_permissions', 'Edit') || canAction('role_permissions', 'Create');
+
+  if (visibleTabs.length === 0) {
+    return (
+      <Card title="Users & Access">
+        <p className="text-xs text-secondary py-4">
+          {t('You do not have permission to access any settings sections.')}
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'users', label: 'Users' },
-          { key: 'roles', label: 'Roles' },
-          { key: 'user-roles', label: 'User Roles' },
-          { key: 'permissions', label: 'Role Permissions' },
-          { key: 'menus', label: 'Menus' },
-          { key: 'actions', label: 'Actions' },
-          { key: 'menu-actions', label: 'Menu Actions' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'users' && (
         <CrudPanel<UserDto>
@@ -297,6 +323,9 @@ export const SettingsPage: React.FC = () => {
           addLabel="Create User"
           service={usersService}
           rowKey={(r) => r.userId}
+          canCreate={canAction('settings', 'Create')}
+          canEdit={canAction('settings', 'Edit')}
+          canDelete={canAction('settings', 'Delete')}
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
           mapRowToForm={(row) => ({
@@ -356,6 +385,9 @@ export const SettingsPage: React.FC = () => {
           addLabel="Create Role"
           service={rolesService}
           rowKey={(r) => r.roleId}
+          canCreate={canAction('roles', 'Create')}
+          canEdit={canAction('roles', 'Edit')}
+          canDelete={canAction('roles', 'Delete')}
           cacheInvalidatePrefix="lookup:roles"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => r.tenantId !== 0}
@@ -381,6 +413,9 @@ export const SettingsPage: React.FC = () => {
           addLabel="Assign Roles"
           service={userRolesCrudService}
           rowKey={(r) => r.userRoleId}
+          canCreate={canAction('user_roles', 'Create')}
+          canEdit={canAction('user_roles', 'Edit')}
+          canDelete={canAction('user_roles', 'Delete')}
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
           mapRowToForm={(row) => {
@@ -444,7 +479,7 @@ export const SettingsPage: React.FC = () => {
           }
           action={
             <div className="flex flex-wrap items-center gap-2">
-              {selectedRoleId && totalMatrixActionCount > 0 && (
+              {selectedRoleId && totalMatrixActionCount > 0 && canManageMatrix && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -454,14 +489,16 @@ export const SettingsPage: React.FC = () => {
                   {allMatrixSelected ? t('Clear All') : t('Select All')}
                 </Button>
               )}
-              <Button
-                size="sm"
-                disabled={!selectedRoleId || loadingMatrix || matrixMenus.length === 0}
-                isLoading={savingMatrix}
-                onClick={() => void handleSaveMatrix()}
-              >
-                Save Permissions
-              </Button>
+              {canManageMatrix && (
+                <Button
+                  size="sm"
+                  disabled={!selectedRoleId || loadingMatrix || matrixMenus.length === 0}
+                  isLoading={savingMatrix}
+                  onClick={() => void handleSaveMatrix()}
+                >
+                  Save Permissions
+                </Button>
+              )}
             </div>
           }
         >
@@ -488,7 +525,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface/85 backdrop-blur-[2px] p-4">
                   <CarLoader
                     dark={isDark}
-                    accentColor="#C4F000"
+                    accentColor="rgb(var(--trams-accent))"
                     speed={1.2}
                     label={loadingMatrix ? t('Loading menu permissions...') : t('Synchronizing role permissions...')}
                   />
@@ -507,28 +544,41 @@ export const SettingsPage: React.FC = () => {
                     const allChecked = menu.actions.length > 0 && checkedCount === menu.actions.length;
                     const someChecked = checkedCount > 0 && !allChecked;
 
+                    const isChildMenu = Boolean(menu.parentMenuId);
+
                     return (
                       <div
                         key={menu.menuId}
                         className={`rounded-2xl border transition ${
+                          isChildMenu ? 'ml-3 sm:ml-6 border-l-4 border-l-accent/60' : ''
+                        } ${
                           checkedCount > 0 ? 'border-accent-border bg-accent-soft/20' : 'border-line bg-surface'
                         }`}
                       >
                         <div className="px-4 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2">
-                          <label className="flex items-center gap-2.5 cursor-pointer select-none min-w-0">
+                          <label className={`flex flex-wrap items-center gap-2 select-none min-w-0 ${canManageMatrix ? 'cursor-pointer' : 'cursor-default'}`}>
                             <input
                               type="checkbox"
                               ref={(el) => {
                                 if (el) el.indeterminate = someChecked;
                               }}
                               checked={allChecked}
+                              disabled={!canManageMatrix}
                               onChange={() => toggleMenuAll(menu)}
-                              className="w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
+                              className="w-4 h-4 shrink-0 rounded border-line-strong accent-accent focus:ring-accent/40 disabled:opacity-60"
                             />
+                            {menu.parentMenuName && (
+                              <span className="text-xs font-medium text-secondary">
+                                {t(menu.parentMenuName)} ›
+                              </span>
+                            )}
                             <span className="text-sm font-semibold text-ink truncate">{t(menu.menuName)}</span>
                             <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-subtle text-secondary border border-line">
                               {menu.menuKey}
                             </span>
+                            {menu.isSystemMenu && (
+                              <Badge color="amber">System Only</Badge>
+                            )}
                           </label>
                           <Badge color={checkedCount > 0 ? 'lime' : 'slate'}>
                             {checkedCount} / {menu.actions.length}
@@ -542,7 +592,9 @@ export const SettingsPage: React.FC = () => {
                             return (
                               <label
                                 key={key}
-                                className={`border rounded-xl px-3 py-2.5 flex items-start gap-2.5 cursor-pointer transition ${
+                                className={`border rounded-xl px-3 py-2.5 flex items-start gap-2.5 transition ${
+                                  canManageMatrix ? 'cursor-pointer' : 'cursor-default opacity-80'
+                                } ${
                                   checked
                                     ? 'border-accent-border bg-accent-soft shadow-xs'
                                     : 'border-line bg-surface hover:border-line-strong'
@@ -551,8 +603,9 @@ export const SettingsPage: React.FC = () => {
                                 <input
                                   type="checkbox"
                                   checked={checked}
+                                  disabled={!canManageMatrix}
                                   onChange={() => toggleMenuAction(menu.menuId, act.actionId)}
-                                  className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
+                                  className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-accent focus:ring-accent/40"
                                 />
                                 <div className="min-w-0 flex-1">
                                   <p className="text-xs font-semibold text-ink break-words">{t(act.actionName)}</p>
@@ -576,7 +629,7 @@ export const SettingsPage: React.FC = () => {
         </Card>
       )}
 
-      {tab === 'menus' && (
+      {tab === 'menus' && isFullMenuAccess && (
         <CrudPanel<MenuDto>
           title="Navigation Menus"
           addLabel="Add Menu"
@@ -589,18 +642,47 @@ export const SettingsPage: React.FC = () => {
             void loadLookups();
           }}
           columns={[
-            { key: 'name', header: 'Menu Name', render: (r) => <span className="font-medium text-ink">{r.menuName}</span> },
+            {
+              key: 'name',
+              header: 'Menu Name',
+              render: (r) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {r.parentMenuName && <span className="text-xs text-secondary">{r.parentMenuName} ›</span>}
+                  <span className="font-medium text-ink">{r.menuName}</span>
+                </div>
+              ),
+            },
             { key: 'key', header: 'Menu Key', render: (r) => <span className="font-mono text-xs">{r.menuKey}</span> },
+            {
+              key: 'scope',
+              header: 'Scope',
+              render: (r) => (
+                <Badge color={r.isSystemMenu ? 'amber' : 'lime'}>
+                  {r.isSystemMenu ? 'System Only' : r.parentMenuId ? 'Sub-Menu' : 'Tenant Menu'}
+                </Badge>
+              ),
+            },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
-            { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Vehicles' },
-            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. vehicles', validate: validateKeyIdentifier },
+            { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Fuel Types' },
+            { name: 'menuKey', label: 'Menu Key', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. fuel_types', validate: validateKeyIdentifier },
+            {
+              name: 'parentMenuId',
+              label: 'Parent Menu (optional)',
+              type: 'select',
+              numericSelect: true,
+              clearable: true,
+              placeholder: 'Top-level menu (none)...',
+              options: rootMenuOptions,
+            },
+            { name: 'displayOrder', label: 'Display Order', type: 'number', min: 0, max: 999, defaultValue: 0 },
+            { name: 'isSystemMenu', label: 'System-Only Menu (Developer Only)', type: 'checkbox', defaultValue: false },
           ]}
         />
       )}
 
-      {tab === 'actions' && (
+      {tab === 'actions' && isFullMenuAccess && (
         <CrudPanel<ActionDto>
           title="System Actions"
           addLabel="Add Action"
@@ -625,7 +707,7 @@ export const SettingsPage: React.FC = () => {
         />
       )}
 
-      {tab === 'menu-actions' && (
+      {tab === 'menu-actions' && isFullMenuAccess && (
         <CrudPanel<MenuActionMappingDto>
           title="Menu-Action Mappings"
           addLabel="Link Menu & Actions"
@@ -658,7 +740,12 @@ export const SettingsPage: React.FC = () => {
               numericSelect: true,
               required: true,
               disabledOnEdit: true,
-              options: activeMenus.map((m) => ({ value: m.menuId, label: `${m.menuName} (${m.menuKey})` })),
+              options: activeMenus.map((m) => ({
+                value: m.menuId,
+                label: m.parentMenuName
+                  ? `${m.parentMenuName} › ${m.menuName} (${m.menuKey})`
+                  : `${m.menuName} (${m.menuKey})`,
+              })),
               onChangeEffect: (nextVal, _form, isEdit) => {
                 if (isEdit) return {};
                 const mappedActionIds = menuActions

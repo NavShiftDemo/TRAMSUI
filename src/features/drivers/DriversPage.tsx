@@ -3,6 +3,7 @@ import { CrudPanel } from '@/components/common';
 import { Badge } from '@/components/ui';
 import { driversService, usersService } from '@/services/modules.service';
 import { DriverOperatorDto, UserDto } from '@/types';
+import { usePermissions } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -12,6 +13,7 @@ import {
 } from '@/utils';
 
 export const DriversPage: React.FC = () => {
+  const { canAction } = usePermissions();
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const [users, setUsers] = useState<UserDto[]>([]);
 
@@ -28,6 +30,9 @@ export const DriversPage: React.FC = () => {
         addLabel="Add Driver Profile"
         service={driversService}
         rowKey={(r) => r.driverOperatorId}
+        canCreate={canAction('drivers', 'Create')}
+        canEdit={canAction('drivers', 'Edit')}
+        canDelete={canAction('drivers', 'Delete')}
         cacheInvalidatePrefix="lookup:drivers"
         columns={[
           { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-ink">{r.driverName || `User #${r.userId}`}</span> },

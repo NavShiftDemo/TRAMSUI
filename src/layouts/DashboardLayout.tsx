@@ -21,53 +21,93 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { APP_NAME, ROUTES } from '../constants';
-import { useAuth } from '../hooks/useAuth';
+import { APP_NAME, LOGO_SRC, ROUTES } from '../constants';
+import { useAuth, usePermissions } from '../hooks';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from '@/components/common';
 import { errorLogger } from '@/services/errorLogger.service';
 
 interface NavGroup {
   title: string;
-  items: { label: string; path: string; icon: React.ComponentType<{ className?: string }> }[];
+  items: {
+    label: string;
+    path: string;
+    menuKeys: string[];
+    icon: React.ComponentType<{ className?: string }>;
+  }[];
 }
 
 const navGroups: NavGroup[] = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', path: ROUTES.DASHBOARD, icon: LayoutDashboard },
-      { label: 'Organizations', path: ROUTES.ORGANIZATIONS, icon: Building2 },
+      { label: 'Dashboard', path: ROUTES.DASHBOARD, menuKeys: ['dashboard'], icon: LayoutDashboard },
+      { label: 'Organizations', path: ROUTES.ORGANIZATIONS, menuKeys: ['organizations'], icon: Building2 },
     ],
   },
   {
     title: 'Fleet',
     items: [
-      { label: 'Vehicles', path: ROUTES.VEHICLES, icon: Truck },
-      { label: 'Implements', path: ROUTES.IMPLEMENTS, icon: Cog },
-      { label: 'Drivers', path: ROUTES.DRIVERS, icon: Users },
+      {
+        label: 'Vehicles',
+        path: ROUTES.VEHICLES,
+        menuKeys: ['vehicles', 'vehicle_categories', 'vehicle_types', 'vehicle_brands', 'fuel_types'],
+        icon: Truck,
+      },
+      {
+        label: 'Implements',
+        path: ROUTES.IMPLEMENTS,
+        menuKeys: ['implements', 'implementation_masters'],
+        icon: Cog,
+      },
+      { label: 'Drivers', path: ROUTES.DRIVERS, menuKeys: ['drivers'], icon: Users },
     ],
   },
   {
     title: 'Operations',
     items: [
-      { label: 'Jobs & Billing', path: ROUTES.JOBS, icon: ClipboardList },
-      { label: 'Maintenance', path: ROUTES.MAINTENANCE, icon: Wrench },
-      { label: 'Expenses', path: ROUTES.EXPENSES, icon: Receipt },
+      {
+        label: 'Jobs & Billing',
+        path: ROUTES.JOBS,
+        menuKeys: ['jobs', 'waiting_charges', 'rate_cards', 'job_payments'],
+        icon: ClipboardList,
+      },
+      { label: 'Maintenance', path: ROUTES.MAINTENANCE, menuKeys: ['maintenance', 'maintenance_types'], icon: Wrench },
+      { label: 'Expenses', path: ROUTES.EXPENSES, menuKeys: ['expenses', 'expense_categories'], icon: Receipt },
     ],
   },
   {
     title: 'Finance',
     items: [
-      { label: 'Payroll & Accounts', path: ROUTES.FINANCIALS, icon: Wallet },
-      { label: 'Reports', path: ROUTES.REPORTS, icon: BarChart3 },
+      {
+        label: 'Payroll & Accounts',
+        path: ROUTES.FINANCIALS,
+        menuKeys: ['financials', 'salary_configs', 'bank_accounts'],
+        icon: Wallet,
+      },
+      {
+        label: 'Reports',
+        path: ROUTES.REPORTS,
+        menuKeys: ['reports', 'vehicle_utilization_report', 'driver_payroll_report'],
+        icon: BarChart3,
+      },
     ],
   },
   {
     title: 'Administration',
     items: [
-      { label: 'System Logs', path: ROUTES.AUDIT_LOGS, icon: ShieldAlert },
-      { label: 'Users & Access', path: ROUTES.SETTINGS, icon: Settings },
+      {
+        label: 'System Logs',
+        path: ROUTES.AUDIT_LOGS,
+        menuKeys: ['audit_logs', 'data_audits', 'client_error_cache', 'login_history', 'table_catalog'],
+        icon: ShieldAlert,
+      },
+      {
+        label: 'Users & Access',
+        path: ROUTES.SETTINGS,
+        menuKeys: ['settings', 'roles', 'user_roles', 'role_permissions', 'menus', 'actions', 'menu_actions'],
+        icon: Settings,
+      },
     ],
   },
 ];
@@ -81,7 +121,19 @@ function getInitials(name?: string | null): string {
 
 export const DashboardLayout: React.FC = () => {
   const { user, activeTenantId, logout } = useAuth();
+  const { canAccessAny } = usePermissions();
   const { t } = useTranslation();
+
+  const visibleNavGroups = useMemo(
+    () =>
+      navGroups
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => canAccessAny(item.menuKeys)),
+        }))
+        .filter((group) => group.items.length > 0),
+    [canAccessAny]
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -131,29 +183,33 @@ export const DashboardLayout: React.FC = () => {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div
-      className={`trams-sidebar-shell flex flex-col h-full bg-[#141711] text-[#E5E8DF] border-r border-[#30342C] transition-all duration-200 ${
+      className={`trams-sidebar-shell flex flex-col h-full bg-sidebar text-sidebar-text border-r border-sidebar-border transition-all duration-200 ${
         isCollapsed ? 'w-[76px]' : 'w-64 max-w-[85vw]'
       }`}
     >
       {/* Brand Bar */}
       <div
-        className={`h-16 flex items-center border-b border-[#30342C] shrink-0 ${
+        className={`h-16 flex items-center border-b border-sidebar-border shrink-0 ${
           isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
         <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-[#C4F000]/40 shrink-0">
-            T
+          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+            <img
+              src={LOGO_SRC}
+              alt={`${APP_NAME} logo`}
+              className="w-full h-full object-contain rounded-full"
+            />
           </div>
           {!isCollapsed && (
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h2 className="text-sm font-bold tracking-wider leading-none text-white">{APP_NAME}</h2>
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#C4F000]/15 text-[#C4F000] border border-[#C4F000]/35">
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/35">
                   ERP
                 </span>
               </div>
-              <p className="text-[11px] text-[#A5AAA0] truncate max-w-[140px] mt-1">
+              <p className="text-[11px] text-sidebar-muted truncate max-w-[140px] mt-1">
                 {user?.tenantName || 'Fleet Operations'}
               </p>
             </div>
@@ -163,7 +219,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-[#A5AAA0] hover:text-white hover:bg-[#252922]"
+            className="lg:hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-sidebar-muted hover:text-white hover:bg-sidebar-hover"
             aria-label="Close navigation menu"
           >
             <X className="w-4 h-4" />
@@ -173,14 +229,14 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Navigation Links */}
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-        {navGroups.map((group) => (
+        {visibleNavGroups.map((group) => (
           <div key={group.title}>
             {!isCollapsed ? (
-              <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#92988C]">
+              <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-sidebar-muted/85">
                 {t(group.title)}
               </p>
             ) : (
-              <div className="my-2 mx-3 border-t border-[#30342C]" />
+              <div className="my-2 mx-3 border-t border-sidebar-border" />
             )}
             <div className="space-y-0.5">
               {group.items.map(({ label, path, icon: Icon }) => (
@@ -191,12 +247,12 @@ export const DashboardLayout: React.FC = () => {
                   onClick={() => setMobileOpen(false)}
                   title={isCollapsed ? t(label) : undefined}
                   className={({ isActive }) =>
-                    `group flex items-center rounded-xl text-xs transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C4F000] ${
+                    `group flex items-center rounded-xl text-xs transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       isCollapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
                     } ${
                       isActive
-                        ? 'bg-[#C4F000] text-[#141711] font-semibold shadow-sm'
-                        : 'font-medium text-[#E5E8DF] hover:bg-[#252922] hover:text-white'
+                        ? 'bg-accent text-accent-ink font-semibold shadow-sm'
+                        : 'font-medium text-sidebar-text hover:bg-sidebar-hover hover:text-white'
                     }`
                   }
                 >
@@ -204,7 +260,7 @@ export const DashboardLayout: React.FC = () => {
                     <>
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
-                          isActive ? 'text-[#141711]' : 'text-[#A5AAA0] group-hover:text-[#E5E8DF]'
+                          isActive ? 'text-accent-ink' : 'text-sidebar-muted group-hover:text-sidebar-text'
                         }`}
                       />
                       {!isCollapsed && <span className="truncate">{t(label)}</span>}
@@ -218,20 +274,20 @@ export const DashboardLayout: React.FC = () => {
       </nav>
 
       {/* Account Footer */}
-      <div className="p-3 border-t border-[#30342C] bg-[#191B17]">
+      <div className="p-3 border-t border-sidebar-border bg-sidebar-surface">
         <div
           className={`flex items-center ${
             isCollapsed ? 'flex-col gap-2' : 'justify-between gap-2.5'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#252922] border border-[#30342C] text-[#C4F000] text-xs font-bold flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-sidebar-hover border border-sidebar-border text-accent text-xs font-bold flex items-center justify-center shrink-0">
               {userInitials}
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{user?.name || 'User'}</p>
-                <p className="text-[11px] text-[#A5AAA0] truncate">
+                <p className="text-[11px] text-sidebar-muted truncate">
                   {user?.roles?.join(', ') || 'Authenticated'}
                 </p>
               </div>
@@ -340,7 +396,7 @@ export const DashboardLayout: React.FC = () => {
             )}
 
             <div className="hidden 2xl:flex items-center gap-2 pl-2 border-l border-line">
-              <div className="w-7 h-7 rounded-lg bg-charcoal text-accent border border-[#30342C] text-[11px] font-semibold flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-sidebar-surface text-accent border border-sidebar-border text-[11px] font-semibold flex items-center justify-center">
                 {userInitials}
               </div>
               <div className="text-right leading-tight max-w-[150px]">

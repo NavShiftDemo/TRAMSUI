@@ -15,8 +15,9 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Moon, Sun, Truck } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
+import { LOGO_SRC } from '@/constants';
 import { cn } from '@/lib/utils';
 import fleetShowcaseImg from '@/assets/images/fleet-showcase.jpg';
 
@@ -180,8 +181,12 @@ export function SmokeLogin({
           />
 
           <motion.div {...rise(0)} className="absolute left-4 right-4 top-4 sm:left-7 sm:right-7 sm:top-7 flex items-center gap-2.5 sm:gap-3 z-10 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center shadow-sm shrink-0">
-              <Truck className="w-4 h-4" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+              <img
+                src={LOGO_SRC}
+                alt={`${brand} logo`}
+                className="w-full h-full object-contain rounded-full"
+              />
             </div>
             <div className="leading-tight min-w-0 flex-1">
               <span className="text-sm sm:text-[15px] font-bold tracking-wider block text-[#F5F6F6]">
@@ -229,6 +234,24 @@ export function SmokeLogin({
         )}
 
         <div className="w-full max-w-[380px]">
+          <motion.div {...rise(2)} className="mb-4 flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-[var(--line)] shadow-sm overflow-hidden shrink-0">
+              <img
+                src={LOGO_SRC}
+                alt={`${brand} logo`}
+                className="w-full h-full object-contain rounded-full"
+              />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <span className="text-sm font-bold tracking-wider uppercase text-[var(--ink)] block">
+                {brand}
+              </span>
+              <span className="text-[11px] font-medium text-[var(--muted)] block truncate">
+                {brandSubtitle}
+              </span>
+            </div>
+          </motion.div>
+
           <motion.div
             {...rise(2)}
             className="mb-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)]"

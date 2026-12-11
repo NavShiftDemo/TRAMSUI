@@ -88,6 +88,8 @@ export interface AllowedMenu {
   menuId: number;
   menuKey: string;
   menuName: string;
+  parentMenuId?: number | null;
+  displayOrder?: number;
   actions: string[];
 }
 
@@ -218,6 +220,10 @@ export interface MenuDto {
   menuId: number;
   menuName: string;
   menuKey: string;
+  parentMenuId?: number | null;
+  parentMenuName?: string | null;
+  isSystemMenu?: boolean;
+  displayOrder?: number;
   isActive: boolean;
   createdAt: string;
 }
@@ -235,6 +241,7 @@ export interface MenuActionMappingDto {
   menuId: number;
   menuName?: string | null;
   menuKey?: string | null;
+  parentMenuId?: number | null;
   actionId: number;
   actionName?: string | null;
   isActive: boolean;
@@ -272,6 +279,10 @@ export interface PermissionMatrixMenuDto {
   menuId: number;
   menuName: string;
   menuKey: string;
+  parentMenuId?: number | null;
+  parentMenuName?: string | null;
+  isSystemMenu?: boolean;
+  displayOrder?: number;
   actions: PermissionMatrixActionDto[];
 }
 
@@ -394,6 +405,19 @@ export interface VehicleMaintenanceRecordDto {
   createdAt: string;
 }
 
+export interface VehicleMaintenanceFilter extends PaginationQuery {
+  vehicleId?: number;
+  maintenanceTypeId?: number;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface ImplementAssetFilter extends PaginationQuery {
+  ImplementMasterId?: number;
+  Status?: AssetStatus;
+  OwnershipType?: OwnerShipType;
+}
+
 export interface ExpenseCategoryDto {
   expenseCategoryId: number;
   tenantId: number;
@@ -401,6 +425,16 @@ export interface ExpenseCategoryDto {
   description?: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface ExpenseFilter extends PaginationQuery {
+  ExpenseCategoryId?: number;
+  VehicleId?: number;
+  VehicleMaintenanceRecordId?: number;
+  IsForVehicle?: boolean;
+  FromDate?: string;
+  ToDate?: string;
+  PaymentMode?: string;
 }
 
 export interface ExpenseDto {
@@ -420,6 +454,20 @@ export interface ExpenseDto {
   billNumber?: string | null;
   description?: string | null;
   createdAt: string;
+}
+
+export interface ExpenseMutationPayload {
+  expenseCategoryId: number;
+  isForVehicle: boolean;
+  vehicleId: number | null;
+  vehicleMaintenanceRecordId: number | null;
+  expenseDate: string;
+  title: string;
+  amount: number;
+  paymentMode: string;
+  vendorName: string | null;
+  billNumber: string | null;
+  description: string | null;
 }
 
 export interface ExpenseSummaryDto {
@@ -649,7 +697,15 @@ export interface CachedClientError {
 }
 
 export type AppLanguage = 'en' | 'ta' | 'hi';
-export type AppTheme = 'light' | 'dark';
+export type AppTheme =
+  | 'light'
+  | 'corporate-slate'
+  | 'ocean-teal'
+  | 'warm-amber'
+  | 'royal-violet'
+  | 'dark'
+  | 'midnight-indigo'
+  | 'dark-obsidian';
 export type VoiceLanguage = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN';
 
 export interface ChangePasswordRequest {

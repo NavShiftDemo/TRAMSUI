@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { DataTable } from '@/components/common';
 import { Badge, Button, DatePicker, Tabs } from '@/components/ui';
-import { usePaginatedResource } from '@/hooks/usePaginatedResource';
+import { usePaginatedResource, usePermittedTabs } from '@/hooks';
 import { reportsService } from '@/services/modules.service';
 import {
   DriverPayrollReportRowDto,
@@ -11,7 +11,15 @@ import {
 import { formatCurrency, formatDateTime, toApiDateOnly } from '@/utils';
 
 export const ReportsPage: React.FC = () => {
-  const [tab, setTab] = useState<'financial' | 'vehicles' | 'drivers'>('financial');
+  const tabDefs = useMemo(
+    () => [
+      { key: 'financial', label: 'Financial Statement', menuKey: 'reports' },
+      { key: 'vehicles', label: 'Vehicle Utilization', menuKey: 'vehicle_utilization_report' },
+      { key: 'drivers', label: 'Driver Payroll', menuKey: 'driver_payroll_report' },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
@@ -28,15 +36,7 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={(k) => setTab(k as typeof tab)}
-        tabs={[
-          { key: 'financial', label: 'Financial Statement' },
-          { key: 'vehicles', label: 'Vehicle Utilization' },
-          { key: 'drivers', label: 'Driver Payroll' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'financial' && (
         <DataTable

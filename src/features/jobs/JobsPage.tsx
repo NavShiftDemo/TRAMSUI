@@ -26,7 +26,7 @@ import {
   VehicleDto,
 } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
-import { useTranslation } from '@/hooks';
+import { useTranslation, usePermissions, usePermittedTabs } from '@/hooks';
 import {
   extractErrorMessage,
   formatCurrency,
@@ -52,7 +52,17 @@ const settlementOptions = [
 
 export const JobsPage: React.FC = () => {
   const { t } = useTranslation();
-  const [tab, setTab] = useState('jobs');
+  const { canAction } = usePermissions();
+  const tabDefs = useMemo(
+    () => [
+      { key: 'jobs', label: 'Jobs', menuKey: 'jobs' },
+      { key: 'waiting', label: 'Waiting Charges', menuKey: 'waiting_charges' },
+      { key: 'rate-cards', label: 'Rate Cards', menuKey: 'rate_cards' },
+      { key: 'payments', label: 'Job Payments', menuKey: 'job_payments' },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
@@ -393,16 +403,7 @@ export const JobsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'jobs', label: 'Jobs' },
-          { key: 'waiting', label: 'Waiting Charges' },
-          { key: 'rate-cards', label: 'Rate Cards' },
-          { key: 'payments', label: 'Job Payments' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'jobs' && (
         <div className="space-y-4">
@@ -440,6 +441,9 @@ export const JobsPage: React.FC = () => {
             addLabel="Create Job"
             service={jobsService}
             rowKey={(r) => r.jobId}
+            canCreate={canAction('jobs', 'Create')}
+            canEdit={canAction('jobs', 'Edit')}
+            canDelete={canAction('jobs', 'Delete')}
             searchPlaceholder="Search job key, vehicle, driver, or customer..."
             cacheInvalidatePrefix="lookup:jobs"
             extraQuery={jobExtraQuery}
@@ -619,6 +623,9 @@ export const JobsPage: React.FC = () => {
           addLabel="Add Waiting Charge"
           service={additionalJobsService}
           rowKey={(r) => r.waitingId}
+          canCreate={canAction('waiting_charges', 'Create')}
+          canEdit={canAction('waiting_charges', 'Edit')}
+          canDelete={canAction('waiting_charges', 'Delete')}
           cacheInvalidatePrefix="lookup:jobs"
           extraQuery={waitingExtraQuery}
           onSaved={() => void loadLookups()}
@@ -693,6 +700,9 @@ export const JobsPage: React.FC = () => {
           addLabel="Add Rate Card"
           service={rateCardsService}
           rowKey={(r) => r.rateCardId}
+          canCreate={canAction('rate_cards', 'Create')}
+          canEdit={canAction('rate_cards', 'Edit')}
+          canDelete={canAction('rate_cards', 'Delete')}
           cacheInvalidatePrefix="lookup:rate-cards"
           extraQuery={rateExtraQuery}
           onSaved={() => void loadLookups()}
@@ -825,6 +835,9 @@ export const JobsPage: React.FC = () => {
           addLabel="Record Payment"
           service={jobPaymentsService}
           rowKey={(r) => r.jobPaymentId}
+          canCreate={canAction('job_payments', 'Create')}
+          canEdit={canAction('job_payments', 'Edit')}
+          canDelete={canAction('job_payments', 'Delete')}
           extraQuery={paymentExtraQuery}
           filters={
             <div className="w-full sm:w-48">

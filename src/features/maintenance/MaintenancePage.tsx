@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
@@ -7,14 +7,22 @@ import {
   vehiclesService,
 } from '@/services/modules.service';
 import { MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage, formatVehicleOptionLabel, todayInputDate } from '@/utils';
 
 export const MaintenancePage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { canAction } = usePermissions();
   const isDeveloper = hasRole('Developer');
-  const [tab, setTab] = useState('records');
+  const tabDefs = useMemo(
+    () => [
+      { key: 'records', label: 'Service Records', menuKey: 'maintenance' },
+      { key: 'types', label: 'Maintenance Types', menuKey: 'maintenance_types' },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const invalidate = useCacheStore((s) => s.invalidate);
   const toastSuccess = useToastStore((s) => s.success);
@@ -57,14 +65,7 @@ export const MaintenancePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'records', label: 'Service Records' },
-          { key: 'types', label: 'Maintenance Types' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'records' && (
         <CrudPanel<VehicleMaintenanceRecordDto>
@@ -72,13 +73,16 @@ export const MaintenancePage: React.FC = () => {
           addLabel="Log Service Record"
           service={maintenanceRecordsService}
           rowKey={(r) => r.vehicleMaintenanceRecordId}
+          canCreate={canAction('maintenance', 'Create')}
+          canEdit={canAction('maintenance', 'Edit')}
+          canDelete={canAction('maintenance', 'Delete')}
           columns={[
             { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
             { key: 'type', header: 'Service Type', render: (r) => <Badge color="amber">{r.maintenanceName || `#${r.maintenanceTypeId}`}</Badge> },
             { key: 'date', header: 'Service Date', render: (r) => r.serviceDate },
             { key: 'read', header: 'Reading', render: (r) => r.serviceReading ?? '-' },
             { key: 'next', header: 'Next Reading', render: (r) => r.nextServiceReading ?? '-' },
-            { key: 'prov', header: 'Provider / By', render: (r) => r.serviceProviderName || r.servicePerformedBy || '-' },
+            { key: 'perf', header: 'Performed By', render: (r) => r.servicePerformedBy || r.serviceProviderName || '-' },
           ]}
           fields={[
             {
@@ -133,6 +137,9 @@ export const MaintenancePage: React.FC = () => {
           addLabel="Add Maintenance Type"
           service={maintenanceTypesService}
           rowKey={(r) => r.maintenanceTypeId}
+          canCreate={canAction('maintenance_types', 'Create')}
+          canEdit={canAction('maintenance_types', 'Edit')}
+          canDelete={canAction('maintenance_types', 'Delete')}
           cacheInvalidatePrefix="lookup:maint-types"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}

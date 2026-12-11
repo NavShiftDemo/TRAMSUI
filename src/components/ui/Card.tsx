@@ -46,7 +46,7 @@ interface StatCardProps {
 }
 
 const cardSurfaceStyles: Record<StatCardAccent, string> = {
-  lime: 'bg-[#F5FCE4] border-[#DCECA4] dark:bg-[#1E2316] dark:border-[#414F16]',
+  lime: 'bg-accent-soft/65 border-accent-border dark:bg-accent-soft/55 dark:border-accent-border',
   emerald: 'bg-[#EFFBF5] border-[#C5EEDB] dark:bg-[#16221C] dark:border-[#1F4A35]',
   info: 'bg-[#EEF8FD] border-[#C1E4F4] dark:bg-[#152026] dark:border-[#1E465B]',
   warning: 'bg-[#FEF7EC] border-[#F6DFB5] dark:bg-[#231E15] dark:border-[#533D18]',
@@ -56,27 +56,27 @@ const cardSurfaceStyles: Record<StatCardAccent, string> = {
 };
 
 const iconBoxStyles: Record<StatCardAccent, string> = {
-  lime: 'bg-[#C4F000] text-[#141711] ring-[#A8CF00]/60',
+  lime: 'bg-accent text-accent-ink ring-accent-border/60',
   emerald: 'bg-[#16A36A] text-white ring-[#16A36A]/30',
   info: 'bg-[#159BD0] text-white ring-[#159BD0]/30',
   warning: 'bg-[#E69A24] text-[#141711] ring-[#E69A24]/30',
   danger: 'bg-[#DC5252] text-white ring-[#DC5252]/30',
-  charcoal: 'bg-[#141711] text-[#C4F000] ring-[#30342C]',
+  charcoal: 'bg-sidebar text-accent ring-sidebar-border',
   slate: 'bg-elevated text-ink ring-line',
 };
 
 const topBarStyles: Record<StatCardAccent, string> = {
-  lime: 'bg-[#C4F000]',
+  lime: 'bg-accent',
   emerald: 'bg-[#16A36A]',
   info: 'bg-[#159BD0]',
   warning: 'bg-[#E69A24]',
   danger: 'bg-[#DC5252]',
-  charcoal: 'bg-[#141711] dark:bg-[#C4F000]',
+  charcoal: 'bg-sidebar dark:bg-accent',
   slate: 'bg-line-strong',
 };
 
 const pillStyles: Record<StatCardAccent, string> = {
-  lime: 'bg-[#E7F6AD] text-[#3B4E00] border-[#C8E464] dark:bg-[#C4F000]/15 dark:text-[#C4F000] dark:border-[#C4F000]/30',
+  lime: 'bg-accent-soft text-accent-text border-accent-border',
   emerald: 'bg-[#D8F5E7] text-[#0E6A44] border-[#A7E4C7] dark:bg-[#16A36A]/20 dark:text-[#4ADE9B] dark:border-[#16A36A]/35',
   info: 'bg-[#D9EFF9] text-[#0E6B90] border-[#A6DAF0] dark:bg-[#159BD0]/20 dark:text-[#57C3EC] dark:border-[#159BD0]/35',
   warning: 'bg-[#FCEAD0] text-[#8E5908] border-[#F0CD8E] dark:bg-[#E69A24]/20 dark:text-[#FBBF5C] dark:border-[#E69A24]/35',

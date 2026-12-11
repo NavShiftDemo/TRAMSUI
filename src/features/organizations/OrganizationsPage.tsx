@@ -3,14 +3,15 @@ import { CrudPanel, GeneratedCodeBanner } from '@/components/common';
 import { Badge } from '@/components/ui';
 import { tenantsService } from '@/services/modules.service';
 import { TenantDto } from '@/types';
-import { useAuth, useTranslation } from '@/hooks';
+import { useAuth, usePermissions, useTranslation } from '@/hooks';
 import { formatDateTime } from '@/utils';
 
 export const OrganizationsPage: React.FC = () => {
   const { user, activeTenantId, hasRole, setUser } = useAuth();
+  const { canAction } = usePermissions();
   const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
-  const canEditOrg = isDeveloper || hasRole('Owner', 'Admin');
+  const canEditOrg = (isDeveloper || hasRole('Owner', 'Admin')) && canAction('organizations', 'Edit');
   const [lastCreatedTenant, setLastCreatedTenant] = useState<TenantDto | null>(null);
 
   const tenantExtraQuery = useMemo(

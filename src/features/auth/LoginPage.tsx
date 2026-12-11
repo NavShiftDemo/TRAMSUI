@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { SmokeLogin } from '@/components/ui/smoke-login';
 import { APP_FULL_NAME, APP_NAME, ROUTES } from '@/constants';
 import { authService } from '@/services/auth.service';
+import { getLandingRouteForUser } from '@/hooks/usePermissions';
 import { useAuthStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
@@ -42,10 +43,7 @@ export const LoginPage: React.FC = () => {
       setSession(token, userProfile);
       toastSuccess(`Welcome back, ${userProfile.name}!`);
 
-      const roles = userProfile.roles || [];
-      const isDriverOnly =
-        roles.length > 0 && roles.every((r) => r.toLowerCase() === 'driver');
-      navigate(isDriverOnly ? ROUTES.DRIVER_PORTAL : ROUTES.DASHBOARD, { replace: true });
+      navigate(getLandingRouteForUser(userProfile), { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err, 'Invalid email or password.'));
     }

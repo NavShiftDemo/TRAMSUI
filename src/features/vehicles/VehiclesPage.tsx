@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
@@ -18,7 +18,7 @@ import {
   VehicleMasterStatus,
   VehicleTypeDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -50,8 +50,19 @@ const assetStatusOptions = [
 
 export const VehiclesPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { canAction } = usePermissions();
   const isDeveloper = hasRole('Developer');
-  const [tab, setTab] = useState('vehicles');
+  const tabDefs = useMemo(
+    () => [
+      { key: 'vehicles', label: 'Vehicles', menuKey: 'vehicles' },
+      { key: 'categories', label: 'Categories', menuKey: 'vehicle_categories' },
+      { key: 'types', label: 'Types', menuKey: 'vehicle_types' },
+      { key: 'brands', label: 'Brands', menuKey: 'vehicle_brands' },
+      { key: 'fuels', label: 'Fuel Types', menuKey: 'fuel_types' },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const invalidate = useCacheStore((s) => s.invalidate);
   const toastSuccess = useToastStore((s) => s.success);
@@ -179,17 +190,7 @@ export const VehiclesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'vehicles', label: 'Vehicles' },
-          { key: 'categories', label: 'Categories' },
-          { key: 'types', label: 'Types' },
-          { key: 'brands', label: 'Brands' },
-          { key: 'fuels', label: 'Fuel Types' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'vehicles' && (
         <CrudPanel<VehicleDto>
@@ -197,6 +198,9 @@ export const VehiclesPage: React.FC = () => {
           addLabel="Add Vehicle"
           service={vehiclesService}
           rowKey={(r) => r.vehicleId}
+          canCreate={canAction('vehicles', 'Create')}
+          canEdit={canAction('vehicles', 'Edit')}
+          canDelete={canAction('vehicles', 'Delete')}
           cacheInvalidatePrefix="lookup:vehicles"
           columns={[
             { key: 'num', header: 'Vehicle No.', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber}</span> },
@@ -296,6 +300,9 @@ export const VehiclesPage: React.FC = () => {
           addLabel="Add Category"
           service={vehicleCategoriesService}
           rowKey={(r) => r.vehicleCategoryId}
+          canCreate={canAction('vehicle_categories', 'Create')}
+          canEdit={canAction('vehicle_categories', 'Edit')}
+          canDelete={canAction('vehicle_categories', 'Delete')}
           cacheInvalidatePrefix="lookup:vehicle-categories"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
@@ -321,6 +328,9 @@ export const VehiclesPage: React.FC = () => {
           addLabel="Add Type"
           service={vehicleTypesService}
           rowKey={(r) => r.vehicleTypeId}
+          canCreate={canAction('vehicle_types', 'Create')}
+          canEdit={canAction('vehicle_types', 'Edit')}
+          canDelete={canAction('vehicle_types', 'Delete')}
           cacheInvalidatePrefix="lookup:vehicle-types"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
@@ -357,6 +367,9 @@ export const VehiclesPage: React.FC = () => {
           addLabel="Add Brand"
           service={vehicleBrandsService}
           rowKey={(r) => r.vehicleBrandId}
+          canCreate={canAction('vehicle_brands', 'Create')}
+          canEdit={canAction('vehicle_brands', 'Edit')}
+          canDelete={canAction('vehicle_brands', 'Delete')}
           cacheInvalidatePrefix="lookup:vehicle-brands"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
@@ -382,6 +395,9 @@ export const VehiclesPage: React.FC = () => {
           addLabel="Add Fuel Type"
           service={fuelTypesService}
           rowKey={(r) => r.fuelTypeId}
+          canCreate={canAction('fuel_types', 'Create')}
+          canEdit={canAction('fuel_types', 'Edit')}
+          canDelete={canAction('fuel_types', 'Delete')}
           cacheInvalidatePrefix="lookup:fuel-types"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}

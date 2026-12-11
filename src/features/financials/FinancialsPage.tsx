@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
@@ -15,6 +15,7 @@ import {
   UnitsType,
   UserDto,
 } from '@/types';
+import { usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -24,8 +25,21 @@ import {
   validateBankAccountNo,
   validateCurrencyAmount,
   validateIfscCode,
-  validateWholeNumber,
 } from '@/utils';
+
+function formatMaskedAccountNo(accountNo?: string | null, nonencrypted?: number): string {
+  const raw = (accountNo || '').trim();
+  if (raw.includes('*') || raw.includes('#')) {
+    return raw;
+  }
+  if (/^\d{4,}$/.test(raw)) {
+    return `${'*'.repeat(Math.max(4, raw.length - 4))}${raw.slice(-4)}`;
+  }
+  if (nonencrypted !== undefined && nonencrypted !== null && nonencrypted > 0) {
+    return `********${String(nonencrypted).padStart(4, '0')}`;
+  }
+  return raw || '-';
+}
 
 const txTypeOptions = [
   { value: TransactionType.Salary, label: 'Salary' },
@@ -44,7 +58,16 @@ const salaryUnitOptions = [
 ];
 
 export const FinancialsPage: React.FC = () => {
-  const [tab, setTab] = useState('tallies');
+  const { canAction } = usePermissions();
+  const tabDefs = useMemo(
+    () => [
+      { key: 'tallies', label: 'Amount Tallies', menuKey: 'financials' },
+      { key: 'salaries', label: 'Salary Configs', menuKey: 'salary_configs' },
+      { key: 'accounts', label: 'Bank Accounts', menuKey: 'bank_accounts' },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const [users, setUsers] = useState<UserDto[]>([]);
 
@@ -56,15 +79,7 @@ export const FinancialsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'tallies', label: 'Amount Tallies' },
-          { key: 'salaries', label: 'Salary Configs' },
-          { key: 'accounts', label: 'Bank Accounts' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'tallies' && (
         <CrudPanel<AmountTallyDto>
@@ -72,6 +87,9 @@ export const FinancialsPage: React.FC = () => {
           addLabel="Record Tally"
           service={amountTalliesService}
           rowKey={(r) => r.amountTallyId}
+          canCreate={canAction('financials', 'Create')}
+          canEdit={canAction('financials', 'Edit')}
+          canDelete={canAction('financials', 'Delete')}
           columns={[
             { key: 'usr', header: 'Employee / User', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
             {
@@ -126,6 +144,9 @@ export const FinancialsPage: React.FC = () => {
           addLabel="Configure Salary"
           service={salaryConfigsService}
           rowKey={(r) => r.salaryConfigId}
+          canCreate={canAction('salary_configs', 'Create')}
+          canEdit={canAction('salary_configs', 'Edit')}
+          canDelete={canAction('salary_configs', 'Delete')}
           columns={[
             { key: 'usr', header: 'Employee / Driver', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
             { key: 'amt', header: 'Salary Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.salaryAmount)}</span> },
@@ -162,9 +183,20 @@ export const FinancialsPage: React.FC = () => {
           addLabel="Add Bank Account"
           service={accountNumbersService}
           rowKey={(r) => r.accountId}
+          canCreate={canAction('bank_accounts', 'Create')}
+          canEdit={canAction('bank_accounts', 'Edit')}
+          canDelete={canAction('bank_accounts', 'Delete')}
+          mapRowToForm={(row) => ({
+            userId: row.userId,
+            accountNo: '',
+            bankName: row.bankName,
+            ifsc: row.ifsc,
+            branchName: row.branchName,
+            mobileNumber: row.mobileNumber,
+          })}
           columns={[
             { key: 'usr', header: 'Account Holder', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
-            { key: 'acc', header: 'Account Number', render: (r) => <span className="font-mono">{r.accountNo}</span> },
+            { key: 'acc', header: 'Account Number', render: (r) => <span className="font-mono">{formatMaskedAccountNo(r.accountNo, r.nonencrypted)}</span> },
             { key: 'bank', header: 'Bank & Branch', render: (r) => `${r.bankName} (${r.branchName})` },
             { key: 'ifsc', header: 'IFSC', render: (r) => <span className="font-mono">{r.ifsc}</span> },
             { key: 'mob', header: 'Mobile', render: (r) => r.mobileNumber },
@@ -183,24 +215,14 @@ export const FinancialsPage: React.FC = () => {
               name: 'accountNo',
               label: 'Account Number',
               type: 'text',
+              maskable: true,
               inputMode: 'numeric',
-              required: true,
+              requiredWhen: (_form, isEdit) => !isEdit,
               maxLength: 20,
-              placeholder: 'e.g. 123456789012',
+              placeholder: (_form, isEdit) =>
+                isEdit ? 'Leave blank to keep existing' : 'e.g. 123456789012',
               formatOnChange: (v) => formatDigitsInput(v, 20),
               validate: validateBankAccountNo,
-            },
-            {
-              name: 'nonencrypted',
-              label: 'Last 4 / Ref Code',
-              type: 'number',
-              inputMode: 'numeric',
-              required: true,
-              defaultValue: 0,
-              min: 0,
-              max: 9999,
-              placeholder: 'e.g. 9012',
-              validate: validateWholeNumber,
             },
             { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. State Bank of India' },
             {

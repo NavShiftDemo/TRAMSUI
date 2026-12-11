@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { RefreshCw, Trash2, Eye, Building2 } from 'lucide-react';
 import { DataTable } from '@/components/common';
 import { Badge, Button, Card, Modal, Tabs } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
-import { usePaginatedResource } from '@/hooks/usePaginatedResource';
-import { useTranslation } from '@/hooks/useTranslation';
+import { useAuth, usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { systemLogsService } from '@/services/modules.service';
 import { errorLogger } from '@/services/errorLogger.service';
 import { useToastStore } from '@/store';
@@ -97,16 +95,10 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
 
 export const AuditLogsPage: React.FC = () => {
   const { isActiveSystemDeveloper } = useAuth();
+  const { canAction } = usePermissions();
   const { t } = useTranslation();
   const canViewDataAudits = isActiveSystemDeveloper();
-  const [tab, setTab] = useState<string>(() => (canViewDataAudits ? 'audits' : 'errors'));
   const toastSuccess = useToastStore((s) => s.success);
-
-  useEffect(() => {
-    if (!canViewDataAudits && tab === 'audits') {
-      setTab('errors');
-    }
-  }, [canViewDataAudits, tab]);
 
   const errorLogs = usePaginatedResource<ErrorLogDto>(systemLogsService.getErrorLogs);
   const logins = usePaginatedResource<UserLoginHistoryDto>(systemLogsService.getLoginHistories);
@@ -115,6 +107,19 @@ export const AuditLogsPage: React.FC = () => {
   const [selectedAudit, setSelectedAudit] = useState<DataAuditDto | null>(null);
   const [selectedError, setSelectedError] = useState<ErrorLogDto | null>(null);
   const [cachedErrors, setCachedErrors] = useState<CachedClientError[]>(() => errorLogger.getCachedErrors());
+
+  const pendingCachedCount = cachedErrors.filter((e) => !e.synced).length;
+  const tabDefs = useMemo(
+    () => [
+      { key: 'audits', label: 'Data Audits', menuKey: 'data_audits', systemOnly: true },
+      { key: 'errors', label: 'Error Logs', menuKey: 'audit_logs' },
+      { key: 'client-cache', label: 'UI Error Cache', menuKey: 'client_error_cache', count: pendingCachedCount },
+      { key: 'logins', label: 'Login History', menuKey: 'login_history' },
+      { key: 'tables', label: 'Table Catalog', menuKey: 'table_catalog' },
+    ],
+    [pendingCachedCount]
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
 
   const handleFlushCached = async () => {
     const synced = await errorLogger.flushPendingErrors();
@@ -129,21 +134,9 @@ export const AuditLogsPage: React.FC = () => {
     toastSuccess('Local browser error cache cleared.');
   };
 
-  const availableTabs = [
-    ...(canViewDataAudits ? [{ key: 'audits', label: 'Data Audits' }] : []),
-    { key: 'errors', label: 'Error Logs' },
-    { key: 'client-cache', label: 'UI Error Cache', count: cachedErrors.filter((e) => !e.synced).length },
-    { key: 'logins', label: 'Login History' },
-    { key: 'tables', label: 'Table Catalog' },
-  ];
-
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={availableTabs}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {canViewDataAudits && tab === 'audits' && (
         <DataAuditsTab onSelectAudit={setSelectedAudit} />
@@ -192,10 +185,12 @@ export const AuditLogsPage: React.FC = () => {
                 <RefreshCw className="w-3.5 h-3.5" />
                 Sync Now
               </Button>
-              <Button size="sm" variant="outline" onClick={handleClearCached}>
-                <Trash2 className="w-3.5 h-3.5" />
-                Clear Cache
-              </Button>
+              {canAction('client_error_cache', 'Delete') && (
+                <Button size="sm" variant="outline" onClick={handleClearCached}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Clear Cache
+                </Button>
+              )}
             </div>
           }
         >

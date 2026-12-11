@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrudPanel } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
@@ -15,14 +15,22 @@ import {
   VehicleCategoryDto,
   VehicleTypeDto,
 } from '@/types';
-import { useAuth } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import { extractErrorMessage, formatUpperCodeInput } from '@/utils';
 
 export const ImplementsPage: React.FC = () => {
   const { hasRole } = useAuth();
+  const { canAction } = usePermissions();
   const isDeveloper = hasRole('Developer');
-  const [tab, setTab] = useState('assets');
+  const tabDefs = useMemo(
+    () => [
+      { key: 'assets', label: 'Implement Assets', menuKey: 'implements' },
+      { key: 'masters', label: 'Implementation Masters', menuKey: 'implementation_masters' },
+    ],
+    []
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const invalidate = useCacheStore((s) => s.invalidate);
   const toastSuccess = useToastStore((s) => s.success);
@@ -102,14 +110,7 @@ export const ImplementsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        tabs={[
-          { key: 'assets', label: 'Implement Assets' },
-          { key: 'masters', label: 'Implementation Masters' },
-        ]}
-      />
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'assets' && (
         <CrudPanel<ImplementAssetDto>
@@ -117,6 +118,9 @@ export const ImplementsPage: React.FC = () => {
           addLabel="Add Implement Asset"
           service={implementAssetsService}
           rowKey={(r) => r.implementAssetId}
+          canCreate={canAction('implements', 'Create')}
+          canEdit={canAction('implements', 'Edit')}
+          canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
           columns={[
             { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
@@ -188,6 +192,9 @@ export const ImplementsPage: React.FC = () => {
           addLabel="Add Implementation Master"
           service={implementationMastersService}
           rowKey={(r) => r.implementationMasterId}
+          canCreate={canAction('implementation_masters', 'Create')}
+          canEdit={canAction('implementation_masters', 'Edit')}
+          canDelete={canAction('implementation_masters', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-masters"
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}
