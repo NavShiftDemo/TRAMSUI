@@ -373,6 +373,19 @@ export interface VehicleMaintenanceRecordDto {
   createdAt: string;
 }
 
+export interface VehicleMaintenanceFilter extends PaginationQuery {
+  vehicleId?: number;
+  maintenanceTypeId?: number;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface ImplementAssetFilter extends PaginationQuery {
+  ImplementMasterId?: number;
+  Status?: AssetStatus;
+  OwnershipType?: OwnerShipType;
+}
+
 export interface ExpenseCategoryDto {
   expenseCategoryId: number;
   tenantId: number;
@@ -380,6 +393,16 @@ export interface ExpenseCategoryDto {
   description?: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface ExpenseFilter extends PaginationQuery {
+  ExpenseCategoryId?: number;
+  VehicleId?: number;
+  VehicleMaintenanceRecordId?: number;
+  IsForVehicle?: boolean;
+  FromDate?: string;
+  ToDate?: string;
+  PaymentMode?: string;
 }
 
 export interface ExpenseDto {
@@ -399,6 +422,20 @@ export interface ExpenseDto {
   billNumber?: string | null;
   description?: string | null;
   createdAt: string;
+}
+
+export interface ExpenseMutationPayload {
+  expenseCategoryId: number;
+  isForVehicle: boolean;
+  vehicleId: number | null;
+  vehicleMaintenanceRecordId: number | null;
+  expenseDate: string;
+  title: string;
+  amount: number;
+  paymentMode: string;
+  vendorName: string | null;
+  billNumber: string | null;
+  description: string | null;
 }
 
 export interface ExpenseSummaryDto {

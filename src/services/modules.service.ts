@@ -16,10 +16,13 @@ import {
   ErrorLogDto,
   ExpenseCategoryDto,
   ExpenseDto,
+  ExpenseFilter,
+  ExpenseMutationPayload,
   ExpenseSummaryDto,
   FinancialReportRowDto,
   FuelTypeDto,
   ImplementAssetDto,
+  ImplementAssetFilter,
   ImplementationMasterDto,
   JobDto,
   JobPaymentDto,
@@ -39,6 +42,7 @@ import {
   VehicleBrandDto,
   VehicleCategoryDto,
   VehicleDto,
+  VehicleMaintenanceFilter,
   VehicleMaintenanceRecordDto,
   VehicleTypeDto,
   VehicleUtilizationReportRowDto,
@@ -102,14 +106,38 @@ export const vehicleTypesService = createCrudService<VehicleTypeDto>('/vehicle-m
 export const vehiclesService = createCrudService<VehicleDto>('/vehicle-master/vehicles');
 
 export const implementationMastersService = createCrudService<ImplementationMasterDto>('/implementation-masters');
-export const implementAssetsService = createCrudService<ImplementAssetDto>('/implement-assets');
+export const implementAssetsService = {
+  ...createCrudService<ImplementAssetDto, Record<string, unknown>, Record<string, unknown>, ImplementAssetFilter>('/implement-assets'),
+  async getAllByFilter(filter?: ImplementAssetFilter): Promise<PagedResult<ImplementAssetDto>> {
+    const res = await api.get<ApiResponse<PagedResult<ImplementAssetDto>>>(
+      `/implement-assets${buildQueryParams(filter)}`
+    );
+    return res.data.data;
+  },
+};
 
 export const maintenanceTypesService = createCrudService<MaintenanceTypeDto>('/maintenance-types');
-export const maintenanceRecordsService = createCrudService<VehicleMaintenanceRecordDto>('/vehicle-maintenance-records');
+export const maintenanceRecordsService = {
+  ...createCrudService<VehicleMaintenanceRecordDto, Record<string, unknown>, Record<string, unknown>, VehicleMaintenanceFilter>('/vehicle-maintenance-records'),
+  async getByVehicle(
+    vehicleId: number,
+    filter?: Omit<VehicleMaintenanceFilter, 'vehicleId'>
+  ): Promise<PagedResult<VehicleMaintenanceRecordDto>> {
+    const res = await api.get<ApiResponse<PagedResult<VehicleMaintenanceRecordDto>>>(
+      `/vehicle-maintenance-records${buildQueryParams({
+        pageNumber: 1,
+        pageSize: 100,
+        ...filter,
+        vehicleId,
+      })}`
+    );
+    return res.data.data;
+  },
+};
 
 export const expenseCategoriesService = createCrudService<ExpenseCategoryDto>('/expense-categories');
 export const expensesService = {
-  ...createCrudService<ExpenseDto>('/expenses'),
+  ...createCrudService<ExpenseDto, ExpenseMutationPayload | Record<string, unknown>, ExpenseMutationPayload | Record<string, unknown>, ExpenseFilter>('/expenses'),
   async getSummary(filter?: PaginationQuery): Promise<ExpenseSummaryDto> {
     const res = await api.get<ApiResponse<ExpenseSummaryDto>>(`/expenses/summary${buildQueryParams(filter)}`);
     return res.data.data;
