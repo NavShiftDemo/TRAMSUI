@@ -18,19 +18,19 @@ export const DriverLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
-      <header className="trams-sidebar-shell bg-[#141711] text-[#E5E8DF] border-b border-[#30342C] px-3 sm:px-6 min-h-[60px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
+      <header className="trams-sidebar-shell bg-sidebar text-sidebar-text border-b border-sidebar-border px-3 sm:px-6 min-h-[60px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-[#C4F000]/40 shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-accent/40 shrink-0">
             T
           </div>
           <div className="min-w-0">
             <div className="font-bold text-sm tracking-wide flex flex-wrap items-center gap-1.5 sm:gap-2 text-white">
               <span>{APP_NAME}</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#C4F000]/15 text-[#C4F000] border border-[#C4F000]/35 whitespace-nowrap">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/35 whitespace-nowrap">
                 {t('Driver Portal')}
               </span>
             </div>
-            <div className="text-xs text-[#A5AAA0] truncate max-w-[160px] sm:max-w-[220px]">
+            <div className="text-xs text-sidebar-muted truncate max-w-[160px] sm:max-w-[220px]">
               {user?.tenantName || 'Fleet Operations'}
             </div>
           </div>
@@ -40,7 +40,7 @@ export const DriverLayout: React.FC = () => {
           <PreferenceControls variant="glass" />
           <div className="hidden md:block text-right pl-1 max-w-[160px]">
             <div className="text-xs font-semibold text-white truncate">{user?.name || 'Driver'}</div>
-            <div className="text-[11px] text-[#A5AAA0] truncate">{user?.email}</div>
+            <div className="text-[11px] text-sidebar-muted truncate">{user?.email}</div>
           </div>
           <button
             type="button"

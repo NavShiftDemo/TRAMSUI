@@ -2,14 +2,14 @@ import React from 'react';
 import { Inbox } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
 import { useTranslation } from '@/hooks/useTranslation';
-import { usePreferencesStore } from '@/store';
+import { isDarkTheme, usePreferencesStore } from '@/store';
 
 export const Spinner: React.FC<{ label?: string }> = ({ label = 'Loading...' }) => {
   const { t } = useTranslation();
-  const isDark = usePreferencesStore((s) => s.theme === 'dark');
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   return (
     <div className="flex items-center justify-center py-6">
-      <CarLoader dark={isDark} accentColor="#C4F000" label={t(label)} />
+      <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" label={t(label)} />
     </div>
   );
 };
