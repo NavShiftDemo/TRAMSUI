@@ -78,7 +78,7 @@ export const MaintenancePage: React.FC = () => {
             { key: 'date', header: 'Service Date', render: (r) => r.serviceDate },
             { key: 'read', header: 'Reading', render: (r) => r.serviceReading ?? '-' },
             { key: 'next', header: 'Next Reading', render: (r) => r.nextServiceReading ?? '-' },
-            { key: 'prov', header: 'Provider / By', render: (r) => r.serviceProviderName || r.servicePerformedBy || '-' },
+            { key: 'perf', header: 'Performed By', render: (r) => r.servicePerformedBy || r.serviceProviderName || '-' },
           ]}
           fields={[
             {

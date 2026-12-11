@@ -542,6 +542,11 @@ export const UI_TRANSLATIONS: TranslationDict = {
     ta: 'அனைத்து உபகரணங்களும்',
     hi: 'सभी उपकरण',
   },
+  'Performed By': {
+    en: 'Performed By',
+    ta: 'செய்தவர்',
+    hi: 'किसके द्वारा किया गया',
+  },
 };
 
 const NORMALIZED_LOOKUP: Record<AppLanguage, Map<string, string>> = {
