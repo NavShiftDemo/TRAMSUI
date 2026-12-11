@@ -56,6 +56,10 @@ export const usersService = createCrudService<UserDto>('/users');
 export const rolesService = createCrudService<RoleDto>('/roles');
 export const userRolesService = {
   ...createCrudService<UserRoleMappingDto>('/user-roles'),
+  async sync(payload: { userId: number; roleIds: number[] }) {
+    const res = await api.post<ApiResponse<UserRoleMappingDto[]>>('/user-roles/sync', payload);
+    return res.data;
+  },
   async toggleStatus(id: number, isActive: boolean) {
     const res = await api.patch<ApiResponse<boolean>>(`/user-roles/${id}/status?isActive=${isActive}`);
     return res.data;

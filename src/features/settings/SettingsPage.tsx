@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrudPanel } from '@/components/common';
 import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
 import { CarLoader } from '@/components/CarLoader';
@@ -106,6 +106,29 @@ export const SettingsPage: React.FC = () => {
     roles.some((r) => r.isSystemRole && hasRole(r.roleName))
   );
   const visibleRoles = canViewSystemRoles ? roles : roles.filter((r) => !r.isSystemRole);
+  const assignableRoles = useMemo(() => visibleRoles.filter((r) => r.isActive), [visibleRoles]);
+  const roleOptions = useMemo(
+    () => assignableRoles.map((r) => ({ value: r.roleId, label: r.roleName })),
+    [assignableRoles]
+  );
+
+  const userRolesCrudService = useMemo(
+    () => ({
+      ...userRolesService,
+      async create(payload: Record<string, unknown>) {
+        const userId = Number(payload.userId);
+        const roleIds = Array.isArray(payload.roleIds)
+          ? payload.roleIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+          : [];
+        const res = await userRolesService.sync({ userId, roleIds });
+        return {
+          ...res,
+          data: res.data?.[0],
+        };
+      },
+    }),
+    []
+  );
 
   return (
     <div className="space-y-6">
@@ -131,6 +154,18 @@ export const SettingsPage: React.FC = () => {
           rowKey={(r) => r.userId}
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
+          mapRowToForm={(row) => ({
+            name: row.name,
+            email: row.email || '',
+            phoneNo: row.phoneNo,
+            alternatePhoneNo: row.alternatePhoneNo || '',
+            newPassword: '',
+            address: row.address || '',
+            roleIds: row.roles
+              .map((role) => role.roleId)
+              .filter((roleId) => assignableRoles.some((r) => r.roleId === roleId)),
+            isActive: row.isActive,
+          })}
           columns={[
             { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.name}</span> },
             { key: 'email', header: 'Email', render: (r) => r.email || '-' },
@@ -156,6 +191,15 @@ export const SettingsPage: React.FC = () => {
             { name: 'password', label: 'Password', type: 'password', required: true, hideOnEdit: true, minLength: 8, placeholder: 'Min 8 characters' },
             { name: 'newPassword', label: 'New Password (optional)', type: 'password', hideOnCreate: true, minLength: 8, placeholder: 'Min 8 chars (leave blank to keep)' },
             { name: 'address', label: 'Address', type: 'text', fullWidth: true, maxLength: 255, placeholder: 'e.g. 12 Gandhi Road, Chennai' },
+            {
+              name: 'roleIds',
+              label: 'Roles',
+              type: 'multiselect',
+              numericSelect: true,
+              fullWidth: true,
+              placeholder: 'Select one or more roles...',
+              options: roleOptions,
+            },
             { name: 'isActive', label: 'Account Active', type: 'checkbox', defaultValue: true },
           ]}
         />
@@ -189,11 +233,23 @@ export const SettingsPage: React.FC = () => {
       {tab === 'user-roles' && (
         <CrudPanel<UserRoleMappingDto>
           title="User Role Assignments"
-          addLabel="Assign Role"
-          service={userRolesService}
+          addLabel="Assign Roles"
+          service={userRolesCrudService}
           rowKey={(r) => r.userRoleId}
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
+          mapRowToForm={(row) => {
+            const existingIds =
+              users
+                .find((u) => u.userId === row.userId)
+                ?.roles.map((role) => role.roleId) ?? [];
+            const combined = row.isActive ? [...existingIds, row.roleId] : existingIds;
+            const visibleSet = new Set(assignableRoles.map((r) => r.roleId));
+            return {
+              userId: row.userId,
+              roleIds: Array.from(new Set(combined)).filter((id) => visibleSet.has(id)),
+            };
+          }}
           columns={[
             { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
             { key: 'role', header: 'Role', render: (r) => <Badge color="lime">{r.roleName || `#${r.roleId}`}</Badge> },
@@ -208,15 +264,26 @@ export const SettingsPage: React.FC = () => {
               required: true,
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.email || u.phoneNo})` })),
+              onChangeEffect: (nextVal, _form, isEdit) => {
+                if (isEdit) return {};
+                const selectedUser = users.find((u) => u.userId === Number(nextVal));
+                const visibleSet = new Set(assignableRoles.map((r) => r.roleId));
+                const currentRoleIds = (selectedUser?.roles || [])
+                  .map((r) => r.roleId)
+                  .filter((id) => visibleSet.has(id));
+                return { roleIds: currentRoleIds };
+              },
             },
             {
-              name: 'roleId',
-              label: 'Role',
-              type: 'select',
+              name: 'roleIds',
+              label: 'Roles',
+              type: 'multiselect',
               numericSelect: true,
               required: true,
-              disabledOnEdit: true,
-              options: visibleRoles.map((r) => ({ value: r.roleId, label: r.roleName })),
+              fullWidth: true,
+              placeholder: 'Select one or more roles...',
+              hint: 'Existing active roles for the selected user are pre-selected. Add or remove roles to update assignments.',
+              options: roleOptions,
             },
           ]}
         />

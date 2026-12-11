@@ -28,12 +28,159 @@ export interface SelectProps {
   children?: React.ReactNode;
 }
 
+export interface MultiSelectProps {
+  id?: string;
+  name?: string;
+  label?: string;
+  error?: string;
+  options: SelectOption[];
+  placeholder?: string;
+  value?: (string | number)[];
+  onChange?: (values: (string | number)[]) => void;
+  disabled?: boolean;
+  required?: boolean;
+  searchable?: boolean;
+  clearable?: boolean;
+  className?: string;
+}
+
 interface FloatingPos {
   top: number;
   left: number;
   width: number;
   maxHeight: number;
   openUp: boolean;
+}
+
+function useFloatingDropdown(
+  resolvedOptions: SelectOption[],
+  searchable: boolean,
+  hasCreateAction: boolean
+) {
+  const { t, enqueueStrings } = useTranslation();
+
+  useEffect(() => {
+    if (resolvedOptions.length > 0) {
+      enqueueStrings(resolvedOptions.map((o) => o.label));
+    }
+  }, [resolvedOptions, enqueueStrings]);
+
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const [pos, setPos] = useState<FloatingPos | null>(null);
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    isSupported: isVoiceSupported,
+    isListening: isVoiceListening,
+    toggleListening: toggleVoiceSearch,
+  } = useVoiceInput({
+    onResult: (transcript) => {
+      setSearch(transcript);
+      setHighlightIdx(0);
+    },
+  });
+
+  const translatedOptions = useMemo(
+    () =>
+      resolvedOptions.map((o) => ({
+        ...o,
+        translatedLabel: t(o.label),
+      })),
+    [resolvedOptions, t]
+  );
+
+  const filteredOptions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return translatedOptions;
+    return translatedOptions.filter(
+      (o) =>
+        o.label.toLowerCase().includes(q) ||
+        o.translatedLabel.toLowerCase().includes(q)
+    );
+  }, [translatedOptions, search]);
+
+  const updatePosition = () => {
+    const btn = triggerRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const estimatedHeight = 290;
+    const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const maxWidth = window.innerWidth - 16;
+    const width = Math.min(Math.max(rect.width, 220), maxWidth);
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    const maxHeight = Math.max(140, openUp ? rect.top - 14 : window.innerHeight - rect.bottom - 14);
+
+    setPos({
+      top: openUp ? Math.max(8, rect.top - 6) : Math.min(window.innerHeight - 16, rect.bottom + 6),
+      left,
+      width,
+      maxHeight,
+      openUp,
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    setHighlightIdx(0);
+
+    const timer = window.setTimeout(() => {
+      if (searchable || hasCreateAction) {
+        searchInputRef.current?.focus();
+      }
+    }, 15);
+
+    const handleReposition = () => updatePosition();
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(target) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(target)
+      ) {
+        setOpen(false);
+        setSearch('');
+      }
+    };
+
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+    document.addEventListener('mousedown', handleClickOutside);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [open, searchable, hasCreateAction]);
+
+  return {
+    t,
+    open,
+    setOpen,
+    search,
+    setSearch,
+    highlightIdx,
+    setHighlightIdx,
+    pos,
+    triggerRef,
+    popoverRef,
+    searchInputRef,
+    isVoiceSupported,
+    isVoiceListening,
+    toggleVoiceSearch,
+    translatedOptions,
+    filteredOptions,
+  };
 }
 
 function extractOptionsFromChildren(children: React.ReactNode): SelectOption[] {
@@ -71,7 +218,7 @@ export const Select: React.FC<SelectProps> = ({
   onCreateOption,
   children,
 }) => {
-  const { t, enqueueStrings } = useTranslation();
+  const { t } = useTranslation();
   const autoId = useId();
   const fieldId = id ?? autoId;
 
@@ -81,57 +228,31 @@ export const Select: React.FC<SelectProps> = ({
     return options || [];
   }, [options, children]);
 
-  useEffect(() => {
-    if (resolvedOptions.length > 0) {
-      enqueueStrings(resolvedOptions.map((o) => o.label));
-    }
-  }, [resolvedOptions, enqueueStrings]);
-
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [highlightIdx, setHighlightIdx] = useState(0);
-  const [creating, setCreating] = useState(false);
-  const [pos, setPos] = useState<FloatingPos | null>(null);
-
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
   const {
-    isSupported: isVoiceSupported,
-    isListening: isVoiceListening,
-    toggleListening: toggleVoiceSearch,
-  } = useVoiceInput({
-    onResult: (transcript) => {
-      setSearch(transcript);
-      setHighlightIdx(0);
-    },
-  });
+    open,
+    setOpen,
+    search,
+    setSearch,
+    highlightIdx,
+    setHighlightIdx,
+    pos,
+    triggerRef,
+    popoverRef,
+    searchInputRef,
+    isVoiceSupported,
+    isVoiceListening,
+    toggleVoiceSearch,
+    translatedOptions,
+    filteredOptions,
+  } = useFloatingDropdown(resolvedOptions, searchable, Boolean(onCreateOption));
 
-  const translatedOptions = useMemo(
-    () =>
-      resolvedOptions.map((o) => ({
-        ...o,
-        translatedLabel: t(o.label),
-      })),
-    [resolvedOptions, t]
-  );
+  const [creating, setCreating] = useState(false);
 
   const selectedValueStr = value === undefined || value === null ? '' : String(value);
   const selectedOption = useMemo(
     () => translatedOptions.find((o) => String(o.value) === selectedValueStr),
     [translatedOptions, selectedValueStr]
   );
-
-  const filteredOptions = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return translatedOptions;
-    return translatedOptions.filter(
-      (o) =>
-        o.label.toLowerCase().includes(q) ||
-        o.translatedLabel.toLowerCase().includes(q)
-    );
-  }, [translatedOptions, search]);
 
   const trimmedSearch = search.trim();
   const hasExactMatch = useMemo(
@@ -144,65 +265,6 @@ export const Select: React.FC<SelectProps> = ({
     [translatedOptions, trimmedSearch]
   );
   const canCreate = Boolean(onCreateOption && trimmedSearch.length > 0 && !hasExactMatch);
-
-  const updatePosition = () => {
-    const btn = triggerRef.current;
-    if (!btn) return;
-    const rect = btn.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    const estimatedHeight = 290;
-    const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
-    const maxWidth = window.innerWidth - 16;
-    const width = Math.min(Math.max(rect.width, 220), maxWidth);
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-    const maxHeight = Math.max(140, openUp ? rect.top - 14 : window.innerHeight - rect.bottom - 14);
-
-    setPos({
-      top: openUp ? Math.max(8, rect.top - 6) : Math.min(window.innerHeight - 16, rect.bottom + 6),
-      left,
-      width,
-      maxHeight,
-      openUp,
-    });
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    updatePosition();
-    setHighlightIdx(0);
-
-    const timer = window.setTimeout(() => {
-      if (searchable || onCreateOption) {
-        searchInputRef.current?.focus();
-      }
-    }, 15);
-
-    const handleReposition = () => updatePosition();
-    const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        triggerRef.current &&
-        !triggerRef.current.contains(target) &&
-        popoverRef.current &&
-        !popoverRef.current.contains(target)
-      ) {
-        setOpen(false);
-        setSearch('');
-      }
-    };
-
-    window.addEventListener('resize', handleReposition);
-    window.addEventListener('scroll', handleReposition, true);
-    document.addEventListener('mousedown', handleClickOutside);
-
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('resize', handleReposition);
-      window.removeEventListener('scroll', handleReposition, true);
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [open, searchable, onCreateOption]);
 
   const emitChange = (nextVal: string | number) => {
     onChange?.({ target: { value: String(nextVal), name } });
@@ -459,6 +521,348 @@ export const Select: React.FC<SelectProps> = ({
                     </span>
                   </button>
                 </li>
+              )}
+            </ul>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};
+
+export const MultiSelect: React.FC<MultiSelectProps> = ({
+  id,
+  name,
+  label,
+  error,
+  options,
+  placeholder = 'Select options...',
+  value = [],
+  onChange,
+  disabled = false,
+  required = false,
+  searchable = true,
+  clearable = true,
+  className = '',
+}) => {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+
+  const {
+    t,
+    open,
+    setOpen,
+    search,
+    setSearch,
+    highlightIdx,
+    setHighlightIdx,
+    pos,
+    triggerRef,
+    popoverRef,
+    searchInputRef,
+    isVoiceSupported,
+    isVoiceListening,
+    toggleVoiceSearch,
+    translatedOptions,
+    filteredOptions,
+  } = useFloatingDropdown(options, searchable, false);
+
+  const selectedKeySet = useMemo(
+    () => new Set((value || []).map((v) => String(v))),
+    [value]
+  );
+
+  const selectedOptions = useMemo(
+    () => translatedOptions.filter((o) => selectedKeySet.has(String(o.value))),
+    [translatedOptions, selectedKeySet]
+  );
+
+  const toggleValue = (optVal: string | number) => {
+    const key = String(optVal);
+    if (selectedKeySet.has(key)) {
+      onChange?.((value || []).filter((v) => String(v) !== key));
+    } else {
+      onChange?.([...(value || []), optVal]);
+    }
+  };
+
+  const handleSelectAllFiltered = () => {
+    const existing = new Map<string, string | number>();
+    (value || []).forEach((v) => existing.set(String(v), v));
+    filteredOptions.forEach((opt) => existing.set(String(opt.value), opt.value));
+    onChange?.(Array.from(existing.values()));
+  };
+
+  const handleClearAll = () => {
+    onChange?.([]);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!open) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!disabled) setOpen(true);
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+      setSearch('');
+      triggerRef.current?.focus();
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const maxIdx = filteredOptions.length - 1;
+      setHighlightIdx((i) => (maxIdx < 0 ? 0 : Math.min(maxIdx, i + 1)));
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightIdx((i) => Math.max(0, i - 1));
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const chosen = filteredOptions[highlightIdx];
+      if (chosen) {
+        toggleValue(chosen.value);
+      }
+    }
+  };
+
+  return (
+    <div className="w-full flex flex-col gap-1.5 relative">
+      {label && (
+        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+          <span>{t(label)}</span>
+          {required && (
+            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+              *
+            </span>
+          )}
+        </label>
+      )}
+
+      {required && (
+        <input
+          tabIndex={-1}
+          aria-hidden="true"
+          required
+          value={selectedOptions.length > 0 ? 'selected' : ''}
+          onChange={() => undefined}
+          className="sr-only"
+        />
+      )}
+
+      <button
+        ref={triggerRef}
+        id={fieldId}
+        name={name}
+        type="button"
+        disabled={disabled}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        onKeyDown={handleKeyDown}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`w-full min-h-[42px] flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl px-3 py-2 text-sm outline-none transition ${
+          disabled
+            ? 'bg-subtle text-muted cursor-not-allowed border-line'
+            : error
+              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+              : open
+                ? 'border-accent-border ring-2 ring-accent/40'
+                : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
+        } ${className}`}
+      >
+        <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5">
+          {selectedOptions.length === 0 ? (
+            <span className="truncate text-muted">{t(placeholder)}</span>
+          ) : (
+            selectedOptions.map((opt) => (
+              <span
+                key={String(opt.value)}
+                className="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-lg bg-accent-soft border border-accent-border text-accent-text text-xs font-semibold"
+              >
+                <span className="truncate">{opt.translatedLabel}</span>
+                {!disabled && (
+                  <span
+                    role="button"
+                    tabIndex={-1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleValue(opt.value);
+                    }}
+                    className="p-0.5 rounded hover:bg-accent/20 text-accent-text"
+                    title={t('Remove')}
+                  >
+                    <X className="w-3 h-3" />
+                  </span>
+                )}
+              </span>
+            ))
+          )}
+        </div>
+
+        <span className="flex items-center gap-1 shrink-0">
+          {clearable && selectedOptions.length > 0 && !disabled && (
+            <span
+              role="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleClearAll();
+              }}
+              className="p-0.5 rounded-md text-muted hover:text-ink hover:bg-subtle"
+              title={t('Clear selection')}
+            >
+              <X className="w-3.5 h-3.5" />
+            </span>
+          )}
+          <ChevronDown
+            className={`w-4 h-4 text-muted transition-transform duration-150 ${
+              open ? 'rotate-180 text-accent-text' : ''
+            }`}
+          />
+        </span>
+      </button>
+
+      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+
+      {open &&
+        pos &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            onKeyDown={handleKeyDown}
+            style={{
+              position: 'fixed',
+              top: pos.openUp ? undefined : pos.top,
+              bottom: pos.openUp ? window.innerHeight - pos.top : undefined,
+              left: pos.left,
+              width: pos.width,
+              maxHeight: pos.maxHeight,
+            }}
+            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 overflow-hidden flex flex-col"
+          >
+            {searchable && (
+              <div className="p-2 border-b border-line bg-elevated">
+                <div className="relative flex items-center">
+                  <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setHighlightIdx(0);
+                    }}
+                    placeholder={t('Type to filter...')}
+                    className={`w-full pl-8 ${isVoiceSupported ? 'pr-14' : 'pr-7'} py-1.5 text-xs sm:text-sm bg-input-bg border border-input-border rounded-xl text-ink placeholder:text-muted focus:border-accent-border focus:ring-2 focus:ring-accent/40 focus:outline-none`}
+                  />
+                  <div className="absolute right-2 flex items-center gap-1">
+                    {isVoiceSupported && (
+                      <button
+                        type="button"
+                        onClick={toggleVoiceSearch}
+                        title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
+                        aria-label={t('Voice input')}
+                        className={`p-0.5 rounded transition ${
+                          isVoiceListening
+                            ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
+                            : 'text-muted hover:text-accent-text'
+                        }`}
+                      >
+                        {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                    {search && (
+                      <button
+                        type="button"
+                        onClick={() => setSearch('')}
+                        className="text-muted hover:text-ink"
+                        title={t('Clear')}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {filteredOptions.length > 0 && (
+              <div className="px-3 py-1.5 border-b border-line bg-subtle/50 flex items-center justify-between text-[11px]">
+                <span className="text-secondary font-medium">
+                  {selectedOptions.length} {t('selected')}
+                </span>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllFiltered}
+                    className="font-semibold text-accent-text hover:underline"
+                  >
+                    {t('Select All')}
+                  </button>
+                  {selectedOptions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleClearAll}
+                      className="font-semibold text-rose-600 dark:text-rose-400 hover:underline"
+                    >
+                      {t('Clear')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <ul role="listbox" aria-multiselectable="true" className="flex-1 min-h-0 max-h-56 overflow-y-auto p-1.5 space-y-0.5">
+              {filteredOptions.length === 0 ? (
+                <li className="px-3 py-4 text-center text-xs text-muted">
+                  {t('No matching options')}
+                </li>
+              ) : (
+                filteredOptions.map((opt, idx) => {
+                  const isSelected = selectedKeySet.has(String(opt.value));
+                  const isHighlighted = idx === highlightIdx;
+                  return (
+                    <li key={`${opt.value}-${idx}`}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => toggleValue(opt.value)}
+                        onMouseEnter={() => setHighlightIdx(idx)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm text-left transition-colors ${
+                          isSelected
+                            ? 'bg-accent-soft text-accent-text font-semibold'
+                            : isHighlighted
+                              ? 'bg-subtle text-ink'
+                              : 'text-secondary hover:bg-elevated hover:text-ink'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                              isSelected
+                                ? 'bg-accent border-accent text-accent-ink'
+                                : 'border-line-strong bg-surface'
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                          </span>
+                          <span className="truncate">{opt.translatedLabel}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })
               )}
             </ul>
           </div>,
