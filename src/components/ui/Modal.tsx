@@ -2,7 +2,7 @@ import React, { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
-import { usePreferencesStore } from '@/store';
+import { isDarkTheme, usePreferencesStore } from '@/store';
 import { Button } from './Button';
 
 interface ModalProps {
@@ -37,7 +37,7 @@ export const Modal: React.FC<ModalProps> = ({
   loadingLabel = 'Processing...',
   closeOnBackdropClick = true,
 }) => {
-  const isDark = usePreferencesStore((s) => s.theme === 'dark');
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const titleId = useId();
 
   useEffect(() => {
@@ -90,7 +90,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="relative flex-1 min-h-0 flex flex-col">
           {isLoading && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/85 backdrop-blur-[2px] p-4">
-              <CarLoader dark={isDark} accentColor="#C4F000" speed={1.15} label={loadingLabel} />
+              <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" speed={1.15} label={loadingLabel} />
             </div>
           )}
           <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-w-0">{children}</div>

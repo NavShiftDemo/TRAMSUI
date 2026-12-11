@@ -21,13 +21,13 @@ import {
 } from '@/types';
 import { extractErrorMessage, validateKeyIdentifier } from '@/utils';
 import { useAuth, useTranslation } from '@/hooks';
-import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
+import { isDarkTheme, useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 
 
 export const SettingsPage: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation();
-  const isDark = usePreferencesStore((s) => s.theme === 'dark');
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const isDeveloper = hasRole('Developer');
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -315,7 +315,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface/85 backdrop-blur-[2px] p-4">
                   <CarLoader
                     dark={isDark}
-                    accentColor="#C4F000"
+                    accentColor="rgb(var(--trams-accent))"
                     speed={1.2}
                     label={t('Synchronizing role permissions...')}
                   />
@@ -334,7 +334,7 @@ export const SettingsPage: React.FC = () => {
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleMatrixAction(act.actionId)}
-                        className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-[#C4F000] focus:ring-accent/40"
+                        className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong accent-accent focus:ring-accent/40"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-semibold text-ink break-words">{act.actionName}</p>

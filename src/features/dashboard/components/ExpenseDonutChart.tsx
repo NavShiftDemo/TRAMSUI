@@ -16,7 +16,7 @@ interface ExpenseDonutChartProps {
 }
 
 const SLICE_COLORS = [
-  '#C4F000',
+  'rgb(var(--trams-accent))',
   '#16A36A',
   '#159BD0',
   '#E69A24',

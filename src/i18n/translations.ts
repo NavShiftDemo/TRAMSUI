@@ -11,9 +11,16 @@ export const APP_THEMES: Array<{
   label: string;
   swatch: string;
   sidebarSwatch: string;
+  mode: 'light' | 'dark';
 }> = [
-  { id: 'light', label: 'Neon Lime Light', swatch: '#C4F000', sidebarSwatch: '#141711' },
-  { id: 'dark', label: 'Charcoal Dark', swatch: '#C4F000', sidebarSwatch: '#0D0D0B' },
+  { id: 'light', label: 'Neon Lime Light', swatch: '#C4F000', sidebarSwatch: '#141711', mode: 'light' },
+  { id: 'corporate-slate', label: 'Corporate Slate', swatch: '#2563EB', sidebarSwatch: '#0F172A', mode: 'light' },
+  { id: 'ocean-teal', label: 'Ocean Teal', swatch: '#0D9488', sidebarSwatch: '#0B2528', mode: 'light' },
+  { id: 'warm-amber', label: 'Warm Amber', swatch: '#F59E0B', sidebarSwatch: '#1C1917', mode: 'light' },
+  { id: 'royal-violet', label: 'Royal Violet', swatch: '#7C3AED', sidebarSwatch: '#181326', mode: 'light' },
+  { id: 'dark', label: 'Charcoal Dark', swatch: '#C4F000', sidebarSwatch: '#0D0D0B', mode: 'dark' },
+  { id: 'midnight-indigo', label: 'Midnight Indigo', swatch: '#6366F1', sidebarSwatch: '#080D1A', mode: 'dark' },
+  { id: 'dark-obsidian', label: 'Dark Obsidian', swatch: '#38BDF8', sidebarSwatch: '#09090B', mode: 'dark' },
 ];
 
 type TranslationDict = Record<string, { en: string; ta: string; hi: string }>;
@@ -66,6 +73,11 @@ export const UI_TRANSLATIONS: TranslationDict = {
   // Header Controls & Preferences
   'Language': { en: 'Language', ta: 'மொழி', hi: 'भाषा' },
   'Theme': { en: 'Theme', ta: 'தீம்', hi: 'थीम' },
+  'Light': { en: 'Light', ta: 'ஒளி', hi: 'लाइट' },
+  'Dark': { en: 'Dark', ta: 'இருள்', hi: 'डार्क' },
+  'Neon Lime Light': { en: 'Neon Lime Light', ta: 'நியான் லைம் ஒளி', hi: 'नियॉन लाइम लाइट' },
+  'Corporate Slate': { en: 'Corporate Slate', ta: 'கார்ப்பரேட் ஸ்லேட்', hi: 'कॉर्पोरेट स्लेट' },
+  'Charcoal Dark': { en: 'Charcoal Dark', ta: 'சார்கோல் இருள்', hi: 'चारकोल डार्क' },
   'Midnight Indigo': { en: 'Midnight Indigo', ta: 'நள்ளிரவு இண்டிகோ', hi: 'मिडनाइट इंडिगो' },
   'Ocean Teal': { en: 'Ocean Teal', ta: 'கடல் நீலப்பச்சை', hi: 'ओशन टील' },
   'Royal Violet': { en: 'Royal Violet', ta: 'அரச ஊதா', hi: 'रॉयल वायलेट' },
