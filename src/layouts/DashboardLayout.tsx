@@ -21,7 +21,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { APP_NAME, ROUTES } from '../constants';
+import { APP_NAME, LOGO_SRC, ROUTES } from '../constants';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from '@/components/common';
@@ -142,8 +142,12 @@ export const DashboardLayout: React.FC = () => {
         }`}
       >
         <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-accent/40 shrink-0">
-            T
+          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+            <img
+              src={LOGO_SRC}
+              alt={`${APP_NAME} logo`}
+              className="w-full h-full object-contain rounded-full"
+            />
           </div>
           {!isCollapsed && (
             <div className="min-w-0">

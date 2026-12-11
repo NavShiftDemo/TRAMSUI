@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Truck, ShieldCheck } from 'lucide-react';
-import { APP_NAME, ROUTES } from '@/constants';
+import { ShieldCheck } from 'lucide-react';
+import { APP_NAME, LOGO_SRC, ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from './PreferenceControls';
 
@@ -20,8 +20,12 @@ export const Navbar: React.FC = () => {
         to={ROUTES.LOGIN}
         className="flex items-center gap-2.5 self-start bg-[#1C1C1B]/90 backdrop-blur-md border border-[#30342C] rounded-2xl px-3.5 py-2 text-white hover:bg-[#252922] transition max-w-full"
       >
-        <div className="w-8 h-8 rounded-xl bg-[#C4F000] text-[#111310] flex items-center justify-center shadow-sm shrink-0">
-          <Truck className="w-4 h-4" />
+        <div className="w-8 h-8 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+          <img
+            src={LOGO_SRC}
+            alt={`${APP_NAME} logo`}
+            className="w-full h-full object-contain rounded-full"
+          />
         </div>
         <div className="leading-tight min-w-0">
           <span className="font-bold tracking-wider text-sm block text-white">{APP_NAME}</span>
