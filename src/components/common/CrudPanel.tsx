@@ -499,7 +499,7 @@ export function CrudPanel<T>({
               checked={Boolean(val)}
               disabled={disabled}
               onChange={(e) => updateFormField(field, e.target.checked)}
-              className="w-4 h-4 shrink-0 rounded border-line-strong bg-surface accent-[#C4F000] focus:ring-accent/40"
+              className="w-4 h-4 shrink-0 rounded border-line-strong bg-surface accent-accent focus:ring-accent/40"
             />
             <span className="text-sm font-medium text-ink">{t(field.label)}</span>
           </label>
@@ -689,7 +689,7 @@ export function CrudPanel<T>({
                 type="checkbox"
                 checked={Boolean(formState.__shareGlobal)}
                 onChange={(e) => setFormState((s) => ({ ...s, __shareGlobal: e.target.checked }))}
-                className="mt-0.5 sm:mt-0 w-4 h-4 shrink-0 rounded border-accent-border accent-[#C4F000] focus:ring-accent/40"
+                className="mt-0.5 sm:mt-0 w-4 h-4 shrink-0 rounded border-accent-border accent-accent focus:ring-accent/40"
               />
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-ink block">

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CarLoader } from '@/components/CarLoader';
-import { usePreferencesStore } from '@/store';
+import { isDarkTheme, usePreferencesStore } from '@/store';
 
 export interface PageLoaderProps {
   /** Minimum display time in milliseconds before fading out. Default: 800. */
@@ -19,7 +19,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
   minDuration = 800,
   className = '',
 }) => {
-  const isDark = usePreferencesStore((s) => s.theme === 'dark');
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [shouldRender, setShouldRender] = useState(true);
   const mountedAtRef = useRef<number>(Date.now());
@@ -108,7 +108,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
     >
       <CarLoader
         dark={isDark}
-        accentColor="#C4F000"
+        accentColor="rgb(var(--trams-accent))"
         speed={1.15}
         label="Loading TRAMS..."
       />
