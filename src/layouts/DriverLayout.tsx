@@ -4,7 +4,7 @@ import { LogOut } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from '@/components/common';
-import { APP_NAME, ROUTES } from '../constants';
+import { APP_NAME, LOGO_SRC, ROUTES } from '../constants';
 
 export const DriverLayout: React.FC = () => {
   const { user, activeTenantId, logout } = useAuth();
@@ -20,8 +20,12 @@ export const DriverLayout: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <header className="trams-sidebar-shell bg-sidebar text-sidebar-text border-b border-sidebar-border px-3 sm:px-6 min-h-[60px] py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm sticky top-0 z-20">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center font-extrabold text-sm shadow-sm ring-1 ring-accent/40 shrink-0">
-            T
+          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+            <img
+              src={LOGO_SRC}
+              alt={`${APP_NAME} logo`}
+              className="w-full h-full object-contain rounded-full"
+            />
           </div>
           <div className="min-w-0">
             <div className="font-bold text-sm tracking-wide flex flex-wrap items-center gap-1.5 sm:gap-2 text-white">
