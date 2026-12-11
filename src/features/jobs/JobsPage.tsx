@@ -14,6 +14,7 @@ import {
 import {
   AdditionalJobDto,
   AssetStatus,
+  CustomerDropdownDto,
   DriverOperatorDto,
   ImplementAssetDto,
   JobDto,
@@ -33,6 +34,7 @@ import {
   formatVehicleOptionLabel,
   toIsoDateBoundary,
   validateCurrencyAmount,
+  validateWholeNumber,
 } from '@/utils';
 
 const unitOptions = [
@@ -55,6 +57,7 @@ export const JobsPage: React.FC = () => {
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [users, setUsers] = useState<UserDto[]>([]);
+  const [customers, setCustomers] = useState<CustomerDropdownDto[]>([]);
   const [drivers, setDrivers] = useState<DriverOperatorDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [jobsList, setJobsList] = useState<JobDto[]>([]);
@@ -64,6 +67,7 @@ export const JobsPage: React.FC = () => {
   // Table filters
   const [jobFilterVehicle, setJobFilterVehicle] = useState('');
   const [jobFilterDriver, setJobFilterDriver] = useState('');
+  const [jobFilterCustomer, setJobFilterCustomer] = useState('');
   const [jobFilterFromDate, setJobFilterFromDate] = useState('');
   const [jobFilterToDate, setJobFilterToDate] = useState('');
   const [waitingFilterJobId, setWaitingFilterJobId] = useState('');
@@ -73,13 +77,16 @@ export const JobsPage: React.FC = () => {
 
   const loadLookups = useCallback(async () => {
     try {
-      const [v, u, d, i, j, rc] = await Promise.all([
+      const [v, u, c, d, i, j, rc] = await Promise.all([
         getOrFetch('lookup:vehicles', () =>
           vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
         ),
         getOrFetch('lookup:users', () =>
           usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
         ).catch(() => [] as UserDto[]),
+        getOrFetch('lookup:users:customers', () =>
+          jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
+        ).catch(() => [] as CustomerDropdownDto[]),
         getOrFetch('lookup:drivers', () =>
           driversService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
         ).catch(() => [] as DriverOperatorDto[]),
@@ -95,6 +102,7 @@ export const JobsPage: React.FC = () => {
       ]);
       setVehicles(v);
       setUsers(u);
+      setCustomers(c);
       setDrivers(d);
       setImplementsList(i);
       setJobsList(j);
@@ -297,14 +305,68 @@ export const JobsPage: React.FC = () => {
     [rateCards]
   );
 
+  const customerNameMap = useMemo(() => {
+    const map = new Map<number, string>();
+    users.forEach((u) => map.set(u.userId, u.name));
+    customers.forEach((c) => map.set(c.userId, c.name));
+    return map;
+  }, [users, customers]);
+
+  const activeCustomerOptions = useMemo(
+    () =>
+      customers.map((c) => ({
+        value: c.userId,
+        label: c.phoneNo ? `${c.name} (${c.phoneNo})` : c.name,
+      })),
+    [customers]
+  );
+
+  const customerFilterOptions = useMemo(() => {
+    const optionsMap = new Map<number, { value: number; label: string }>(
+      activeCustomerOptions.map((opt) => [opt.value, opt])
+    );
+    jobsList.forEach((j) => {
+      if (j.customerId && !optionsMap.has(j.customerId)) {
+        const labelName = j.customerName || customerNameMap.get(j.customerId);
+        if (labelName) {
+          optionsMap.set(j.customerId, {
+            value: j.customerId,
+            label: `${labelName} (${t('Inactive')})`,
+          });
+        }
+      }
+    });
+    return Array.from(optionsMap.values());
+  }, [activeCustomerOptions, jobsList, customerNameMap, t]);
+
+  const getCustomerFieldOptions = useCallback(
+    (form: Record<string, unknown>, isEdit: boolean) => {
+      if (!isEdit || form.customerId === undefined || form.customerId === null || form.customerId === '') {
+        return activeCustomerOptions;
+      }
+      const currentId = Number(form.customerId);
+      if (Number.isNaN(currentId) || activeCustomerOptions.some((o) => o.value === currentId)) {
+        return activeCustomerOptions;
+      }
+      const jMatch = jobsList.find((j) => j.customerId === currentId);
+      const fallbackName = jMatch?.customerName || customerNameMap.get(currentId) || `Client #${currentId}`;
+      return [
+        ...activeCustomerOptions,
+        { value: currentId, label: `${fallbackName} (${t('Inactive')})` },
+      ];
+    },
+    [activeCustomerOptions, jobsList, customerNameMap, t]
+  );
+
   const jobExtraQuery = useMemo(
     () => ({
       vehicleId: jobFilterVehicle || '',
       driverId: jobFilterDriver || '',
+      customerId: jobFilterCustomer || '',
       fromDate: toIsoDateBoundary(jobFilterFromDate, false) || '',
       toDate: toIsoDateBoundary(jobFilterToDate, true) || '',
     }),
-    [jobFilterVehicle, jobFilterDriver, jobFilterFromDate, jobFilterToDate]
+    [jobFilterVehicle, jobFilterDriver, jobFilterCustomer, jobFilterFromDate, jobFilterToDate]
   );
 
   const waitingExtraQuery = useMemo(
@@ -326,7 +388,7 @@ export const JobsPage: React.FC = () => {
   );
 
   const hasJobFilters = Boolean(
-    jobFilterVehicle || jobFilterDriver || jobFilterFromDate || jobFilterToDate
+    jobFilterVehicle || jobFilterDriver || jobFilterCustomer || jobFilterFromDate || jobFilterToDate
   );
 
   return (
@@ -352,7 +414,13 @@ export const JobsPage: React.FC = () => {
               copiedToastPrefix="Copied Job Key"
               details={
                 <>
-                  Trip #{lastCreatedJob.jobId} • Client #{lastCreatedJob.customerId} • Vehicle:{' '}
+                  Trip #{lastCreatedJob.jobId} • {t('Client')}:{' '}
+                  <span className="font-semibold">
+                    {lastCreatedJob.customerName ||
+                      customerNameMap.get(lastCreatedJob.customerId) ||
+                      `#${lastCreatedJob.customerId}`}
+                  </span>{' '}
+                  • Vehicle:{' '}
                   <span className="font-semibold">
                     {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
                   </span>{' '}
@@ -372,6 +440,7 @@ export const JobsPage: React.FC = () => {
             addLabel="Create Job"
             service={jobsService}
             rowKey={(r) => r.jobId}
+            searchPlaceholder="Search job key, vehicle, driver, or customer..."
             cacheInvalidatePrefix="lookup:jobs"
             extraQuery={jobExtraQuery}
             filters={
@@ -394,6 +463,16 @@ export const JobsPage: React.FC = () => {
                     value={jobFilterDriver}
                     onChange={(e) => setJobFilterDriver(e.target.value)}
                     options={driverFilterOptions}
+                  />
+                </div>
+                <div className="w-full sm:w-44">
+                  <Select
+                    compact
+                    clearable
+                    placeholder="All Customers"
+                    value={jobFilterCustomer}
+                    onChange={(e) => setJobFilterCustomer(e.target.value)}
+                    options={customerFilterOptions}
                   />
                 </div>
                 <div className="w-full sm:w-36">
@@ -421,6 +500,7 @@ export const JobsPage: React.FC = () => {
                     onClick={() => {
                       setJobFilterVehicle('');
                       setJobFilterDriver('');
+                      setJobFilterCustomer('');
                       setJobFilterFromDate('');
                       setJobFilterToDate('');
                     }}
@@ -441,7 +521,7 @@ export const JobsPage: React.FC = () => {
               { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
               { key: 'veh', header: 'Vehicle', render: (r) => <Badge color="lime">{r.vehicleNumber || `#${r.vehicleId}`}</Badge> },
               { key: 'drv', header: 'Driver', render: (r) => r.driverName || `#${r.driverId}` },
-              { key: 'cust', header: 'Client', render: (r) => <span className="font-mono text-xs text-secondary">#{r.customerId}</span> },
+              { key: 'cust', header: 'Client', render: (r) => r.customerName || customerNameMap.get(r.customerId) || `#${r.customerId}` },
               { key: 'rdg', header: 'Reading (From -> To)', render: (r) => `${r.from} → ${r.to ?? '-'}` },
               { key: 'amt', header: 'Job Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.totalAmount)}</span> },
               { key: 'wait', header: 'Waiting', render: (r) => (r.waitingTotalAmount > 0 ? <Badge color="amber">{formatCurrency(r.waitingTotalAmount)}</Badge> : '-') },
@@ -471,43 +551,39 @@ export const JobsPage: React.FC = () => {
               },
               {
                 name: 'customerId',
-                label: 'Customer ID / Client',
-                type: 'number',
-                inputMode: 'numeric',
+                label: 'Customer / Client',
+                type: 'select',
+                numericSelect: true,
                 required: true,
-                defaultValue: 1,
-                min: 1,
-                placeholder: 'e.g. 1',
-                hint: 'Numeric client ID (>= 1; no Customer directory API yet).',
-                validate: (value) => {
-                  if (value === '' || value === null || value === undefined) return null;
-                  const num = Number(value);
-                  if (!Number.isInteger(num)) {
-                    return 'Customer ID must be a whole number.';
-                  }
-                  return null;
-                },
+                placeholder:
+                  activeCustomerOptions.length === 0
+                    ? 'No active customers — assign Customer/Client role in Users'
+                    : 'Select Customer / Client',
+                options: getCustomerFieldOptions,
               },
               {
                 name: 'from',
                 label: 'Start Reading (From)',
                 type: 'number',
-                inputMode: 'decimal',
+                inputMode: 'numeric',
                 required: true,
                 defaultValue: 0,
                 min: 0,
                 placeholder: 'e.g. 1200',
+                validate: validateWholeNumber,
                 onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
               },
               {
                 name: 'to',
                 label: 'End Reading (To)',
                 type: 'number',
-                inputMode: 'decimal',
+                inputMode: 'numeric',
                 min: 0,
                 placeholder: 'e.g. 1250',
                 onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
                 validate: (value, form) => {
+                  const intErr = validateWholeNumber(value);
+                  if (intErr) return intErr;
                   if (value === '' || value === null || value === undefined) return null;
                   const fromVal = form.from;
                   if (fromVal === '' || fromVal === null || fromVal === undefined) return null;
@@ -519,7 +595,7 @@ export const JobsPage: React.FC = () => {
                   return null;
                 },
               },
-              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 2.5' },
+              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number', inputMode: 'numeric', min: 0, placeholder: 'e.g. 2', validate: validateWholeNumber },
               {
                 name: 'totalAmount',
                 label: 'Total Amount',
@@ -724,6 +800,7 @@ export const JobsPage: React.FC = () => {
               inputMode: 'decimal',
               required: true,
               min: 0,
+              max: 999999999999.99,
               placeholder: 'e.g. 1200.00',
               validate: validateCurrencyAmount,
             },
@@ -733,6 +810,7 @@ export const JobsPage: React.FC = () => {
               type: 'number',
               inputMode: 'decimal',
               min: 0,
+              max: 999999999999.99,
               placeholder: 'e.g. 200.00',
               validate: validateCurrencyAmount,
             },
@@ -794,6 +872,7 @@ export const JobsPage: React.FC = () => {
               inputMode: 'decimal',
               required: true,
               min: 0,
+              max: 999999999999.99,
               placeholder: 'e.g. 1500.00',
               validate: validateCurrencyAmount,
             },
@@ -803,6 +882,7 @@ export const JobsPage: React.FC = () => {
               type: 'number',
               inputMode: 'decimal',
               min: 0,
+              max: 999999999999.99,
               placeholder: 'e.g. 100.00',
               validate: validateCurrencyAmount,
             },

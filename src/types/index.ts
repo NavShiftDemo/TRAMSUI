@@ -430,6 +430,13 @@ export interface RateCardDto {
   updatedAt?: string | null;
 }
 
+export interface CustomerDropdownDto {
+  userId: number;
+  name: string;
+  email?: string | null;
+  phoneNo: string;
+}
+
 export interface JobDto {
   jobId: number;
   tenantId: number;
@@ -438,6 +445,7 @@ export interface JobDto {
   driverId: number;
   driverName?: string | null;
   customerId: number;
+  customerName?: string | null;
   from: number;
   to?: number | null;
   additionalDetails?: number | null;

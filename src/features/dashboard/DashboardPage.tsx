@@ -397,7 +397,8 @@ export const DashboardPage: React.FC = () => {
                       <Badge color="lime">{j.vehicleNumber || `#${j.vehicleId}`}</Badge>
                     </div>
                     <p className="text-xs text-secondary mt-0.5 truncate">
-                      {t('Driver')}: {j.driverName ? t(j.driverName) : `#${j.driverId}`} •{' '}
+                      {t('Driver')}: {j.driverName ? t(j.driverName) : `#${j.driverId}`}
+                      {j.customerName ? ` • ${t('Client')}: ${j.customerName}` : ''} •{' '}
                       {formatDateTime(j.createdAt)}
                     </p>
                   </div>

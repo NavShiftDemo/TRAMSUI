@@ -8,6 +8,7 @@ import {
   AdditionalJobDto,
   AmountTallyDto,
   ApiResponse,
+  CustomerDropdownDto,
   DashboardSummaryDto,
   DataAuditDto,
   DriverOperatorDto,
@@ -116,7 +117,15 @@ export const expensesService = {
 };
 
 export const rateCardsService = createCrudService<RateCardDto>('/rate-cards');
-export const jobsService = createCrudService<JobDto>('/jobs');
+export const jobsService = {
+  ...createCrudService<JobDto>('/jobs'),
+  async getCustomers(filter?: PaginationQuery): Promise<PagedResult<CustomerDropdownDto>> {
+    const res = await api.get<ApiResponse<PagedResult<CustomerDropdownDto>>>(
+      `/jobs/customers${buildQueryParams(filter)}`
+    );
+    return res.data.data;
+  },
+};
 export const additionalJobsService = createCrudService<AdditionalJobDto>('/additional-jobs');
 export const jobPaymentsService = createCrudService<JobPaymentDto>('/job-payments');
 
