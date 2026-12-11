@@ -248,10 +248,31 @@ export interface AccessPermissionDto {
   roleName?: string | null;
   userId?: number | null;
   userName?: string | null;
+  menuId?: number | null;
+  menuName?: string | null;
+  menuKey?: string | null;
   actionId: number;
   actionName?: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface PermissionMenuActionItem {
+  menuId: number;
+  actionId: number;
+}
+
+export interface PermissionMatrixActionDto {
+  actionId: number;
+  actionName: string;
+  description?: string | null;
+}
+
+export interface PermissionMatrixMenuDto {
+  menuId: number;
+  menuName: string;
+  menuKey: string;
+  actions: PermissionMatrixActionDto[];
 }
 
 export interface FuelTypeDto {

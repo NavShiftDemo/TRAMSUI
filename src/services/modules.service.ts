@@ -28,6 +28,8 @@ import {
   MenuDto,
   PagedResult,
   PaginationQuery,
+  PermissionMatrixMenuDto,
+  PermissionMenuActionItem,
   RateCardDto,
   RoleDto,
   SalaryConfigDto,
@@ -78,6 +80,10 @@ export const menusService = {
 export const actionsService = createCrudService<ActionDto>('/actions');
 export const menuActionsService = {
   ...createCrudService<MenuActionMappingDto>('/menu-actions'),
+  async sync(payload: { menuId: number; actionIds: number[]; isActive?: boolean }) {
+    const res = await api.post<ApiResponse<MenuActionMappingDto[]>>('/menu-actions/sync', payload);
+    return res.data;
+  },
   async toggleStatus(id: number, isActive: boolean) {
     const res = await api.patch<ApiResponse<boolean>>(`/menu-actions/${id}/status?isActive=${isActive}`);
     return res.data;
@@ -85,8 +91,20 @@ export const menuActionsService = {
 };
 export const accessPermissionsService = {
   ...createCrudService<AccessPermissionDto>('/access-permissions'),
-  async sync(payload: { roleId?: number; userId?: number; actionIds: number[] }) {
-    const res = await api.post<ApiResponse<boolean>>('/access-permissions/sync', payload);
+  async getMatrix() {
+    const res = await api.get<ApiResponse<PermissionMatrixMenuDto[]>>('/access-permissions/matrix');
+    return res.data.data || [];
+  },
+  async sync(payload: {
+    roleId?: number;
+    userId?: number;
+    actionIds?: number[];
+    permissions?: PermissionMenuActionItem[];
+  }) {
+    const res = await api.post<ApiResponse<boolean>>('/access-permissions/sync', {
+      ...payload,
+      actionIds: payload.actionIds ?? [],
+    });
     return res.data;
   },
   async toggleStatus(id: number, isActive: boolean) {
