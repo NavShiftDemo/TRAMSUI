@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Info, Loader2, Plus, Receipt, RefreshCw, Truck, Wallet, Wrench } from 'lucide-react';
-import { CrudPanel, DataTable } from '@/components/common';
+import { CrudPanel, DataTable, DraftNoticeBanner } from '@/components/common';
 import { Alert } from '@/components/feedback';
 import {
   Badge,
@@ -31,7 +31,7 @@ import {
   VehicleDto,
   VehicleMaintenanceRecordDto,
 } from '@/types';
-import { useAuth, usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
+import { useAuth, useCreateDraft, usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -84,6 +84,21 @@ function createDefaultExpenseForm(): ExpenseFormState {
     description: '',
   };
 }
+
+const EXPENSE_DRAFT_KEYS: readonly (keyof ExpenseFormState)[] = [
+  'title',
+  'expenseCategoryId',
+  'expenseDate',
+  'amount',
+  'paymentMode',
+  'isForVehicle',
+  'vehicleId',
+  'vehicleMaintenanceRecordId',
+  'implementAssetId',
+  'vendorName',
+  'billNumber',
+  'description',
+];
 
 function mapExpenseToForm(row: ExpenseDto): ExpenseFormState {
   const isForVehicle = Boolean(row.isForVehicle);
@@ -141,6 +156,23 @@ export const ExpensesPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const {
+    hasSavedDraft,
+    draftRestored,
+    getInitialCreateState,
+    notifyEditOpen,
+    flushOnClose,
+    clearDraft,
+    discardDraft,
+  } = useCreateDraft<ExpenseFormState>({
+    scope: 'expenses:create-expense',
+    isOpen: modalOpen,
+    isEdit: Boolean(editing),
+    formState: form,
+    getDefaultState: createDefaultExpenseForm,
+    allowedKeys: EXPENSE_DRAFT_KEYS,
+  });
 
   // Delete confirmation state
   const [deleting, setDeleting] = useState<ExpenseDto | null>(null);
@@ -283,13 +315,14 @@ export const ExpensesPage: React.FC = () => {
 
   const openCreateModal = () => {
     setEditing(null);
-    setForm(createDefaultExpenseForm());
+    setForm(getInitialCreateState());
     setFieldErrors({});
     setFormError('');
     setModalOpen(true);
   };
 
   const openEditModal = (row: ExpenseDto) => {
+    notifyEditOpen();
     setEditing(row);
     setForm(mapExpenseToForm(row));
     setFieldErrors({});
@@ -299,7 +332,14 @@ export const ExpensesPage: React.FC = () => {
 
   const closeModal = () => {
     if (saving) return;
+    flushOnClose(form);
     setModalOpen(false);
+    setFieldErrors({});
+    setFormError('');
+  };
+
+  const handleDiscardDraft = () => {
+    setForm(discardDraft());
     setFieldErrors({});
     setFormError('');
   };
@@ -507,6 +547,8 @@ export const ExpensesPage: React.FC = () => {
       } else {
         const res = await expensesService.create(payload);
         toastSuccess(res.message || 'Created successfully.');
+        clearDraft();
+        setForm(createDefaultExpenseForm());
       }
       setModalOpen(false);
       expensesResource.refresh();
@@ -584,6 +626,11 @@ export const ExpensesPage: React.FC = () => {
                 <Button size="sm" onClick={openCreateModal} className="w-full sm:w-auto">
                   <Plus className="w-4 h-4" />
                   {t('Record Expense')}
+                  {hasSavedDraft && (
+                    <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded-full border border-current opacity-90">
+                      Draft
+                    </span>
+                  )}
                 </Button>
               </div>
             )}
@@ -642,6 +689,13 @@ export const ExpensesPage: React.FC = () => {
             }
           >
             <form id="trams-expense-form" noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+              {!editing && (
+                <DraftNoticeBanner
+                  visible={draftRestored}
+                  onDiscard={handleDiscardDraft}
+                  disabled={saving}
+                />
+              )}
               {formError && <Alert type="error" message={formError} />}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

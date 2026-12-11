@@ -1,7 +1,9 @@
-import React, { useEffect, useState, type FormEvent } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { CrudService } from '@/services/crud.service';
 import { PaginationQuery } from '@/types';
+import { useCreateDraft } from '@/hooks/useCreateDraft';
 import { usePaginatedResource } from '@/hooks/usePaginatedResource';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useCacheStore, useToastStore } from '@/store';
@@ -17,6 +19,7 @@ import {
 import { Alert } from '../feedback';
 import { Button, ConfirmDialog, DatePicker, Input, Modal, MultiSelect, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
+import { DraftNoticeBanner } from './DraftNoticeBanner';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -55,6 +58,7 @@ export interface FieldConfig {
   disabledWhen?: (form: Record<string, unknown>, isEdit: boolean) => boolean;
   hiddenWhen?: (form: Record<string, unknown>, isEdit: boolean) => boolean;
   excludeFromPayload?: boolean;
+  excludeFromDraft?: boolean;
   fullWidth?: boolean;
   searchable?: boolean;
   clearable?: boolean;
@@ -88,6 +92,8 @@ interface CrudPanelProps<T> {
   fields: FieldConfig[];
   searchPlaceholder?: string;
   cacheInvalidatePrefix?: string;
+  draftKey?: string;
+  enableDraft?: boolean;
   canWrite?: boolean;
   canCreate?: boolean;
   canEdit?: boolean;
@@ -112,6 +118,8 @@ export function CrudPanel<T>({
   fields,
   searchPlaceholder = 'Search...',
   cacheInvalidatePrefix,
+  draftKey,
+  enableDraft = true,
   canWrite = true,
   canCreate,
   canEdit,
@@ -126,6 +134,7 @@ export function CrudPanel<T>({
   extraQuery,
   headerExtra,
 }: CrudPanelProps<T>) {
+  const { pathname } = useLocation();
   const toastSuccess = useToastStore((s) => s.success);
   const toastError = useToastStore((s) => s.error);
   const invalidateCache = useCacheStore((s) => s.invalidate);
@@ -142,6 +151,51 @@ export function CrudPanel<T>({
 
   const [deleting, setDeleting] = useState<T | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const buildDefaultFormState = useCallback((): Record<string, unknown> => {
+    const defaults: Record<string, unknown> = {};
+    fields.forEach((f) => {
+      defaults[f.name] =
+        f.defaultValue ??
+        (f.type === 'checkbox' ? false : f.type === 'multiselect' ? [] : '');
+    });
+    if (allowGlobalTenantToggle) {
+      defaults.__shareGlobal = false;
+    }
+    return defaults;
+  }, [fields, allowGlobalTenantToggle]);
+
+  const draftAllowedKeys = useMemo(() => {
+    const names = fields
+      .filter((f) => !f.hideOnCreate && !f.excludeFromDraft && f.type !== 'password' && !f.maskable)
+      .map((f) => f.name);
+    if (allowGlobalTenantToggle) {
+      names.push('__shareGlobal');
+    }
+    return names;
+  }, [fields, allowGlobalTenantToggle]);
+
+  const resolvedDraftScope =
+    draftKey ??
+    `${pathname}:${title || 'record'}:${addLabel}:${fields.map((f) => f.name).join('_')}`;
+
+  const {
+    hasSavedDraft,
+    draftRestored,
+    getInitialCreateState,
+    notifyEditOpen,
+    flushOnClose,
+    clearDraft,
+    discardDraft,
+  } = useCreateDraft<Record<string, unknown>>({
+    scope: resolvedDraftScope,
+    enabled: enableDraft,
+    isOpen: modalOpen,
+    isEdit: Boolean(editing),
+    formState,
+    getDefaultState: buildDefaultFormState,
+    allowedKeys: draftAllowedKeys,
+  });
 
   const initForm = (row: T | null) => {
     setFieldErrors({});
@@ -169,13 +223,7 @@ export function CrudPanel<T>({
       });
       setFormState(mapped);
     } else {
-      const defaults: Record<string, unknown> = {};
-      fields.forEach((f) => {
-        defaults[f.name] =
-          f.defaultValue ??
-          (f.type === 'checkbox' ? false : f.type === 'multiselect' ? [] : '');
-      });
-      setFormState(defaults);
+      setFormState(buildDefaultFormState());
     }
   };
 
@@ -188,11 +236,14 @@ export function CrudPanel<T>({
 
   const openCreate = () => {
     setEditing(null);
-    initForm(null);
+    setFieldErrors({});
+    setFormError('');
+    setFormState(getInitialCreateState());
     setModalOpen(true);
   };
 
   const openEdit = (row: T) => {
+    notifyEditOpen();
     setEditing(row);
     initForm(row);
     setModalOpen(true);
@@ -200,7 +251,14 @@ export function CrudPanel<T>({
 
   const closeModal = () => {
     if (saving) return;
+    flushOnClose(formState);
     setModalOpen(false);
+    setFieldErrors({});
+    setFormError('');
+  };
+
+  const handleDiscardDraft = () => {
+    setFormState(discardDraft());
     setFieldErrors({});
     setFormError('');
   };
@@ -396,6 +454,8 @@ export function CrudPanel<T>({
         const res = await service.create(payload);
         toastSuccess(res.message || 'Created successfully.');
         if (cacheInvalidatePrefix) invalidateCache(cacheInvalidatePrefix);
+        clearDraft();
+        setFormState(buildDefaultFormState());
         setModalOpen(false);
         resource.refresh();
         onSaved?.(res.data, false, res.message);
@@ -638,6 +698,11 @@ export function CrudPanel<T>({
               <Button size="sm" onClick={openCreate} className="w-full sm:w-auto">
                 <Plus className="w-4 h-4" />
                 {t(addLabel)}
+                {hasSavedDraft && (
+                  <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded-full border border-current opacity-90">
+                    Draft
+                  </span>
+                )}
               </Button>
             )}
           </div>
@@ -684,6 +749,13 @@ export function CrudPanel<T>({
         }
       >
         <form id="crud-panel-form" noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          {!editing && (
+            <DraftNoticeBanner
+              visible={draftRestored}
+              onDiscard={handleDiscardDraft}
+              disabled={saving}
+            />
+          )}
           {formError && <Alert type="error" message={formError} />}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

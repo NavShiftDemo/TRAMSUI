@@ -357,3 +357,4 @@ export function validateCurrencyAmount(value: unknown): string | null {
 }
 
 export * from './translateNode';
+export * from './draftStorage';
