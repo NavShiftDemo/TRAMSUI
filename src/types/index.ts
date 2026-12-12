@@ -564,6 +564,16 @@ export interface AccountNumberDto {
   createdAt: string;
 }
 
+export interface IfscLookupDto {
+  ifsc: string;
+  bank: string;
+  branch: string;
+  city?: string | null;
+  district?: string | null;
+  state?: string | null;
+  address?: string | null;
+}
+
 export interface AmountTallyDto {
   amountTallyId: number;
   tenantId: number;

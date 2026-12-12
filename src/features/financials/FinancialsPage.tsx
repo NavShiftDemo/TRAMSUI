@@ -224,7 +224,6 @@ export const FinancialsPage: React.FC = () => {
               formatOnChange: (v) => formatDigitsInput(v, 20),
               validate: validateBankAccountNo,
             },
-            { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. State Bank of India' },
             {
               name: 'ifsc',
               label: 'IFSC Code',
@@ -235,7 +234,29 @@ export const FinancialsPage: React.FC = () => {
               placeholder: 'e.g. SBIN0001234',
               formatOnChange: (v) => formatUpperCodeInput(v, false).slice(0, 11),
               validate: validateIfscCode,
+              onAsyncEffect: async (nextValue) => {
+                const code = String(nextValue ?? '').trim().toUpperCase();
+                if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)) return;
+                try {
+                  const details = await accountNumbersService.lookupIfsc(code);
+                  return (curr) => {
+                    const patch: Record<string, unknown> = {};
+                    if (details.bank && (!curr.bankName || curr.bankName === curr.__autoBankName)) {
+                      patch.bankName = details.bank;
+                      patch.__autoBankName = details.bank;
+                    }
+                    if (details.branch && (!curr.branchName || curr.branchName === curr.__autoBranchName)) {
+                      patch.branchName = details.branch;
+                      patch.__autoBranchName = details.branch;
+                    }
+                    return patch;
+                  };
+                } catch {
+                  return;
+                }
+              },
             },
+            { name: 'bankName', label: 'Bank Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. State Bank of India' },
             { name: 'branchName', label: 'Branch Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Anna Nagar' },
             { name: 'mobileNumber', label: 'Linked Mobile', type: 'tel', required: true, maxLength: 10, placeholder: 'e.g. 9876543210' },
           ]}

@@ -21,6 +21,7 @@ import {
   ExpenseSummaryDto,
   FinancialReportRowDto,
   FuelTypeDto,
+  IfscLookupDto,
   ImplementAssetDto,
   ImplementAssetFilter,
   ImplementationMasterDto,
@@ -177,7 +178,53 @@ export const jobsService = {
 export const additionalJobsService = createCrudService<AdditionalJobDto>('/additional-jobs');
 export const jobPaymentsService = createCrudService<JobPaymentDto>('/job-payments');
 
-export const accountNumbersService = createCrudService<AccountNumberDto>('/accounts');
+export const accountNumbersService = {
+  ...createCrudService<AccountNumberDto>('/accounts'),
+  async lookupIfsc(ifsc: string): Promise<IfscLookupDto> {
+    const normalized = ifsc.trim().toUpperCase();
+    try {
+      const res = await api.get<ApiResponse<IfscLookupDto>>(
+        `/accounts/ifsc/${encodeURIComponent(normalized)}`
+      );
+      return res.data.data;
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { status?: number; data?: { message?: string } } };
+      const status = axiosErr?.response?.status;
+      const msg = String(axiosErr?.response?.data?.message || '');
+      const isIfscNotFoundFromApi = status === 404 && /ifsc code/i.test(msg);
+      if (isIfscNotFoundFromApi) {
+        throw err;
+      }
+
+      // Fallback directly to Razorpay IFSC API if the backend route isn't running/deployed yet
+      if (status === 404 || !status) {
+        const directRes = await fetch(`https://ifsc.razorpay.com/${encodeURIComponent(normalized)}`);
+        if (!directRes.ok) {
+          throw new Error(`IFSC lookup failed (${directRes.status})`);
+        }
+        const data = (await directRes.json()) as {
+          IFSC?: string;
+          BANK?: string;
+          BRANCH?: string;
+          CITY?: string;
+          DISTRICT?: string;
+          STATE?: string;
+          ADDRESS?: string;
+        };
+        return {
+          ifsc: data.IFSC || normalized,
+          bank: data.BANK || '',
+          branch: data.BRANCH || '',
+          city: data.CITY || null,
+          district: data.DISTRICT || null,
+          state: data.STATE || null,
+          address: data.ADDRESS || null,
+        };
+      }
+      throw err;
+    }
+  },
+};
 export const amountTalliesService = createCrudService<AmountTallyDto>('/amount-tallies');
 export const salaryConfigsService = createCrudService<SalaryConfigDto>('/salary-configs');
 

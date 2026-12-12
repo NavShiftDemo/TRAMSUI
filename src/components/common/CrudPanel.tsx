@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { CrudService } from '@/services/crud.service';
@@ -75,6 +75,15 @@ export interface FieldConfig {
     nextForm: Record<string, unknown>,
     isEdit: boolean
   ) => Record<string, unknown>;
+  onAsyncEffect?: (
+    nextValue: unknown,
+    nextForm: Record<string, unknown>,
+    isEdit: boolean
+  ) => Promise<
+    | Record<string, unknown>
+    | ((currentForm: Record<string, unknown>) => Record<string, unknown>)
+    | void
+  >;
   validate?: (
     value: unknown,
     form: Record<string, unknown>,
@@ -145,6 +154,8 @@ export function CrudPanel<T>({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<T | null>(null);
   const [formState, setFormState] = useState<Record<string, unknown>>({});
+  const formStateRef = useRef(formState);
+  formStateRef.current = formState;
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -273,11 +284,13 @@ export function CrudPanel<T>({
         processedVal = formatIndianMobileInput(nextVal);
       }
     }
+    let snapshotForm: Record<string, unknown> | null = null;
     setFormState((prev) => {
       const next = { ...prev, [field.name]: processedVal };
       if (field.onChangeEffect) {
         Object.assign(next, field.onChangeEffect(processedVal, next, isEdit));
       }
+      snapshotForm = next;
       return next;
     });
     setFieldErrors((prev) => {
@@ -291,6 +304,32 @@ export function CrudPanel<T>({
       return cleared;
     });
     if (formError) setFormError('');
+
+    if (field.onAsyncEffect) {
+      const currentSnapshot = snapshotForm ?? { ...formStateRef.current, [field.name]: processedVal };
+      void field.onAsyncEffect(processedVal, currentSnapshot, isEdit).then((result) => {
+        if (!result) return;
+        const latest = formStateRef.current;
+        if (String(latest[field.name] ?? '') !== String(processedVal ?? '')) {
+          return;
+        }
+        const patch = typeof result === 'function' ? result(latest) : result;
+        const patchedKeys = Object.keys(patch);
+        if (patchedKeys.length === 0) return;
+
+        setFormState((curr) => {
+          if (String(curr[field.name] ?? '') !== String(processedVal ?? '')) {
+            return curr;
+          }
+          return { ...curr, ...patch };
+        });
+        setFieldErrors((prev) => {
+          const nextErrs = { ...prev };
+          patchedKeys.forEach((k) => delete nextErrs[k]);
+          return nextErrs;
+        });
+      });
+    }
   };
 
   const validateFields = (
