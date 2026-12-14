@@ -9,7 +9,7 @@ import DriverLayout from '../layouts/DriverLayout';
 
 // Route guards
 import ProtectedRoute from './ProtectedRoute';
-import RoleBasedRoute from './RoleBasedRoute';
+import RoleBasedRoute, { MenuRouteGuard } from './RoleBasedRoute';
 
 // Feature Pages
 import { LoginPage, RegisterPage, ForgotPasswordPage } from '../features/auth';
@@ -40,21 +40,105 @@ export const AppRoutes: React.FC = () => {
 
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
-        {/* Management & Admin Workspace */}
-        <Route element={<RoleBasedRoute allowedRoles={MANAGEMENT_ROLES} />}>
+        {/* Management & Admin Workspace (allows full access + any custom tenant role with permitted menus) */}
+        <Route element={<RoleBasedRoute allowedRoles={MANAGEMENT_ROLES} allowAnyPermittedMenu />}>
           <Route element={<DashboardLayout />}>
-            <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
-            <Route path={ROUTES.ORGANIZATIONS} element={<OrganizationsPage />} />
-            <Route path={ROUTES.VEHICLES} element={<VehiclesPage />} />
-            <Route path={ROUTES.IMPLEMENTS} element={<ImplementsPage />} />
-            <Route path={ROUTES.DRIVERS} element={<DriversPage />} />
-            <Route path={ROUTES.JOBS} element={<JobsPage />} />
-            <Route path={ROUTES.EXPENSES} element={<ExpensesPage />} />
-            <Route path={ROUTES.MAINTENANCE} element={<MaintenancePage />} />
-            <Route path={ROUTES.FINANCIALS} element={<FinancialsPage />} />
-            <Route path={ROUTES.REPORTS} element={<ReportsPage />} />
-            <Route path={ROUTES.AUDIT_LOGS} element={<AuditLogsPage />} />
-            <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
+            <Route
+              path={ROUTES.DASHBOARD}
+              element={
+                <MenuRouteGuard menuKeys={['dashboard']}>
+                  <DashboardPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.ORGANIZATIONS}
+              element={
+                <MenuRouteGuard menuKeys={['organizations']}>
+                  <OrganizationsPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.VEHICLES}
+              element={
+                <MenuRouteGuard menuKeys={['vehicles', 'vehicle_categories', 'vehicle_types', 'vehicle_brands', 'fuel_types']}>
+                  <VehiclesPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.IMPLEMENTS}
+              element={
+                <MenuRouteGuard menuKeys={['implements', 'implementation_masters']}>
+                  <ImplementsPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.DRIVERS}
+              element={
+                <MenuRouteGuard menuKeys={['drivers']}>
+                  <DriversPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.JOBS}
+              element={
+                <MenuRouteGuard menuKeys={['jobs', 'waiting_charges', 'rate_cards', 'job_payments']}>
+                  <JobsPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.EXPENSES}
+              element={
+                <MenuRouteGuard menuKeys={['expenses', 'expense_categories']}>
+                  <ExpensesPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.MAINTENANCE}
+              element={
+                <MenuRouteGuard menuKeys={['maintenance', 'maintenance_types']}>
+                  <MaintenancePage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.FINANCIALS}
+              element={
+                <MenuRouteGuard menuKeys={['financials', 'salary_configs', 'bank_accounts']}>
+                  <FinancialsPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.REPORTS}
+              element={
+                <MenuRouteGuard menuKeys={['reports', 'vehicle_utilization_report', 'driver_payroll_report']}>
+                  <ReportsPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.AUDIT_LOGS}
+              element={
+                <MenuRouteGuard menuKeys={['audit_logs', 'data_audits', 'client_error_cache', 'login_history', 'table_catalog']}>
+                  <AuditLogsPage />
+                </MenuRouteGuard>
+              }
+            />
+            <Route
+              path={ROUTES.SETTINGS}
+              element={
+                <MenuRouteGuard menuKeys={['settings', 'roles', 'user_roles', 'role_permissions', 'menus', 'actions', 'menu_actions']}>
+                  <SettingsPage />
+                </MenuRouteGuard>
+              }
+            />
           </Route>
         </Route>
 

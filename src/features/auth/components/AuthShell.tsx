@@ -1,7 +1,7 @@
 import React from 'react';
-import { BarChart3, CarFront, ShieldCheck, Truck, Wrench } from 'lucide-react';
+import { BarChart3, CarFront, ShieldCheck, Wrench } from 'lucide-react';
 import { Navbar } from '@/components/common';
-import { APP_FULL_NAME, APP_NAME } from '@/constants';
+import { APP_FULL_NAME, APP_NAME, LOGO_SRC } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface AuthShellProps {
@@ -89,7 +89,11 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                   <span>{t(badgeText)}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#20221D] border border-[#30342C] text-[11px] font-semibold tracking-wide text-[#E5E8E2]">
-                  <Truck className="w-3.5 h-3.5 text-[#C4F000]" />
+                  <img
+                    src={LOGO_SRC}
+                    alt={`${APP_NAME} logo`}
+                    className="w-4 h-4 rounded-full bg-white object-contain shrink-0"
+                  />
                   <span>{APP_NAME}</span>
                 </span>
               </div>

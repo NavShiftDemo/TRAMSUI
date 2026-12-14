@@ -15,7 +15,9 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, LoaderCircle, Moon, Sun, Truck } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { CarLoader } from '@/components/CarLoader';
+import { LOGO_SRC } from '@/constants';
 import { cn } from '@/lib/utils';
 import fleetShowcaseImg from '@/assets/images/fleet-showcase.jpg';
 
@@ -179,8 +181,12 @@ export function SmokeLogin({
           />
 
           <motion.div {...rise(0)} className="absolute left-4 right-4 top-4 sm:left-7 sm:right-7 sm:top-7 flex items-center gap-2.5 sm:gap-3 z-10 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#C4F000] text-[#141711] flex items-center justify-center shadow-sm shrink-0">
-              <Truck className="w-4 h-4" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+              <img
+                src={LOGO_SRC}
+                alt={`${brand} logo`}
+                className="w-full h-full object-contain rounded-full"
+              />
             </div>
             <div className="leading-tight min-w-0 flex-1">
               <span className="text-sm sm:text-[15px] font-bold tracking-wider block text-[#F5F6F6]">
@@ -211,7 +217,41 @@ export function SmokeLogin({
       <section className="relative z-[1] flex items-center justify-center px-4 pt-12 pb-8 sm:px-10 sm:py-12 lg:py-14">
         <ThemeSwitch theme={theme} onToggle={() => setTheme(dark ? 'light' : 'dark')} />
 
+        {busy && (
+          <div
+            className={cn(
+              'absolute inset-0 z-20 flex items-center justify-center backdrop-blur-[2px] p-6',
+              dark ? 'bg-[#0D0D0B]/85' : 'bg-[#F5F6F6]/85'
+            )}
+          >
+            <CarLoader
+              dark={dark}
+              accentColor="#C4F000"
+              speed={1.2}
+              label={busy === 'form' ? 'Signing in to TRAMS...' : 'Authenticating account...'}
+            />
+          </div>
+        )}
+
         <div className="w-full max-w-[380px]">
+          <motion.div {...rise(2)} className="mb-4 flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-[var(--line)] shadow-sm overflow-hidden shrink-0">
+              <img
+                src={LOGO_SRC}
+                alt={`${brand} logo`}
+                className="w-full h-full object-contain rounded-full"
+              />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <span className="text-sm font-bold tracking-wider uppercase text-[var(--ink)] block">
+                {brand}
+              </span>
+              <span className="text-[11px] font-medium text-[var(--muted)] block truncate">
+                {brandSubtitle}
+              </span>
+            </div>
+          </motion.div>
+
           <motion.div
             {...rise(2)}
             className="mb-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)]"
@@ -292,7 +332,7 @@ export function SmokeLogin({
                 className="group relative flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--btn)] text-[15px] font-semibold text-[var(--btn-ink)] shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_10px_24px_-12px_rgb(0_0_0/0.45)] transition-[transform,background-color,box-shadow] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:bg-[#B2DC00] hover:shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_14px_30px_-12px_var(--accent)] active:scale-[0.985] disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 {busy === 'form' ? (
-                  <LoaderCircle className="size-[18px] animate-spin" />
+                  <span>Signing in...</span>
                 ) : (
                   <>
                     Sign In
@@ -376,7 +416,7 @@ function ProviderButton({
       {...props}
       className="flex h-11 items-center justify-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--field)] text-[14px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,border-color,background-color] duration-300 hover:border-[var(--muted)]/50 active:scale-[0.98] disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      {busy ? <LoaderCircle className="size-[17px] animate-spin" /> : children}
+      {busy ? <span>Connecting...</span> : children}
     </button>
   );
 }

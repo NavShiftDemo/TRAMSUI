@@ -88,6 +88,8 @@ export interface AllowedMenu {
   menuId: number;
   menuKey: string;
   menuName: string;
+  parentMenuId?: number | null;
+  displayOrder?: number;
   actions: string[];
 }
 
@@ -154,6 +156,8 @@ export interface TenantDto {
   companyPhoneNo?: string | null;
   isActive: boolean;
   createdAt: string;
+  createdBy?: number | null;
+  updatedAt?: string | null;
 }
 
 export interface RoleSummaryDto {
@@ -216,6 +220,10 @@ export interface MenuDto {
   menuId: number;
   menuName: string;
   menuKey: string;
+  parentMenuId?: number | null;
+  parentMenuName?: string | null;
+  isSystemMenu?: boolean;
+  displayOrder?: number;
   isActive: boolean;
   createdAt: string;
 }
@@ -233,6 +241,7 @@ export interface MenuActionMappingDto {
   menuId: number;
   menuName?: string | null;
   menuKey?: string | null;
+  parentMenuId?: number | null;
   actionId: number;
   actionName?: string | null;
   isActive: boolean;
@@ -246,10 +255,35 @@ export interface AccessPermissionDto {
   roleName?: string | null;
   userId?: number | null;
   userName?: string | null;
+  menuId?: number | null;
+  menuName?: string | null;
+  menuKey?: string | null;
   actionId: number;
   actionName?: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface PermissionMenuActionItem {
+  menuId: number;
+  actionId: number;
+}
+
+export interface PermissionMatrixActionDto {
+  actionId: number;
+  actionName: string;
+  description?: string | null;
+}
+
+export interface PermissionMatrixMenuDto {
+  menuId: number;
+  menuName: string;
+  menuKey: string;
+  parentMenuId?: number | null;
+  parentMenuName?: string | null;
+  isSystemMenu?: boolean;
+  displayOrder?: number;
+  actions: PermissionMatrixActionDto[];
 }
 
 export interface FuelTypeDto {
@@ -322,8 +356,8 @@ export interface VehicleDto {
 export interface ImplementationMasterDto {
   implementationMasterId: number;
   tenantId: number;
-  vehicleCategoryId?: number | null;
-  categoryName?: string | null;
+  vehicleTypeId?: number | null;
+  typeName?: string | null;
   implementationName: string;
   description?: string | null;
   isActive: boolean;
@@ -371,6 +405,19 @@ export interface VehicleMaintenanceRecordDto {
   createdAt: string;
 }
 
+export interface VehicleMaintenanceFilter extends PaginationQuery {
+  vehicleId?: number;
+  maintenanceTypeId?: number;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface ImplementAssetFilter extends PaginationQuery {
+  ImplementMasterId?: number;
+  Status?: AssetStatus;
+  OwnershipType?: OwnerShipType;
+}
+
 export interface ExpenseCategoryDto {
   expenseCategoryId: number;
   tenantId: number;
@@ -378,6 +425,16 @@ export interface ExpenseCategoryDto {
   description?: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface ExpenseFilter extends PaginationQuery {
+  ExpenseCategoryId?: number;
+  VehicleId?: number;
+  VehicleMaintenanceRecordId?: number;
+  IsForVehicle?: boolean;
+  FromDate?: string;
+  ToDate?: string;
+  PaymentMode?: string;
 }
 
 export interface ExpenseDto {
@@ -399,6 +456,20 @@ export interface ExpenseDto {
   createdAt: string;
 }
 
+export interface ExpenseMutationPayload {
+  expenseCategoryId: number;
+  isForVehicle: boolean;
+  vehicleId: number | null;
+  vehicleMaintenanceRecordId: number | null;
+  expenseDate: string;
+  title: string;
+  amount: number;
+  paymentMode: string;
+  vendorName: string | null;
+  billNumber: string | null;
+  description: string | null;
+}
+
 export interface ExpenseSummaryDto {
   totalAmount: number;
   totalCount: number;
@@ -413,7 +484,7 @@ export interface ExpenseSummaryDto {
 export interface RateCardDto {
   rateCardId: number;
   tenantId: number;
-  vehicleId: number;
+  vehicleId?: number | null;
   vehicleNumber?: string | null;
   implementAssetId?: number | null;
   implementCode?: string | null;
@@ -425,6 +496,14 @@ export interface RateCardDto {
   description?: string | null;
   waitingTimeCharge?: number | null;
   createdAt: string;
+  updatedAt?: string | null;
+}
+
+export interface CustomerDropdownDto {
+  userId: number;
+  name: string;
+  email?: string | null;
+  phoneNo: string;
 }
 
 export interface JobDto {
@@ -435,6 +514,7 @@ export interface JobDto {
   driverId: number;
   driverName?: string | null;
   customerId: number;
+  customerName?: string | null;
   from: number;
   to?: number | null;
   additionalDetails?: number | null;
@@ -442,6 +522,7 @@ export interface JobDto {
   waitingTotalAmount: number;
   jobKey: string;
   createdAt: string;
+  updatedAt?: string | null;
 }
 
 export interface AdditionalJobDto {
@@ -466,6 +547,7 @@ export interface JobPaymentDto {
   settlementStatusLabel?: string | null;
   paymentType?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
 }
 
 export interface AccountNumberDto {
@@ -480,6 +562,16 @@ export interface AccountNumberDto {
   branchName: string;
   mobileNumber: string;
   createdAt: string;
+}
+
+export interface IfscLookupDto {
+  ifsc: string;
+  bank: string;
+  branch: string;
+  city?: string | null;
+  district?: string | null;
+  state?: string | null;
+  address?: string | null;
 }
 
 export interface AmountTallyDto {
@@ -615,7 +707,15 @@ export interface CachedClientError {
 }
 
 export type AppLanguage = 'en' | 'ta' | 'hi';
-export type AppTheme = 'light' | 'dark';
+export type AppTheme =
+  | 'light'
+  | 'corporate-slate'
+  | 'ocean-teal'
+  | 'warm-amber'
+  | 'royal-violet'
+  | 'dark'
+  | 'midnight-indigo'
+  | 'dark-obsidian';
 export type VoiceLanguage = 'auto' | 'en-IN' | 'ta-IN' | 'hi-IN';
 
 export interface ChangePasswordRequest {

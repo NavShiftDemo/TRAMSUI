@@ -7,8 +7,22 @@ import {
 } from '../constants';
 
 const VALID_LANGUAGES: AppLanguage[] = ['en', 'ta', 'hi'];
-const VALID_THEMES: AppTheme[] = ['light', 'dark'];
+const VALID_THEMES: AppTheme[] = [
+  'light',
+  'corporate-slate',
+  'ocean-teal',
+  'warm-amber',
+  'royal-violet',
+  'dark',
+  'midnight-indigo',
+  'dark-obsidian',
+];
+const DARK_THEMES = new Set<AppTheme>(['dark', 'midnight-indigo', 'dark-obsidian']);
 const VALID_VOICE_LANGS: VoiceLanguage[] = ['auto', 'en-IN', 'ta-IN', 'hi-IN'];
+
+export function isDarkTheme(theme: AppTheme): boolean {
+  return DARK_THEMES.has(theme);
+}
 
 function readInitialLanguage(): AppLanguage {
   const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) as AppLanguage | null;
@@ -28,7 +42,7 @@ function readInitialVoiceLang(): VoiceLanguage {
 export function applyDomPreferences(language: AppLanguage, theme: AppTheme): void {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('dark', isDarkTheme(theme));
     document.documentElement.lang = language;
   }
 }

@@ -4,12 +4,13 @@ import { Building2, CheckCircle2, Copy, MailCheck, ShieldCheck } from 'lucide-re
 import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
+import { CarLoader } from '@/components/CarLoader';
 import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { useToastStore } from '@/store';
 import { TenantRegistrationResponse, VerifyTenantEmailResponse } from '@/types';
-import { extractErrorMessage } from '@/utils';
+import { extractErrorMessage, formatIndianMobileInput, validateIndianMobile } from '@/utils';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -68,6 +69,23 @@ export const RegisterPage: React.FC = () => {
       !form.password
     ) {
       return setError('Please fill in all compulsory fields and fix highlighted errors.');
+    }
+
+    const companyPhoneErr = validateIndianMobile(form.companyPhoneNo);
+    if (companyPhoneErr) {
+      return setError(companyPhoneErr);
+    }
+
+    const ownerPhoneErr = validateIndianMobile(form.ownerPhoneNo);
+    if (ownerPhoneErr) {
+      return setError(ownerPhoneErr);
+    }
+
+    if (form.alternatePhoneNo.trim()) {
+      const altPhoneErr = validateIndianMobile(form.alternatePhoneNo);
+      if (altPhoneErr) {
+        return setError(altPhoneErr);
+      }
     }
 
     if (form.password.length < 8) {
@@ -192,6 +210,22 @@ export const RegisterPage: React.FC = () => {
       {infoMsg && <div className="mb-3"><Alert type="info" message={infoMsg} /></div>}
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
+      <div className="relative">
+        {loading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-[#0D0D0B]/88 backdrop-blur-[2px] p-4">
+            <CarLoader
+              dark
+              accentColor="#C4F000"
+              speed={1.2}
+              label={
+                step === 'form'
+                  ? t('Creating organization workspace...')
+                  : t('Activating organization...')
+              }
+            />
+          </div>
+        )}
+
       {step === 'form' ? (
         <form onSubmit={(e) => void handleRegister(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-2.5">
           <Input
@@ -216,11 +250,13 @@ export const RegisterPage: React.FC = () => {
           <Input
             compact
             label="Company Phone"
+            type="tel"
+            inputMode="numeric"
             required
-            maxLength={20}
+            maxLength={10}
             value={form.companyPhoneNo}
-            onChange={(e) => setForm({ ...form, companyPhoneNo: e.target.value })}
-            placeholder="+91 9876543210"
+            onChange={(e) => setForm({ ...form, companyPhoneNo: formatIndianMobileInput(e.target.value) })}
+            placeholder="e.g. 9876543210"
           />
           <Input
             compact
@@ -244,19 +280,23 @@ export const RegisterPage: React.FC = () => {
           <Input
             compact
             label="Owner Phone"
+            type="tel"
+            inputMode="numeric"
             required
-            maxLength={20}
+            maxLength={10}
             value={form.ownerPhoneNo}
-            onChange={(e) => setForm({ ...form, ownerPhoneNo: e.target.value })}
-            placeholder="+91 9876543210"
+            onChange={(e) => setForm({ ...form, ownerPhoneNo: formatIndianMobileInput(e.target.value) })}
+            placeholder="e.g. 9876543210"
           />
           <Input
             compact
             label="Alternate Phone"
-            maxLength={20}
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={form.alternatePhoneNo}
-            onChange={(e) => setForm({ ...form, alternatePhoneNo: e.target.value })}
-            placeholder="Optional"
+            onChange={(e) => setForm({ ...form, alternatePhoneNo: formatIndianMobileInput(e.target.value) })}
+            placeholder="Optional (10-digit mobile)"
           />
           <Input
             compact
@@ -346,6 +386,7 @@ export const RegisterPage: React.FC = () => {
 
           <Input
             label="6-Digit Verification OTP"
+            inputMode="numeric"
             maxLength={6}
             required
             value={otpCode}
@@ -433,6 +474,7 @@ export const RegisterPage: React.FC = () => {
           </Button>
         </div>
       )}
+      </div>
     </AuthShell>
   );
 };
