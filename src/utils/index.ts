@@ -130,6 +130,16 @@ export function formatCurrency(value?: number | null): string {
   }).format(num);
 }
 
+function getActiveLocale(): string {
+  const lang =
+    (typeof document !== 'undefined' && document.documentElement.lang) ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('trams_language')) ||
+    'en';
+  if (lang.startsWith('ta')) return 'ta-IN';
+  if (lang.startsWith('hi')) return 'hi-IN';
+  return 'en-IN';
+}
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return '-';
   // Handle dd-MM-yyyy HH:mm:ss from DateTimeJsonConverter as well as ISO strings
@@ -141,7 +151,7 @@ export function formatDateTime(value?: string | null): string {
     : new Date(value);
 
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleString('en-IN', {
+  return d.toLocaleString(getActiveLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

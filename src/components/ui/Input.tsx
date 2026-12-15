@@ -90,7 +90,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     };
 
     return (
-      <div className={`w-full flex flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
+      <div className={`w-full min-w-0 flex flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
         {label && (
           <label
             htmlFor={fieldId}

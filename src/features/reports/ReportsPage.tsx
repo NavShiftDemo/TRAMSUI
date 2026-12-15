@@ -140,8 +140,9 @@ export const ReportsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-ink">{r.driverName}</span> },
             { key: 'ph', header: 'Phone', render: (r) => r.phoneNo },
-            { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${r.salaryType}` : '-' },
+            { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${(r.salaryType || '').replace(/_/g, ' ')}` : '-' },
             { key: 'jobs', header: 'Completed Jobs', render: (r) => r.completedJobs },
+            { key: 'earned', header: 'Earned Job Wages', render: (r) => <span className="text-sky-700 dark:text-sky-400 font-semibold">{formatCurrency(r.totalEarnedWages)}</span> },
             { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },
             { key: 'inc', header: 'Incentives', render: (r) => formatCurrency(r.totalIncentives) },
             { key: 'ded', header: 'Fines / Withdrawals', render: (r) => <span className="text-rose-600 dark:text-rose-400">{formatCurrency(r.totalDeductions)}</span> },

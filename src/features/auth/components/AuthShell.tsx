@@ -91,14 +91,14 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#20221D] border border-[#30342C] text-[11px] font-semibold tracking-wide text-[#E5E8E2]">
                   <img
                     src={LOGO_SRC}
-                    alt={`${APP_NAME} logo`}
+                    alt={`${APP_NAME} ${t('logo')}`}
                     className="w-4 h-4 rounded-full bg-white object-contain shrink-0"
                   />
                   <span>{APP_NAME}</span>
                 </span>
               </div>
 
-              <h1 className="text-2xl min-[400px]:text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-5xl font-semibold text-white leading-[1.12] tracking-tight">
+              <h1 className="text-2xl min-[400px]:text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-5xl font-semibold text-white leading-tight tracking-tight">
                 {t(headlineTop)}
                 <br />
                 {t(headlineBottom)}
@@ -133,7 +133,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 }`}
             >
               <div
-                className={`bg-[#191B17] text-[#F5F6F6] rounded-2xl sm:rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] border border-[#30342C] ring-1 ring-white/[0.05] ${isWideCard ? 'p-5 sm:p-6' : 'p-5 sm:p-7'
+                className={`bg-[#191B17] text-[#F5F6F6] rounded-2xl sm:rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] border border-[#30342C] ring-1 ring-white/[0.05] ${isWideCard ? 'p-4 sm:p-6' : 'p-4 sm:p-7'
                   }`}
               >
                 {children}
@@ -160,8 +160,8 @@ export const AuthShell: React.FC<AuthShellProps> = ({
           </div>
 
           <footer className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] text-[#A5AAA0] border-t border-[#30342C] pt-3">
-            <span>{APP_FULL_NAME}</span>
-            <span>Secured with JWT Bearer Auth, Audit Trail &amp; Encrypted Credentials</span>
+            <span>{t(APP_FULL_NAME)}</span>
+            <span>{t('Secured with JWT Bearer Auth, Audit Trail & Encrypted Credentials')}</span>
           </footer>
         </div>
       </div>

@@ -193,7 +193,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
                 const raw = e.target.value;
                 setActiveTenantId(raw === '' ? null : Number(raw));
               }}
-              className="pl-7 pr-2 min-h-[38px] sm:min-h-[36px] py-1.5 rounded-xl text-xs font-medium bg-accent-soft text-accent-text border border-accent-border hover:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 max-w-[115px] min-[400px]:max-w-[165px] sm:max-w-[220px] truncate"
+              className="pl-7 pr-6 min-h-[38px] sm:min-h-[36px] py-1.5 rounded-xl text-xs font-medium bg-accent-soft text-accent-text border border-accent-border hover:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 max-w-[140px] min-[400px]:max-w-[180px] sm:max-w-[230px] truncate"
             >
               <option value="">
                 {user?.tenantName ? `${user.tenantName} (${t('Home')})` : t('Default Tenant')}
@@ -219,7 +219,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
             title={t('Language')}
             value={language}
             onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-            className={`pl-7 pr-2 min-h-[38px] sm:min-h-[36px] py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-accent/40 transition ${
+            className={`pl-7 pr-6 min-h-[38px] sm:min-h-[36px] py-1.5 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-accent/40 transition ${
               isGlass
                 ? 'bg-sidebar-hover text-sidebar-text border border-sidebar-border hover:bg-sidebar-border/80 [&>option]:bg-sidebar-surface [&>option]:text-white'
                 : 'bg-subtle text-ink border border-line hover:bg-elevated hover:border-line-strong'

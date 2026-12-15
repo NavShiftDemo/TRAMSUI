@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useTranslation } from '../hooks/useTranslation';
 import { usePermissions, isUserFullAccess, getFirstAccessibleWorkspaceRoute } from '../hooks/usePermissions';
 import { ROUTES } from '../constants';
 
@@ -14,6 +15,7 @@ export const RoleBasedRoute: React.FC<RoleBasedRouteProps> = ({
   allowAnyPermittedMenu = false,
 }) => {
   const { user, isAuthenticated, logout } = useAuth();
+  const { t } = useTranslation();
 
   if (!isAuthenticated || !user) {
     return <Navigate to={ROUTES.LOGIN} replace />;
@@ -38,18 +40,18 @@ export const RoleBasedRoute: React.FC<RoleBasedRouteProps> = ({
 
     if (!fullAccess && !firstWorkspace && !hasRoleMatch) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-canvas p-6">
+        <div className="min-h-screen flex items-center justify-center bg-canvas p-4 sm:p-6">
           <div className="max-w-md w-full rounded-2xl border border-line bg-surface p-6 text-center space-y-3 shadow-sm">
-            <h2 className="text-base font-semibold text-ink">No Menu Permissions Assigned</h2>
-            <p className="text-xs text-secondary">
-              Your account role does not have any active menu permissions yet. Contact your administrator to assign access rights.
+            <h2 className="text-base font-semibold text-ink">{t('No Menu Permissions Assigned')}</h2>
+            <p className="text-xs text-secondary leading-relaxed">
+              {t('Your account role does not have any active menu permissions yet. Contact your administrator to assign access rights.')}
             </p>
             <button
               type="button"
               onClick={() => void logout()}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-accent text-accent-ink hover:opacity-90 transition"
             >
-              Sign Out
+              {t('Sign Out')}
             </button>
           </div>
         </div>
@@ -75,6 +77,7 @@ interface MenuRouteGuardProps {
 
 export const MenuRouteGuard: React.FC<MenuRouteGuardProps> = ({ menuKeys, children }) => {
   const { isFullAccess, canAccessAny, firstAccessibleRoute } = usePermissions();
+  const { t } = useTranslation();
 
   if (isFullAccess || canAccessAny(menuKeys)) {
     return <>{children}</>;
@@ -86,9 +89,9 @@ export const MenuRouteGuard: React.FC<MenuRouteGuardProps> = ({ menuKeys, childr
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-6 text-center space-y-2">
-      <h2 className="text-sm font-semibold text-ink">Access Restricted</h2>
+      <h2 className="text-sm font-semibold text-ink">{t('Access Restricted')}</h2>
       <p className="text-xs text-secondary">
-        Your role does not have permission to view this menu.
+        {t('Your role does not have permission to view this menu.')}
       </p>
     </div>
   );

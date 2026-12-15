@@ -37,7 +37,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
           </span>
         </div>
         <span className="text-[11px] text-accent-text">
-          Switch organization in the top header to inspect any tenant&apos;s database mutations.
+          {t("Switch organization in the top header to inspect any tenant's database mutations.")}
         </span>
       </div>
 
@@ -57,8 +57,8 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             type="button"
             onClick={() => onSelectAudit(row)}
             className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
-            title="View JSON diff"
-            aria-label="View JSON diff"
+            title={t('View JSON diff')}
+            aria-label={t('View JSON diff')}
           >
             <Eye className="w-4 h-4" />
           </button>
@@ -159,8 +159,8 @@ export const AuditLogsPage: React.FC = () => {
               type="button"
               onClick={() => setSelectedError(row)}
               className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
-              title="View stack trace"
-              aria-label="View stack trace"
+              title={t('View stack trace')}
+              aria-label={t('View stack trace')}
             >
               <Eye className="w-4 h-4" />
             </button>
@@ -183,26 +183,26 @@ export const AuditLogsPage: React.FC = () => {
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => void handleFlushCached()}>
                 <RefreshCw className="w-3.5 h-3.5" />
-                Sync Now
+                {t('Sync Now')}
               </Button>
               {canAction('client_error_cache', 'Delete') && (
                 <Button size="sm" variant="outline" onClick={handleClearCached}>
                   <Trash2 className="w-3.5 h-3.5" />
-                  Clear Cache
+                  {t('Clear Cache')}
                 </Button>
               )}
             </div>
           }
         >
           {cachedErrors.length === 0 ? (
-            <p className="text-xs text-secondary text-center py-6">No client errors cached in localStorage.</p>
+            <p className="text-xs text-secondary text-center py-6">{t('No client errors cached in localStorage.')}</p>
           ) : (
             <div className="divide-y divide-line">
               {cachedErrors.map((e) => (
                 <div key={e.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge color={e.synced ? 'green' : 'amber'}>{e.synced ? 'Synced' : 'Pending Sync'}</Badge>
+                      <Badge color={e.synced ? 'green' : 'amber'}>{e.synced ? t('Synced') : t('Pending Sync')}</Badge>
                       <Badge color="slate">{e.source}</Badge>
                       <span className="font-mono text-xs text-secondary break-all">{e.requestPath}</span>
                     </div>
@@ -269,8 +269,12 @@ export const AuditLogsPage: React.FC = () => {
       <Modal
         isOpen={Boolean(selectedAudit)}
         onClose={() => setSelectedAudit(null)}
-        title={`Data Audit #${selectedAudit?.dataAuditId ?? ''}`}
-        subtitle={`${selectedAudit?.tableName || ''} • Record ${selectedAudit?.recordId || ''}`}
+        title={selectedAudit ? `${t('Data Audit')} #${selectedAudit.dataAuditId}` : t('Data Audit')}
+        subtitle={
+          selectedAudit
+            ? `${selectedAudit.tableName || ''} • ${t('Record')} ${selectedAudit.recordId || ''}`
+            : ''
+        }
         size="lg"
       >
         {selectedAudit && (
@@ -295,7 +299,7 @@ export const AuditLogsPage: React.FC = () => {
       <Modal
         isOpen={Boolean(selectedError)}
         onClose={() => setSelectedError(null)}
-        title={`Error Log #${selectedError?.errorLogId ?? ''}`}
+        title={selectedError ? `${t('Error Log')} #${selectedError.errorLogId}` : t('Error Log')}
         subtitle={selectedError?.exceptionType || ''}
         size="lg"
       >
@@ -303,7 +307,7 @@ export const AuditLogsPage: React.FC = () => {
           <div className="space-y-3 text-xs">
             <p className="font-semibold text-rose-700 dark:text-rose-400">{selectedError.errorMessage}</p>
             <pre className="p-3 bg-obsidian text-[#F5F6F6] border border-[#30342C] rounded-xl overflow-auto max-h-80 font-mono">
-              {selectedError.stackTrace || 'No stack trace captured.'}
+              {selectedError.stackTrace || t('No stack trace captured.')}
             </pre>
           </div>
         )}

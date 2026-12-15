@@ -410,6 +410,16 @@
     color: rgb(var(--trams-text));
   }
 
+  [lang='ta'] body,
+  [lang='hi'] body {
+    line-height: 1.55;
+  }
+
+  [lang='ta'] .uppercase,
+  [lang='hi'] .uppercase {
+    letter-spacing: normal;
+  }
+
   body {
     overflow-x: clip;
     background-color: rgb(var(--trams-bg));

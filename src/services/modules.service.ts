@@ -8,6 +8,8 @@ import {
   AdditionalJobDto,
   AmountTallyDto,
   ApiResponse,
+  CrewCandidateDropdownDto,
+  CrewRoleType,
   CustomerDropdownDto,
   DashboardSummaryDto,
   DataAuditDto,
@@ -26,19 +28,25 @@ import {
   ImplementAssetFilter,
   ImplementationMasterDto,
   JobDto,
+  JobMutationPayload,
   JobPaymentDto,
+  JobVehicleSetupDto,
   MaintenanceTypeDto,
   MenuActionMappingDto,
   MenuDto,
+  MonthlyPayrollSummaryDto,
   PagedResult,
   PaginationQuery,
   PermissionMatrixMenuDto,
   PermissionMenuActionItem,
   RateCardDto,
+  RateCardMutationPayload,
+  ResolveSalaryRuleDto,
   RoleDto,
   SalaryConfigDto,
   TableListDto,
   TenantDto,
+  UnsettledCrewAssignmentDto,
   UserDto,
   UserLoginHistoryDto,
   UserRoleMappingDto,
@@ -165,12 +173,24 @@ export const expensesService = {
   },
 };
 
-export const rateCardsService = createCrudService<RateCardDto>('/rate-cards');
+export const rateCardsService = createCrudService<RateCardDto, RateCardMutationPayload, RateCardMutationPayload>('/rate-cards');
 export const jobsService = {
-  ...createCrudService<JobDto>('/jobs'),
+  ...createCrudService<JobDto, JobMutationPayload, JobMutationPayload>('/jobs'),
   async getCustomers(filter?: PaginationQuery): Promise<PagedResult<CustomerDropdownDto>> {
     const res = await api.get<ApiResponse<PagedResult<CustomerDropdownDto>>>(
       `/jobs/customers${buildQueryParams(filter)}`
+    );
+    return res.data.data;
+  },
+  async getCrewCandidates(search?: string): Promise<CrewCandidateDropdownDto[]> {
+    const res = await api.get<ApiResponse<CrewCandidateDropdownDto[]>>(
+      `/jobs/crew-candidates${buildQueryParams({ search })}`
+    );
+    return res.data.data;
+  },
+  async getVehicleSetup(vehicleId: number, implementAssetId?: number | null): Promise<JobVehicleSetupDto> {
+    const res = await api.get<ApiResponse<JobVehicleSetupDto>>(
+      `/jobs/vehicle-setup${buildQueryParams({ vehicleId, implementAssetId: implementAssetId ?? undefined })}`
     );
     return res.data.data;
   },
@@ -225,8 +245,37 @@ export const accountNumbersService = {
     }
   },
 };
-export const amountTalliesService = createCrudService<AmountTallyDto>('/amount-tallies');
-export const salaryConfigsService = createCrudService<SalaryConfigDto>('/salary-configs');
+export const amountTalliesService = {
+  ...createCrudService<AmountTallyDto>('/amount-tallies'),
+  async getUnsettledCrew(userId?: number): Promise<UnsettledCrewAssignmentDto[]> {
+    const res = await api.get<ApiResponse<UnsettledCrewAssignmentDto[]>>(
+      `/amount-tallies/unsettled-crew${buildQueryParams({ userId })}`
+    );
+    return res.data.data;
+  },
+};
+
+export const salaryConfigsService = {
+  ...createCrudService<SalaryConfigDto>('/salary-configs'),
+  async resolveRule(params: {
+    userId: number;
+    vehicleId?: number;
+    implementAssetId?: number;
+    crewRoleType: CrewRoleType;
+    workDate?: string;
+  }): Promise<ResolveSalaryRuleDto> {
+    const res = await api.get<ApiResponse<ResolveSalaryRuleDto>>(
+      `/salary-configs/resolve${buildQueryParams(params)}`
+    );
+    return res.data.data;
+  },
+  async getMonthlyProration(userId: number, year: number, month: number): Promise<MonthlyPayrollSummaryDto> {
+    const res = await api.get<ApiResponse<MonthlyPayrollSummaryDto>>(
+      `/salary-configs/monthly-proration${buildQueryParams({ userId, year, month })}`
+    );
+    return res.data.data;
+  },
+};
 
 export const reportsService = {
   async getDashboard(): Promise<DashboardSummaryDto> {

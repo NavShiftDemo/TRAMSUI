@@ -44,7 +44,8 @@ export const ToastContainer: React.FC = () => {
             <button
               type="button"
               onClick={() => removeToast(item.id)}
-              className="text-muted hover:text-ink p-0.5 transition-colors"
+              aria-label={t('Close')}
+              className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center text-muted hover:text-ink p-1 rounded-lg hover:bg-subtle transition-colors shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>

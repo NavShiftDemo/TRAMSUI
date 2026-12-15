@@ -2,6 +2,7 @@ import React, { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
+import { useTranslation } from '@/hooks/useTranslation';
 import { isDarkTheme, usePreferencesStore } from '@/store';
 import { Button } from './Button';
 
@@ -37,6 +38,7 @@ export const Modal: React.FC<ModalProps> = ({
   loadingLabel = 'Processing...',
   closeOnBackdropClick = true,
 }) => {
+  const { t } = useTranslation();
   const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const titleId = useId();
 
@@ -72,16 +74,16 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 flex-1">
             <h3 id={titleId} className="text-base font-semibold text-ink break-words leading-snug">
-              {title}
+              {t(title)}
             </h3>
-            {subtitle && <p className="text-xs text-secondary mt-0.5 break-words">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-secondary mt-0.5 break-words">{t(subtitle)}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
             className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center -mr-1 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors shrink-0 disabled:opacity-40"
-            aria-label="Close modal"
+            aria-label={t('Close modal')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -90,7 +92,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="relative flex-1 min-h-0 flex flex-col">
           {isLoading && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/85 backdrop-blur-[2px] p-4">
-              <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" speed={1.15} label={loadingLabel} />
+              <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" speed={1.15} label={t(loadingLabel)} />
             </div>
           )}
           <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-w-0">{children}</div>
@@ -125,26 +127,29 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   message,
   confirmLabel = 'Delete',
   isLoading = false,
-}) => (
-  <Modal
-    isOpen={isOpen}
-    onClose={onClose}
-    title={title}
-    size="sm"
-    isLoading={isLoading}
-    loadingLabel="Deleting record..."
-    closeOnBackdropClick={!isLoading}
-    footer={
-      <>
-        <Button variant="outline" onClick={onClose} disabled={isLoading} className="w-full sm:w-auto">
-          Cancel
-        </Button>
-        <Button variant="danger" onClick={onConfirm} isLoading={isLoading} className="w-full sm:w-auto">
-          {confirmLabel}
-        </Button>
-      </>
-    }
-  >
-    <p className="text-sm text-secondary leading-relaxed">{message}</p>
-  </Modal>
-);
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      size="sm"
+      isLoading={isLoading}
+      loadingLabel="Deleting record..."
+      closeOnBackdropClick={!isLoading}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={isLoading} className="w-full sm:w-auto">
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={onConfirm} isLoading={isLoading} className="w-full sm:w-auto">
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-secondary leading-relaxed break-words">{t(message)}</p>
+    </Modal>
+  );
+};

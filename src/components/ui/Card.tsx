@@ -26,7 +26,7 @@ export const Card: React.FC<CardProps> = ({ children, className = '', title, sub
               </p>
             )}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="w-full sm:w-auto max-w-full flex flex-wrap items-center gap-2">{action}</div>}
         </div>
       )}
       <div className="p-4 sm:p-5">{children}</div>
@@ -101,12 +101,12 @@ export const StatCard: React.FC<StatCardProps> = ({
     >
       <span className={`absolute inset-x-0 top-0 h-[3px] ${topBarStyles[accent]}`} />
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-secondary uppercase tracking-wider truncate">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-semibold text-secondary uppercase tracking-wider leading-snug break-words">
             {t(label)}
           </p>
-          <p className="text-2xl sm:text-[26px] font-bold text-ink mt-1.5 tracking-tight tabular-nums truncate">
-            {value}
+          <p className="text-xl sm:text-2xl font-bold text-ink mt-1.5 tracking-tight tabular-nums break-words leading-snug">
+            {typeof value === 'string' ? t(value) : value}
           </p>
         </div>
         {icon && (
@@ -118,9 +118,9 @@ export const StatCard: React.FC<StatCardProps> = ({
         )}
       </div>
       {(subtext || badgeText) && (
-        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line/70">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-line/70">
           {subtext ? (
-            <p className="text-xs text-secondary truncate">
+            <p className="text-xs text-secondary leading-snug break-words min-w-0">
               {typeof subtext === 'string' ? t(subtext) : subtext}
             </p>
           ) : (

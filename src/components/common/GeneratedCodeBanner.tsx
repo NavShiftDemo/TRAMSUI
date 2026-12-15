@@ -45,7 +45,7 @@ export const GeneratedCodeBanner: React.FC<GeneratedCodeBannerProps> = ({
             <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
               {t(title)}
             </p>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface border border-emerald-300 dark:border-emerald-500/40 font-mono text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 select-all">
+            <span className="inline-flex items-center max-w-full break-all px-2.5 py-0.5 rounded-lg bg-surface border border-emerald-300 dark:border-emerald-500/40 font-mono text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 select-all">
               {code}
             </span>
           </div>

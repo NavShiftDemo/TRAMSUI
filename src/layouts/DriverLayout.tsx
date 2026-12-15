@@ -23,7 +23,7 @@ export const DriverLayout: React.FC = () => {
           <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
             <img
               src={LOGO_SRC}
-              alt={`${APP_NAME} logo`}
+              alt={`${APP_NAME} ${t('logo')}`}
               className="w-full h-full object-contain rounded-full"
             />
           </div>
@@ -34,16 +34,16 @@ export const DriverLayout: React.FC = () => {
                 {t('Driver Portal')}
               </span>
             </div>
-            <div className="text-xs text-sidebar-muted truncate max-w-[160px] sm:max-w-[220px]">
-              {user?.tenantName || 'Fleet Operations'}
+            <div className="text-xs text-sidebar-muted truncate max-w-[180px] sm:max-w-[260px]">
+              {user?.tenantName || t('Fleet Operations')}
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm max-w-full">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm max-w-full min-w-0">
           <PreferenceControls variant="glass" />
           <div className="hidden md:block text-right pl-1 max-w-[160px]">
-            <div className="text-xs font-semibold text-white truncate">{user?.name || 'Driver'}</div>
+            <div className="text-xs font-semibold text-white truncate">{user?.name || t('Driver')}</div>
             <div className="text-[11px] text-sidebar-muted truncate">{user?.email}</div>
           </div>
           <button

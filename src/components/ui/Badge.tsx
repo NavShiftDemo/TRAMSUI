@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
+import { translateReactNode } from '@/utils/translateNode';
 
 export type BadgeColor = 'green' | 'red' | 'amber' | 'info' | 'slate' | 'lime';
 
@@ -20,13 +21,12 @@ const colorClasses: Record<BadgeColor, string> = {
 
 export const Badge: React.FC<BadgeProps> = ({ children, color = 'slate', className = '' }) => {
   const { t } = useTranslation();
-  const content = typeof children === 'string' ? t(children) : children;
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClasses[color]} ${className}`}
+      className={`inline-flex items-center max-w-full px-2.5 py-0.5 rounded-full text-xs font-medium leading-snug break-words border ${colorClasses[color]} ${className}`}
     >
-      {content}
+      {translateReactNode(children, t)}
     </span>
   );
 };

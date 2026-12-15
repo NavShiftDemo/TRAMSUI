@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export interface CarLoaderProps {
   /** Text displayed below the road animation */
@@ -23,6 +24,7 @@ export const CarLoader: React.FC<CarLoaderProps> = ({
   fullScreen = false,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const safeSpeed = Math.max(0.2, speed);
 
   const customVars = {
@@ -170,6 +172,10 @@ export const CarLoader: React.FC<CarLoaderProps> = ({
           font-weight: 500;
           letter-spacing: 0.02em;
           color: var(--text-color);
+          max-width: 100%;
+          padding: 0 1rem;
+          text-align: center;
+          overflow-wrap: break-word;
         }
 
         @keyframes carRoadScroll {
@@ -254,7 +260,7 @@ export const CarLoader: React.FC<CarLoaderProps> = ({
         </div>
       </div>
 
-      {label && <span className="car-loader-label">{label}</span>}
+      {label && <span className="car-loader-label">{t(label)}</span>}
     </div>
   );
 };

@@ -1,27 +1,40 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CalendarClock, Calculator } from 'lucide-react';
 import { CrudPanel } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
+import { Spinner } from '@/components/feedback';
+import { Badge, Button, Input, Modal, Select, Tabs } from '@/components/ui';
 import {
   accountNumbersService,
   amountTalliesService,
+  implementAssetsService,
   salaryConfigsService,
   usersService,
+  vehiclesService,
+  vehicleTypesService,
 } from '@/services/modules.service';
 import {
   AccountNumberDto,
   AmountTallyDto,
+  CrewRoleType,
+  ImplementAssetDto,
+  MonthlyPayrollSummaryDto,
+  SalaryBasisType,
   SalaryConfigDto,
   TransactionType,
-  UnitsType,
+  UnsettledCrewAssignmentDto,
   UserDto,
+  VehicleDto,
+  VehicleTypeDto,
 } from '@/types';
-import { usePermissions, usePermittedTabs } from '@/hooks';
+import { usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
   formatCurrency,
   formatDigitsInput,
   formatUpperCodeInput,
+  formatVehicleOptionLabel,
+  todayInputDate,
   validateBankAccountNo,
   validateCurrencyAmount,
   validateIfscCode,
@@ -50,14 +63,34 @@ const txTypeOptions = [
   { value: TransactionType.Other, label: 'Other' },
 ];
 
-const salaryUnitOptions = [
-  { value: UnitsType.Days, label: 'Per Day' },
-  { value: UnitsType.Hours, label: 'Per Hour' },
-  { value: UnitsType.Kilometers, label: 'Per KM' },
-  { value: UnitsType.Back, label: 'Per Trip / Load' },
+const crewRoleOptions = [
+  { value: CrewRoleType.Driver, label: 'Driver' },
+  { value: CrewRoleType.Operator, label: 'Operator' },
+  { value: CrewRoleType.Helper, label: 'Helper' },
+  { value: CrewRoleType.Conductor, label: 'Conductor' },
+  { value: CrewRoleType.Loader_Unloader, label: 'Loader / Unloader' },
 ];
 
+const salaryBasisOptions = [
+  { value: SalaryBasisType.Monthly_Fixed, label: 'Monthly Fixed' },
+  { value: SalaryBasisType.Daily_Wage, label: 'Daily Wage' },
+  { value: SalaryBasisType.Per_Hour, label: 'Per Hour' },
+  { value: SalaryBasisType.Per_Km, label: 'Per KM' },
+  { value: SalaryBasisType.Per_Trip, label: 'Per Trip' },
+  { value: SalaryBasisType.Per_Ton, label: 'Per Ton' },
+  { value: SalaryBasisType.Per_Bag, label: 'Per Bag' },
+  { value: SalaryBasisType.Per_Acre, label: 'Per Acre' },
+  { value: SalaryBasisType.Percentage_Of_Job_Amount, label: '% of Job Amount' },
+  { value: SalaryBasisType.Fixed_Per_Job, label: 'Fixed Per Job' },
+];
+
+function formatEnumLabel(value?: string | null, fallback = '-'): string {
+  if (!value) return fallback;
+  return value.replace(/_/g, ' ');
+}
+
 export const FinancialsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { canAction } = usePermissions();
   const tabDefs = useMemo(
     () => [
@@ -69,13 +102,82 @@ export const FinancialsPage: React.FC = () => {
   );
   const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
+
   const [users, setUsers] = useState<UserDto[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
+  const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
+  const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
+  const [unsettledCrew, setUnsettledCrew] = useState<UnsettledCrewAssignmentDto[]>([]);
+
+  // Salary filter state
+  const [filterCrewRole, setFilterCrewRole] = useState('');
+  const [filterSalaryBasis, setFilterSalaryBasis] = useState('');
+  const [filterOverrideMode, setFilterOverrideMode] = useState('');
+
+  // Monthly Pro-ration modal state
+  const [prorationOpen, setProrationOpen] = useState(false);
+  const [prorationUserId, setProrationUserId] = useState('');
+  const [prorationYear, setProrationYear] = useState(() => String(new Date().getFullYear()));
+  const [prorationMonth, setProrationMonth] = useState(() => String(new Date().getMonth() + 1));
+  const [prorationLoading, setProrationLoading] = useState(false);
+  const [prorationData, setProrationData] = useState<MonthlyPayrollSummaryDto | null>(null);
+
+  const loadUnsettledCrew = useCallback(async () => {
+    try {
+      const list = await amountTalliesService.getUnsettledCrew();
+      setUnsettledCrew(list);
+    } catch {
+      setUnsettledCrew([]);
+    }
+  }, []);
 
   useEffect(() => {
-    void getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items))
-      .then(setUsers)
-      .catch((err) => useToastStore.getState().error(extractErrorMessage(err, 'Could not load employee directory.')));
-  }, [getOrFetch]);
+    Promise.all([
+      getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:implements', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+    ])
+      .then(([u, v, vt, impl]) => {
+        setUsers(u);
+        setVehicles(v);
+        setVehicleTypes(vt);
+        setImplementsList(impl);
+      })
+      .catch((err) => useToastStore.getState().error(extractErrorMessage(err, 'Could not load directory lookups.')));
+
+    void loadUnsettledCrew();
+  }, [getOrFetch, loadUnsettledCrew]);
+
+  const salaryExtraQuery = useMemo(() => {
+    const q: Record<string, string | number | boolean> = {};
+    if (filterCrewRole) q.crewRoleType = Number(filterCrewRole);
+    if (filterSalaryBasis) q.salaryBasis = Number(filterSalaryBasis);
+    if (filterOverrideMode === 'true') q.isTemporaryOverride = true;
+    if (filterOverrideMode === 'false') q.isTemporaryOverride = false;
+    return q;
+  }, [filterCrewRole, filterSalaryBasis, filterOverrideMode]);
+
+  const handleCalculateProration = async () => {
+    if (!prorationUserId) {
+      useToastStore.getState().error('Select an employee first.');
+      return;
+    }
+    setProrationLoading(true);
+    try {
+      const summary = await salaryConfigsService.getMonthlyProration(
+        Number(prorationUserId),
+        Number(prorationYear),
+        Number(prorationMonth)
+      );
+      setProrationData(summary);
+    } catch (err) {
+      useToastStore.getState().error(extractErrorMessage(err, 'Could not compute monthly payroll pro-ration.'));
+      setProrationData(null);
+    } finally {
+      setProrationLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -90,8 +192,27 @@ export const FinancialsPage: React.FC = () => {
           canCreate={canAction('financials', 'Create')}
           canEdit={canAction('financials', 'Edit')}
           canDelete={canAction('financials', 'Delete')}
+          onSaved={() => {
+            void loadUnsettledCrew();
+          }}
           columns={[
             { key: 'usr', header: 'Employee / User', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
+            {
+              key: 'crew',
+              header: 'Linked Job Work',
+              render: (r) =>
+                r.jobKey ? (
+                  <div className="text-xs">
+                    <span className="font-mono font-semibold text-ink">{r.jobKey}</span>
+                    <span className="text-secondary">
+                      {r.vehicleNumber ? ` • ${r.vehicleNumber}` : ''}
+                      {r.crewRoleLabel ? ` (${formatEnumLabel(r.crewRoleLabel)})` : ''}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-muted text-xs">-</span>
+                ),
+            },
             {
               key: 'tx',
               header: 'Type',
@@ -105,6 +226,29 @@ export const FinancialsPage: React.FC = () => {
             { key: 'inc', header: 'Incentive', render: (r) => (r.incentive ? formatCurrency(r.incentive) : '-') },
           ]}
           fields={[
+            {
+              name: 'jobCrewId',
+              label: 'Settle Unsettled Crew Wage (Optional)',
+              type: 'select',
+              numericSelect: true,
+              clearable: true,
+              hideOnEdit: true,
+              placeholder: unsettledCrew.length > 0 ? 'Select a job crew wage entry to settle...' : 'No pending unsettled job wages',
+              options: unsettledCrew.map((c) => ({
+                value: c.jobCrewId,
+                label: `${c.jobKey} • ${c.userName || `#${c.userId}`} (${formatEnumLabel(c.crewRoleTypeLabel || CrewRoleType[c.crewRoleType])}) • ${c.workDate} — ${formatCurrency(c.totalPayable)}`,
+              })),
+              onChangeEffect: (nextVal) => {
+                if (!nextVal) return {};
+                const match = unsettledCrew.find((c) => c.jobCrewId === Number(nextVal));
+                if (!match) return {};
+                return {
+                  userId: match.userId,
+                  amount: match.totalPayable,
+                  transactionType: TransactionType.Salary,
+                };
+              },
+            },
             {
               name: 'userId',
               label: 'User / Driver',
@@ -140,39 +284,237 @@ export const FinancialsPage: React.FC = () => {
 
       {tab === 'salaries' && (
         <CrudPanel<SalaryConfigDto>
-          title="Salary Configurations"
-          addLabel="Configure Salary"
+          title="Salary & Wage Rules"
+          addLabel="Configure Rule"
           service={salaryConfigsService}
           rowKey={(r) => r.salaryConfigId}
           canCreate={canAction('salary_configs', 'Create')}
           canEdit={canAction('salary_configs', 'Edit')}
           canDelete={canAction('salary_configs', 'Delete')}
+          extraQuery={salaryExtraQuery}
+          headerExtra={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                setProrationData(null);
+                setProrationOpen(true);
+              }}
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              {t('Monthly Pro-ration')}
+            </Button>
+          }
+          filters={
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="w-full sm:w-44 min-w-0">
+                <Select
+                  compact
+                  clearable
+                  placeholder="All Crew Roles"
+                  value={filterCrewRole}
+                  onChange={(e) => setFilterCrewRole(e.target.value)}
+                  options={crewRoleOptions}
+                />
+              </div>
+              <div className="w-full sm:w-48 min-w-0">
+                <Select
+                  compact
+                  clearable
+                  placeholder="All Pay Bases"
+                  value={filterSalaryBasis}
+                  onChange={(e) => setFilterSalaryBasis(e.target.value)}
+                  options={salaryBasisOptions}
+                />
+              </div>
+              <div className="w-full sm:w-48 min-w-0">
+                <Select
+                  compact
+                  clearable
+                  placeholder="Permanent & Overrides"
+                  value={filterOverrideMode}
+                  onChange={(e) => setFilterOverrideMode(e.target.value)}
+                  options={[
+                    { value: 'false', label: 'Permanent Rules Only' },
+                    { value: 'true', label: 'Temp Overrides Only' },
+                  ]}
+                />
+              </div>
+            </div>
+          }
           columns={[
-            { key: 'usr', header: 'Employee / Driver', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
-            { key: 'amt', header: 'Salary Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.salaryAmount)}</span> },
-            { key: 'typ', header: 'Pay Basis', render: (r) => <Badge color="lime">{r.salaryTypeLabel || UnitsType[r.salaryType]}</Badge> },
+            {
+              key: 'usr',
+              header: 'Staff / Scope',
+              render: (r) => (
+                <div className="space-y-0.5">
+                  <div className="font-medium text-ink">
+                    {r.userName ? r.userName : <Badge color="info">Fleet Default</Badge>}
+                  </div>
+                  <div className="text-xs text-secondary">
+                    {r.vehicleNumber || r.vehicleTypeName || (r.implementCode ? `${t('Implement')}: ${r.implementCode}` : t('All Vehicles'))}
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: 'role',
+              header: 'Role',
+              render: (r) => (
+                <Badge color="slate">{formatEnumLabel(r.crewRoleTypeLabel || CrewRoleType[r.crewRoleType])}</Badge>
+              ),
+            },
+            {
+              key: 'typ',
+              header: 'Pay Basis',
+              render: (r) => (
+                <Badge color="lime">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
+              ),
+            },
+            {
+              key: 'amt',
+              header: 'Rate & Bata',
+              render: (r) => (
+                <div className="tabular-nums">
+                  <span className="font-semibold text-ink">{formatCurrency(r.salaryAmount)}</span>
+                  {r.defaultBata ? (
+                    <p className="text-[11px] text-secondary">+{formatCurrency(r.defaultBata)} {t('bata')}</p>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              key: 'win',
+              header: 'Effective Window',
+              render: (r) => (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-mono text-secondary">
+                    {r.effectiveFrom} → {r.effectiveTo || '∞'}
+                  </span>
+                  {r.isTemporaryOverride && <Badge color="amber">Temp Override</Badge>}
+                  {!r.isActive && <Badge color="red">Inactive</Badge>}
+                </div>
+              ),
+            },
           ]}
           fields={[
             {
               name: 'userId',
-              label: 'User / Driver',
+              label: 'Employee (Optional — leave blank for Fleet Default)',
               type: 'select',
               numericSelect: true,
-              required: true,
-              disabledOnEdit: true,
+              clearable: true,
+              requiredWhen: (form) => Boolean(form.isTemporaryOverride),
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
             {
+              name: 'crewRoleType',
+              label: 'Crew Role',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              clearable: false,
+              defaultValue: CrewRoleType.Driver,
+              options: crewRoleOptions,
+            },
+            {
+              name: 'salaryBasis',
+              label: 'Salary Basis',
+              type: 'select',
+              numericSelect: true,
+              required: true,
+              clearable: false,
+              defaultValue: SalaryBasisType.Daily_Wage,
+              options: salaryBasisOptions,
+            },
+            {
               name: 'salaryAmount',
-              label: 'Salary Amount',
+              label: 'Rate / Salary Amount',
               type: 'number',
               inputMode: 'decimal',
               required: true,
               min: 0.01,
-              placeholder: 'e.g. 20000.00',
+              placeholder: 'e.g. 20000 or 900',
               validate: validateCurrencyAmount,
             },
-            { name: 'salaryType', label: 'Salary Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: UnitsType.Days, options: salaryUnitOptions },
+            {
+              name: 'defaultBata',
+              label: 'Default Bata / Allowance',
+              type: 'number',
+              inputMode: 'decimal',
+              min: 0,
+              defaultValue: 0,
+              placeholder: 'e.g. 150',
+              validate: validateCurrencyAmount,
+            },
+            {
+              name: 'vehicleTypeId',
+              label: 'Vehicle Type Scope (Optional)',
+              type: 'select',
+              numericSelect: true,
+              clearable: true,
+              options: vehicleTypes.map((vt) => ({ value: vt.vehicleTypeId, label: vt.typeName })),
+            },
+            {
+              name: 'vehicleId',
+              label: 'Specific Vehicle Scope (Optional)',
+              type: 'select',
+              numericSelect: true,
+              clearable: true,
+              options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
+            },
+            {
+              name: 'implementAssetId',
+              label: 'Implement Scope (Optional)',
+              type: 'select',
+              numericSelect: true,
+              clearable: true,
+              options: implementsList.map((i) => ({
+                value: i.implementAssetId,
+                label: `${i.implementCode}${i.name ? ` — ${i.name}` : ''}`,
+              })),
+            },
+            {
+              name: 'isTemporaryOverride',
+              label: 'Temporary Override (e.g., 1-week Daily Wage switch)',
+              type: 'checkbox',
+              defaultValue: false,
+            },
+            {
+              name: 'effectiveFrom',
+              label: 'Effective From',
+              type: 'date',
+              required: true,
+              defaultValue: todayInputDate(),
+            },
+            {
+              name: 'effectiveTo',
+              label: 'Effective To',
+              type: 'date',
+              requiredWhen: (form) => Boolean(form.isTemporaryOverride),
+              validate: (val, form) => {
+                if (!val || !form.effectiveFrom) return null;
+                return String(val) < String(form.effectiveFrom)
+                  ? 'End date cannot be earlier than Effective From.'
+                  : null;
+              },
+            },
+            {
+              name: 'notes',
+              label: 'Notes / Reason',
+              type: 'text',
+              maxLength: 255,
+              fullWidth: true,
+              placeholder: 'e.g. Peak harvest week daily wage override',
+            },
+            {
+              name: 'isActive',
+              label: 'Active Rule',
+              type: 'checkbox',
+              defaultValue: true,
+            },
           ]}
         />
       )}
@@ -262,6 +604,107 @@ export const FinancialsPage: React.FC = () => {
           ]}
         />
       )}
+
+      <Modal
+        isOpen={prorationOpen}
+        onClose={() => setProrationOpen(false)}
+        title="Monthly Payroll & Temporary Override Pro-ration"
+        subtitle="Deducts days worked under a temporary Daily Wage override from fixed monthly base pay."
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div className="sm:col-span-2">
+              <Select
+                label="Employee"
+                searchable
+                value={prorationUserId}
+                onChange={(e) => setProrationUserId(e.target.value)}
+                options={users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` }))}
+              />
+            </div>
+            <Input
+              label="Year"
+              type="number"
+              min={2020}
+              max={2099}
+              value={prorationYear}
+              onChange={(e) => setProrationYear(e.target.value)}
+            />
+            <Input
+              label="Month (1-12)"
+              type="number"
+              min={1}
+              max={12}
+              value={prorationMonth}
+              onChange={(e) => setProrationMonth(e.target.value)}
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <Button type="button" onClick={() => void handleCalculateProration()} isLoading={prorationLoading} className="w-full sm:w-auto">
+              <CalendarClock className="w-4 h-4" />
+              {t('Calculate Pro-ration')}
+            </Button>
+          </div>
+
+          {prorationLoading && <Spinner label="Computing monthly payroll breakdown..." />}
+
+          {!prorationLoading && prorationData && (
+            <div className="rounded-xl border border-line bg-elevated p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-ink">{prorationData.userName}</h4>
+                  <p className="text-xs text-secondary">
+                    {prorationData.month}/{prorationData.year} ({prorationData.daysInMonth} {t('days')})
+                  </p>
+                </div>
+                <Badge color={prorationData.netBalanceDue > 0 ? 'amber' : 'green'}>
+                  {t('Net Due')}: {formatCurrency(prorationData.netBalanceDue)}
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-3 gap-3 text-xs tabular-nums">
+                <div className="p-2.5 rounded-lg bg-surface border border-line">
+                  <p className="text-secondary">{t('Monthly Fixed Base')}</p>
+                  <p className="text-sm font-semibold text-ink mt-0.5">{formatCurrency(prorationData.monthlyFixedBase)}</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface border border-line">
+                  <p className="text-secondary">{t('Daily Override Days')}</p>
+                  <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
+                    {prorationData.dailyWageOverrideDays} / {prorationData.daysInMonth}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface border border-line">
+                  <p className="text-secondary">{t('Prorated Monthly')}</p>
+                  <p className="text-sm font-semibold text-ink mt-0.5">{formatCurrency(prorationData.proratedMonthlyPay)}</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface border border-line">
+                  <p className="text-secondary">{t('Daily Wage Earned')}</p>
+                  <p className="text-sm font-semibold text-ink mt-0.5">{formatCurrency(prorationData.dailyWageEarned)}</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface border border-line">
+                  <p className="text-secondary">{t('Other Unit/Trip + Bata')}</p>
+                  <p className="text-sm font-semibold text-ink mt-0.5">
+                    {formatCurrency(prorationData.otherJobWagesEarned + prorationData.bataTotal)}
+                  </p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-surface border border-line">
+                  <p className="text-secondary">{t('Paid So Far')}</p>
+                  <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                    {formatCurrency(prorationData.paidSoFar)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2 text-sm font-semibold tabular-nums">
+                <span className="text-secondary">{t('Total Gross Calculated Pay')}</span>
+                <span className="text-ink">{formatCurrency(prorationData.grossCalculatedPay)}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 };

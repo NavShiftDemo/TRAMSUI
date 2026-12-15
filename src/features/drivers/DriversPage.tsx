@@ -3,7 +3,7 @@ import { CrudPanel } from '@/components/common';
 import { Badge } from '@/components/ui';
 import { driversService, usersService } from '@/services/modules.service';
 import { DriverOperatorDto, UserDto } from '@/types';
-import { usePermissions } from '@/hooks';
+import { usePermissions, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -13,6 +13,7 @@ import {
 } from '@/utils';
 
 export const DriversPage: React.FC = () => {
+  const { t } = useTranslation();
   const { canAction } = usePermissions();
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const [users, setUsers] = useState<UserDto[]>([]);
@@ -35,11 +36,11 @@ export const DriversPage: React.FC = () => {
         canDelete={canAction('drivers', 'Delete')}
         cacheInvalidatePrefix="lookup:drivers"
         columns={[
-          { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-ink">{r.driverName || `User #${r.userId}`}</span> },
+          { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-ink">{r.driverName || `${t('User')} #${r.userId}`}</span> },
           { key: 'phone', header: 'Phone', render: (r) => r.driverPhone || '-' },
           { key: 'lic', header: 'License No.', render: (r) => <span className="font-mono">{r.licenseNo || '-'}</span> },
           { key: 'exp', header: 'License Expiry', render: (r) => r.licenseExpiryDate || '-' },
-          { key: 'yrs', header: 'Experience', render: (r) => (r.experienceYears != null ? `${r.experienceYears} yrs` : '-') },
+          { key: 'yrs', header: 'Experience', render: (r) => (r.experienceYears != null ? `${r.experienceYears} ${t('yrs')}` : '-') },
           { key: 'spec', header: 'Specialization', render: (r) => r.specialization || '-' },
           { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
         ]}

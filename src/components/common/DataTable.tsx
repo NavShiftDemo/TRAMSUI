@@ -118,7 +118,7 @@ export function DataTable<T>({
               e.stopPropagation();
               onEdit(row);
             }}
-            className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
+            className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center p-2 lg:p-1.5 rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
             title={t('Edit')}
             aria-label={t('Edit')}
           >
@@ -132,7 +132,7 @@ export function DataTable<T>({
               e.stopPropagation();
               onDelete(row);
             }}
-            className="min-h-[36px] min-w-[36px] md:min-h-0 md:min-w-0 inline-flex items-center justify-center p-2 md:p-1.5 rounded-lg text-secondary hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors"
+            className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center p-2 lg:p-1.5 rounded-lg text-secondary hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors"
             title={t('Delete')}
             aria-label={t('Delete')}
           >
@@ -241,11 +241,15 @@ export function DataTable<T>({
                 <thead>
                   <tr className="bg-elevated border-b border-line text-[11px] font-semibold text-secondary uppercase tracking-wider">
                     {columns.map((col) => (
-                      <th key={col.key} className={`px-3 lg:px-4 py-3 whitespace-nowrap ${col.className || ''}`}>
+                      <th key={col.key} className={`px-3 lg:px-4 py-3 whitespace-normal leading-snug ${col.className || ''}`}>
                         {t(col.header)}
                       </th>
                     ))}
-                    {hasActions && <th className="px-3 lg:px-4 py-3 text-right whitespace-nowrap">{t('Actions')}</th>}
+                    {hasActions && (
+                      <th className="sticky right-0 bg-elevated px-3 lg:px-4 py-3 text-right whitespace-nowrap shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">
+                        {t('Actions')}
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line text-sm text-ink">
@@ -266,7 +270,7 @@ export function DataTable<T>({
                         </td>
                       ))}
                       {hasActions && (
-                        <td className="px-3 lg:px-4 py-3 text-right align-middle whitespace-nowrap">
+                        <td className="sticky right-0 bg-surface px-3 lg:px-4 py-3 text-right align-middle whitespace-nowrap shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">
                           {renderRowActions(row)}
                         </td>
                       )}
@@ -295,7 +299,7 @@ export function DataTable<T>({
             >
               {[10, 20, 50, 100].map((s) => (
                 <option key={s} value={s}>
-                  {s} / page
+                  {s} / {t('page')}
                 </option>
               ))}
             </select>
@@ -307,9 +311,9 @@ export function DataTable<T>({
             type="button"
             disabled={pageNumber <= 1}
             onClick={() => onPageChange(1)}
-            className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
-            title="First page"
-            aria-label="First page"
+            className="hidden min-[380px]:inline-flex min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 items-center justify-center p-2 lg:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            title={t('First page')}
+            aria-label={t('First page')}
           >
             <ChevronsLeft className="w-3.5 h-3.5" />
           </button>
@@ -317,22 +321,22 @@ export function DataTable<T>({
             type="button"
             disabled={pageNumber <= 1}
             onClick={() => onPageChange(pageNumber - 1)}
-            className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
-            title="Previous page"
-            aria-label="Previous page"
+            className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center p-2 lg:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            title={t('Previous page')}
+            aria-label={t('Previous page')}
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
-          <span className="px-2.5 sm:px-3 py-1 font-medium text-ink whitespace-nowrap">
+          <span className="px-2 sm:px-3 py-1 font-medium text-ink whitespace-nowrap">
             {t('Page')} {pageNumber} {t('of')} {totalPages}
           </span>
           <button
             type="button"
             disabled={pageNumber >= totalPages}
             onClick={() => onPageChange(pageNumber + 1)}
-            className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
-            title="Next page"
-            aria-label="Next page"
+            className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center p-2 lg:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            title={t('Next page')}
+            aria-label={t('Next page')}
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -340,9 +344,9 @@ export function DataTable<T>({
             type="button"
             disabled={pageNumber >= totalPages}
             onClick={() => onPageChange(totalPages)}
-            className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-2 sm:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
-            title="Last page"
-            aria-label="Last page"
+            className="hidden min-[380px]:inline-flex min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 items-center justify-center p-2 lg:p-1.5 rounded-lg border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-40 disabled:pointer-events-none transition-colors"
+            title={t('Last page')}
+            aria-label={t('Last page')}
           >
             <ChevronsRight className="w-3.5 h-3.5" />
           </button>

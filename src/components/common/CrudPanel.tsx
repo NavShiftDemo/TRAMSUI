@@ -564,7 +564,7 @@ export function CrudPanel<T>({
               id={fieldId}
               role="radiogroup"
               aria-label={t(field.label)}
-              className="grid grid-flow-col auto-cols-fr gap-1.5 p-1 bg-subtle rounded-xl border border-line"
+              className="grid grid-cols-1 min-[420px]:grid-flow-col min-[420px]:auto-cols-fr gap-1.5 p-1 bg-subtle rounded-xl border border-line"
             >
               {resolvedOptions.map((opt) => {
                 const active = String(val ?? '') === String(opt.value);
@@ -596,7 +596,7 @@ export function CrudPanel<T>({
 
     if (field.type === 'checkbox') {
       return (
-        <div key={field.name} className={spanClass}>
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
           <label className="flex items-center gap-2.5 py-2 cursor-pointer">
             <input
               id={fieldId}
@@ -626,12 +626,13 @@ export function CrudPanel<T>({
             error={err}
             searchable={field.searchable ?? true}
             clearable={field.clearable ?? !required}
-            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={val === undefined || val === null ? '' : String(val)}
             options={resolvedOptions}
             onCreateOption={field.onCreateOption}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
+          {!err && field.hint && <p className="text-[11px] text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }
@@ -651,7 +652,7 @@ export function CrudPanel<T>({
             error={err}
             searchable={field.searchable ?? true}
             clearable={field.clearable ?? true}
-            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={selectedValues}
             options={resolvedOptions}
             onChange={(nextValues) => updateFormField(field, nextValues)}
@@ -670,10 +671,11 @@ export function CrudPanel<T>({
             required={required}
             disabled={disabled}
             error={err}
-            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={String(val ?? '')}
             onChange={(nextIso) => updateFormField(field, nextIso)}
           />
+          {!err && field.hint && <p className="text-[11px] text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }
@@ -693,6 +695,7 @@ export function CrudPanel<T>({
             value={String(val ?? '')}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
+          {!err && field.hint && <p className="text-[11px] text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }

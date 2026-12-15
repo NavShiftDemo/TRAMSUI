@@ -15,10 +15,14 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Moon, Sun } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
 import { LOGO_SRC } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
+import { APP_LANGUAGES } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
+import { AppLanguage } from '@/types';
+import { translateReactNode } from '@/utils/translateNode';
 import fleetShowcaseImg from '@/assets/images/fleet-showcase.jpg';
 
 export type SmokeLoginProvider = 'apple' | 'google';
@@ -96,6 +100,7 @@ export function SmokeLogin({
   className,
   footer,
 }: SmokeLoginProps) {
+  const { t, language, setLanguage } = useTranslation();
   const [theme, setTheme] = useState<Theme>(defaultTheme);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState<null | 'form' | SmokeLoginProvider>(null);
@@ -142,7 +147,7 @@ export function SmokeLogin({
       )}
     >
       {/* ---- left: cinematic heavy machinery & fleet showcase ---- */}
-      <section className="relative z-[1] min-h-[240px] min-[400px]:min-h-[290px] sm:min-h-[360px] lg:min-h-0">
+      <section className="relative z-[1] min-h-[300px] min-[400px]:min-h-[330px] sm:min-h-[380px] lg:min-h-0">
         <div
           className="relative h-full overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#0D0D0B] border border-[#30342C] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.55)]"
         >
@@ -165,7 +170,7 @@ export function SmokeLogin({
           >
             <img
               src={fleetShowcaseImg}
-              alt="TRAMS fleet showcase featuring an agricultural tractor, heavy-duty transport truck, hydraulic excavator, and trailer"
+              alt={t('TRAMS fleet showcase featuring an agricultural tractor, heavy-duty transport truck, hydraulic excavator, and trailer')}
               className="w-full h-full object-contain object-center select-none [mask-image:radial-gradient(ellipse_94%_90%_at_50%_52%,black_64%,transparent_100%)]"
             />
           </motion.div>
@@ -184,7 +189,7 @@ export function SmokeLogin({
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
               <img
                 src={LOGO_SRC}
-                alt={`${brand} logo`}
+                alt={`${brand} ${t('logo')}`}
                 className="w-full h-full object-contain rounded-full"
               />
             </div>
@@ -193,7 +198,7 @@ export function SmokeLogin({
                 {brand}
               </span>
               <span className="text-[10px] sm:text-[11px] font-medium text-[#A5AAA0] block max-w-[270px] leading-snug">
-                {brandSubtitle}
+                {t(brandSubtitle)}
               </span>
             </div>
           </motion.div>
@@ -202,20 +207,38 @@ export function SmokeLogin({
             {...rise(1)}
             className="absolute inset-x-4 bottom-4 sm:inset-x-7 sm:bottom-7 max-w-[27rem] z-10"
           >
-            <p className="text-xl min-[400px]:text-2xl sm:text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-white">
-              {headline}
-              <span className="text-[#C4F000]">{headlineAccent}</span>
+            <p className="text-xl min-[400px]:text-2xl sm:text-[30px] font-semibold leading-tight tracking-[-0.02em] text-white">
+              {t(headline)}{' '}
+              <span className="text-[#C4F000]">{t(headlineAccent)}</span>
             </p>
             <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-[13px] leading-relaxed text-[#A5AAA0]">
-              {heroDescription}
+              {t(heroDescription)}
             </p>
           </motion.div>
         </div>
       </section>
 
       {/* ---- right: the login form (preserved layout) ---- */}
-      <section className="relative z-[1] flex items-center justify-center px-4 pt-12 pb-8 sm:px-10 sm:py-12 lg:py-14">
-        <ThemeSwitch theme={theme} onToggle={() => setTheme(dark ? 'light' : 'dark')} />
+      <section className="relative z-[1] flex items-center justify-center px-4 pt-14 pb-8 sm:px-10 sm:py-14">
+        <div className="absolute right-3 top-3 sm:right-6 sm:top-6 flex items-center gap-2 max-w-[calc(100%-1.5rem)]">
+          <div className="relative flex items-center">
+            <Globe className="w-3.5 h-3.5 text-[var(--muted)] absolute left-2.5 pointer-events-none" />
+            <select
+              aria-label={t('Language')}
+              title={t('Language')}
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as AppLanguage)}
+              className="pl-7 pr-6 h-9 rounded-full border border-[var(--line)] bg-[var(--field)] text-[13px] font-medium text-[var(--ink)] shadow-[0_1px_2px_rgb(0_0_0/0.05)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              {APP_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ThemeSwitch theme={theme} onToggle={() => setTheme(dark ? 'light' : 'dark')} t={t} />
+        </div>
 
         {busy && (
           <div
@@ -238,7 +261,7 @@ export function SmokeLogin({
             <div className="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-[var(--line)] shadow-sm overflow-hidden shrink-0">
               <img
                 src={LOGO_SRC}
-                alt={`${brand} logo`}
+                alt={`${brand} ${t('logo')}`}
                 className="w-full h-full object-contain rounded-full"
               />
             </div>
@@ -247,7 +270,7 @@ export function SmokeLogin({
                 {brand}
               </span>
               <span className="text-[11px] font-medium text-[var(--muted)] block truncate">
-                {brandSubtitle}
+                {t(brandSubtitle)}
               </span>
             </div>
           </motion.div>
@@ -257,17 +280,17 @@ export function SmokeLogin({
             className="mb-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)]"
           >
             <span className="w-2 h-2 rounded-full bg-[#C4F000]" />
-            <span>Workspace Sign In</span>
+            <span>{t('Workspace Sign In')}</span>
           </motion.div>
 
           <motion.h1
             {...rise(2)}
-            className="text-[32px] font-semibold leading-none tracking-[-0.035em] text-[var(--ink)]"
+            className="text-2xl sm:text-[32px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] break-words"
           >
-            {title}
+            {t(title)}
           </motion.h1>
           <motion.p {...rise(3)} className="mt-3 text-[14px] leading-relaxed text-[var(--muted)]">
-            {subtitle}
+            {t(subtitle)}
           </motion.p>
 
           {error && (
@@ -276,13 +299,13 @@ export function SmokeLogin({
               className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-[#DC5252]/35 bg-[#DC5252]/10 px-3.5 py-2.5 text-xs font-medium text-[#DC5252] dark:text-[#FCA5A5]"
             >
               <AlertCircle className="size-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span className="break-words">{t(error)}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-4">
             <motion.div {...rise(4)}>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('Email')}</Label>
               <input
                 id="email"
                 name="email"
@@ -295,13 +318,13 @@ export function SmokeLogin({
             </motion.div>
 
             <motion.div {...rise(5)}>
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="password">Password</Label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="password">{t('Password')}</Label>
                 <Link
                   to={forgotPasswordHref}
                   className="inline-flex items-center min-h-[36px] py-1 -my-1.5 text-[12px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                 >
-                  Forgot password?
+                  {t('Forgot password?')}
                 </Link>
               </div>
               <div className="relative">
@@ -317,7 +340,7 @@ export function SmokeLogin({
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  aria-label={showPw ? t('Hide password') : t('Show password')}
                   className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[10px] text-[var(--muted)] transition-colors hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   {showPw ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
@@ -332,11 +355,11 @@ export function SmokeLogin({
                 className="group relative flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--btn)] text-[15px] font-semibold text-[var(--btn-ink)] shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_10px_24px_-12px_rgb(0_0_0/0.45)] transition-[transform,background-color,box-shadow] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:bg-[#B2DC00] hover:shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_14px_30px_-12px_var(--accent)] active:scale-[0.985] disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 {busy === 'form' ? (
-                  <span>Signing in...</span>
+                  <span>{t('Signing in...')}</span>
                 ) : (
                   <>
-                    Sign In
-                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                    <span>{t('Sign In')}</span>
+                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 shrink-0" />
                   </>
                 )}
               </button>
@@ -350,7 +373,7 @@ export function SmokeLogin({
                 className="my-7 flex items-center gap-3 text-[12px] text-[var(--muted)]"
               >
                 <span className="h-px flex-1 bg-[var(--line)]" />
-                Or
+                {t('Or')}
                 <span className="h-px flex-1 bg-[var(--line)]" />
               </motion.div>
 
@@ -358,6 +381,7 @@ export function SmokeLogin({
                 <ProviderButton
                   onClick={() => provider('apple')}
                   busy={busy === 'apple'}
+                  busyLabel={t('Connecting...')}
                   disabled={!!busy}
                 >
                   <AppleIcon className="size-[17px]" /> Apple
@@ -365,6 +389,7 @@ export function SmokeLogin({
                 <ProviderButton
                   onClick={() => provider('google')}
                   busy={busy === 'google'}
+                  busyLabel={t('Connecting...')}
                   disabled={!!busy}
                 >
                   <GoogleIcon className="size-[17px]" /> Google
@@ -374,18 +399,18 @@ export function SmokeLogin({
           )}
 
           <motion.p {...rise(9)} className="mt-7 text-center text-[13px] text-[var(--muted)]">
-            New organization?{' '}
+            {t('New organization?')}{' '}
             <Link
               to={signUpHref}
               className="inline-flex items-center min-h-[36px] py-1 -my-1.5 font-semibold text-[var(--accent-text)] underline-offset-4 hover:underline"
             >
-              Register organization
+              {t('Register organization')}
             </Link>
           </motion.p>
 
           {footer && (
             <motion.div {...rise(10)} className="mt-8 text-center text-[12px] text-[var(--muted)]">
-              {footer}
+              {translateReactNode(footer, t)}
             </motion.div>
           )}
         </div>
@@ -408,27 +433,36 @@ function Label({ htmlFor, children }: { htmlFor: string; children: ReactNode }) 
 function ProviderButton({
   children,
   busy,
+  busyLabel,
   ...props
-}: { children: ReactNode; busy: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: { children: ReactNode; busy: boolean; busyLabel: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       {...props}
       className="flex h-11 items-center justify-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--field)] text-[14px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,border-color,background-color] duration-300 hover:border-[var(--muted)]/50 active:scale-[0.98] disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
-      {busy ? <span>Connecting...</span> : children}
+      {busy ? <span>{busyLabel}</span> : children}
     </button>
   );
 }
 
-function ThemeSwitch({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+function ThemeSwitch({
+  theme,
+  onToggle,
+  t,
+}: {
+  theme: Theme;
+  onToggle: () => void;
+  t: (s: string) => string;
+}) {
   const dark = theme === 'dark';
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="absolute right-3 top-3 flex h-9 items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--field)] pl-2.5 pr-3.5 text-[13px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,background-color,border-color] duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:right-6 sm:top-6"
+      aria-label={dark ? t('Switch to light mode') : t('Switch to dark mode')}
+      className="flex h-9 items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--field)] pl-2.5 pr-3.5 text-[13px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,background-color,border-color] duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] shrink-0"
     >
       <span className="relative grid size-4 place-items-center">
         <AnimatePresence initial={false} mode="popLayout">
@@ -444,7 +478,7 @@ function ThemeSwitch({ theme, onToggle }: { theme: Theme; onToggle: () => void }
           </motion.span>
         </AnimatePresence>
       </span>
-      {dark ? 'Dark' : 'Light'}
+      {dark ? t('Dark') : t('Light')}
     </button>
   );
 }

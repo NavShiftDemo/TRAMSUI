@@ -290,17 +290,17 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 sm:gap-2.5 pt-3 border-t border-line text-center tabular-nums">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-2 sm:gap-2.5 pt-3 border-t border-line text-center tabular-nums">
               <div className="rounded-xl bg-elevated border border-line p-2.5 sm:p-3 min-w-0">
-                <p className="text-[11px] text-secondary truncate">{t('Total Jobs')}</p>
+                <p className="text-[11px] text-secondary break-words">{t('Total Jobs')}</p>
                 <p className="text-base font-bold text-ink mt-0.5">{summary?.totalJobs ?? 0}</p>
               </div>
               <div className="rounded-xl bg-elevated border border-line p-2.5 sm:p-3 min-w-0">
-                <p className="text-[11px] text-secondary truncate">{t('Active Drivers')}</p>
+                <p className="text-[11px] text-secondary break-words">{t('Active Drivers')}</p>
                 <p className="text-base font-bold text-ink mt-0.5">{summary?.activeDrivers ?? 0}</p>
               </div>
               <div className="rounded-xl bg-elevated border border-line p-2.5 sm:p-3 min-w-0">
-                <p className="text-[11px] text-secondary truncate">{t('Maintenance')}</p>
+                <p className="text-[11px] text-secondary break-words">{t('Maintenance')}</p>
                 <p className="text-base font-bold text-ink mt-0.5">
                   {summary?.maintenanceRecordsCount ?? 0}
                 </p>
@@ -394,10 +394,13 @@ export const DashboardPage: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="font-mono text-xs font-semibold text-ink">{j.jobKey}</span>
-                      <Badge color="lime">{j.vehicleNumber || `#${j.vehicleId}`}</Badge>
+                      <Badge color="lime">{j.vehicleSummary || '-'}</Badge>
+                      <Badge color={j.jobStatus === 3 ? 'green' : j.jobStatus === 4 ? 'red' : 'info'}>
+                        {(j.jobStatusLabel || 'Scheduled').replace(/_/g, ' ')}
+                      </Badge>
                     </div>
                     <p className="text-xs text-secondary mt-0.5 truncate">
-                      {t('Driver')}: {j.driverName ? t(j.driverName) : `#${j.driverId}`}
+                      {j.crewSummary ? `${t('Crew')}: ${j.crewSummary}` : t('Unassigned Crew')}
                       {j.customerName ? ` • ${t('Client')}: ${j.customerName}` : ''} •{' '}
                       {formatDateTime(j.createdAt)}
                     </p>
@@ -406,9 +409,9 @@ export const DashboardPage: React.FC = () => {
                     <p className="text-sm font-semibold text-ink">
                       {formatCurrency(j.totalAmount)}
                     </p>
-                    {j.waitingTotalAmount > 0 && (
+                    {j.additionalAmount > 0 && (
                       <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                        +{formatCurrency(j.waitingTotalAmount)} {t('waiting')}
+                        +{formatCurrency(j.additionalAmount)} {t('waiting')}
                       </p>
                     )}
                   </div>
@@ -455,7 +458,7 @@ export const DashboardPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="text-sm font-medium text-ink break-words">{t(ex.title)}</span>
                       <Badge color={ex.isForVehicle ? 'amber' : 'slate'}>
-                        {ex.vehicleNumber || ex.categoryName || 'General'}
+                        {ex.vehicleNumber || (ex.categoryName ? t(ex.categoryName) : t('General'))}
                       </Badge>
                     </div>
                     <p className="text-xs text-secondary mt-0.5 truncate">
@@ -522,13 +525,13 @@ export const DashboardPage: React.FC = () => {
                         </Badge>
                       </div>
                       <p className="text-xs text-secondary mt-0.5 truncate">
-                        {[v.brandName, v.modelName, v.typeName].filter(Boolean).join(' • ') ||
+                        {[v.brandName, v.modelName, v.typeName ? t(v.typeName) : undefined].filter(Boolean).join(' • ') ||
                           t('Registered Asset')}
                       </p>
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
                       <p className="text-xs font-semibold text-ink">
-                        {v.currentKilometers != null ? `${v.currentKilometers.toLocaleString()} km/hr` : '-'}
+                        {v.currentKilometers != null ? `${v.currentKilometers.toLocaleString()} ${t('km/hr')}` : '-'}
                       </p>
                       <p className="text-[11px] text-secondary">
                         {v.fuelName ? t(v.fuelName) : '-'}

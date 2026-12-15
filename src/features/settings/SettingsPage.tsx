@@ -490,14 +490,14 @@ export const SettingsPage: React.FC = () => {
                 </Button>
               )}
               {canManageMatrix && (
-                <Button
-                  size="sm"
-                  disabled={!selectedRoleId || loadingMatrix || matrixMenus.length === 0}
-                  isLoading={savingMatrix}
-                  onClick={() => void handleSaveMatrix()}
-                >
-                  Save Permissions
-                </Button>
+                  <Button
+                    size="sm"
+                    disabled={!selectedRoleId || loadingMatrix || matrixMenus.length === 0}
+                    isLoading={savingMatrix}
+                    onClick={() => void handleSaveMatrix()}
+                  >
+                    {t('Save Permissions')}
+                  </Button>
               )}
             </div>
           }
@@ -550,12 +550,12 @@ export const SettingsPage: React.FC = () => {
                       <div
                         key={menu.menuId}
                         className={`rounded-2xl border transition ${
-                          isChildMenu ? 'ml-3 sm:ml-6 border-l-4 border-l-accent/60' : ''
+                          isChildMenu ? 'ml-2 sm:ml-6 border-l-4 border-l-accent/60' : ''
                         } ${
                           checkedCount > 0 ? 'border-accent-border bg-accent-soft/20' : 'border-line bg-surface'
                         }`}
                       >
-                        <div className="px-4 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2">
+                        <div className="px-3 sm:px-4 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2">
                           <label className={`flex flex-wrap items-center gap-2 select-none min-w-0 ${canManageMatrix ? 'cursor-pointer' : 'cursor-default'}`}>
                             <input
                               type="checkbox"
@@ -572,7 +572,7 @@ export const SettingsPage: React.FC = () => {
                                 {t(menu.parentMenuName)} ›
                               </span>
                             )}
-                            <span className="text-sm font-semibold text-ink truncate">{t(menu.menuName)}</span>
+                            <span className="text-sm font-semibold text-ink break-words">{t(menu.menuName)}</span>
                             <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-subtle text-secondary border border-line">
                               {menu.menuKey}
                             </span>
@@ -585,7 +585,7 @@ export const SettingsPage: React.FC = () => {
                           </Badge>
                         </div>
 
-                        <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div className="p-2.5 sm:p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                           {menu.actions.map((act) => {
                             const key = makePermKey(menu.menuId, act.actionId);
                             const checked = selectedPermissionSet.has(key);
@@ -624,7 +624,7 @@ export const SettingsPage: React.FC = () => {
               )}
             </div>
           ) : (
-            <p className="text-xs text-secondary py-4">Select a role above to configure granular permissions.</p>
+            <p className="text-xs text-secondary py-4">{t('Select a role above to configure granular permissions.')}</p>
           )}
         </Card>
       )}

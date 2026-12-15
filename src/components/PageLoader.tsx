@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CarLoader } from '@/components/CarLoader';
+import { useTranslation } from '@/hooks/useTranslation';
 import { isDarkTheme, usePreferencesStore } from '@/store';
 
 export interface PageLoaderProps {
@@ -19,6 +20,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
   minDuration = 800,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [shouldRender, setShouldRender] = useState(true);
@@ -110,7 +112,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
         dark={isDark}
         accentColor="rgb(var(--trams-accent))"
         speed={1.15}
-        label="Loading TRAMS..."
+        label={t('Loading TRAMS...')}
       />
     </div>
   );

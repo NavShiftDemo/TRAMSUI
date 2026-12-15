@@ -188,9 +188,9 @@ export const RegisterPage: React.FC = () => {
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-bold text-white leading-snug break-words">
               {step === 'form'
-                ? 'Organization & Owner Setup'
+                ? t('Organization & Owner Setup')
                 : step === 'otp'
-                  ? 'Verify Owner Email'
+                  ? t('Verify Owner Email')
                   : t('Organization Verified')}
             </h2>
             <p className="text-xs text-[#A5AAA0] leading-relaxed break-words mt-0.5">
@@ -330,7 +330,7 @@ export const RegisterPage: React.FC = () => {
           <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-line mt-0.5">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs">
               <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 font-medium text-[#A5AAA0] hover:text-white">
-                Already active? Sign in
+                {t('Already active? Sign in')}
               </Link>
               <button
                 type="button"
@@ -389,6 +389,7 @@ export const RegisterPage: React.FC = () => {
             inputMode="numeric"
             maxLength={6}
             required
+            enableVoice={false}
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
             placeholder="000000"

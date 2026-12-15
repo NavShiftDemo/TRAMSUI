@@ -335,7 +335,7 @@ export const Select: React.FC<SelectProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col gap-1.5 relative">
+    <div className="w-full min-w-0 flex flex-col gap-1.5 relative">
       {label && (
         <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
           <span>{t(label)}</span>
@@ -392,7 +392,7 @@ export const Select: React.FC<SelectProps> = ({
                 emitChange('');
               }}
               className="p-0.5 rounded-md text-muted hover:text-ink hover:bg-subtle"
-              title="Clear selection"
+              title={t('Clear selection')}
             >
               <X className="w-3.5 h-3.5" />
             </span>
@@ -492,7 +492,7 @@ export const Select: React.FC<SelectProps> = ({
                             : 'text-secondary hover:bg-elevated hover:text-ink'
                         }`}
                     >
-                      <span className="truncate">{opt.translatedLabel}</span>
+                      <span className="whitespace-normal break-words leading-snug text-left">{opt.translatedLabel}</span>
                       {isSelected && <Check className="w-4 h-4 text-accent-text shrink-0" />}
                     </button>
                   </li>
@@ -637,7 +637,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col gap-1.5 relative">
+    <div className="w-full min-w-0 flex flex-col gap-1.5 relative">
       {label && (
         <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
           <span>{t(label)}</span>
@@ -857,7 +857,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                           >
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </span>
-                          <span className="truncate">{opt.translatedLabel}</span>
+                          <span className="whitespace-normal break-words leading-snug text-left">{opt.translatedLabel}</span>
                         </span>
                       </button>
                     </li>

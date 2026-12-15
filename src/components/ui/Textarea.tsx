@@ -49,9 +49,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     };
 
     return (
-      <div className="w-full flex flex-col gap-1.5">
+      <div className="w-full min-w-0 flex flex-col gap-1.5">
         {label && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
               <span>{t(label)}</span>
               {required && (

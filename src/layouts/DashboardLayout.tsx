@@ -197,20 +197,20 @@ export const DashboardLayout: React.FC = () => {
           <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
             <img
               src={LOGO_SRC}
-              alt={`${APP_NAME} logo`}
+              alt={`${APP_NAME} ${t('logo')}`}
               className="w-full h-full object-contain rounded-full"
             />
           </div>
           {!isCollapsed && (
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-bold tracking-wider leading-none text-white">{APP_NAME}</h2>
+                <h2 className="text-sm font-bold tracking-wider leading-tight text-white">{APP_NAME}</h2>
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/35">
                   ERP
                 </span>
               </div>
-              <p className="text-[11px] text-sidebar-muted truncate max-w-[140px] mt-1">
-                {user?.tenantName || 'Fleet Operations'}
+              <p className="text-[11px] text-sidebar-muted truncate mt-0.5">
+                {user?.tenantName || t('Fleet Operations')}
               </p>
             </div>
           )}
@@ -220,7 +220,7 @@ export const DashboardLayout: React.FC = () => {
             type="button"
             onClick={() => setMobileOpen(false)}
             className="lg:hidden min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-sidebar-muted hover:text-white hover:bg-sidebar-hover"
-            aria-label="Close navigation menu"
+            aria-label={t('Close navigation menu')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -263,7 +263,7 @@ export const DashboardLayout: React.FC = () => {
                           isActive ? 'text-accent-ink' : 'text-sidebar-muted group-hover:text-sidebar-text'
                         }`}
                       />
-                      {!isCollapsed && <span className="truncate">{t(label)}</span>}
+                      {!isCollapsed && <span className="leading-snug break-words min-w-0">{t(label)}</span>}
                     </>
                   )}
                 </NavLink>
@@ -286,9 +286,9 @@ export const DashboardLayout: React.FC = () => {
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate">{user?.name || 'User'}</p>
+                <p className="text-xs font-semibold text-white truncate">{user?.name || t('User')}</p>
                 <p className="text-[11px] text-sidebar-muted truncate">
-                  {user?.roles?.join(', ') || 'Authenticated'}
+                  {user?.roles?.length ? user.roles.map((r) => t(r)).join(', ') : t('Authenticated')}
                 </p>
               </div>
             )}
@@ -297,8 +297,8 @@ export const DashboardLayout: React.FC = () => {
             type="button"
             onClick={() => void handleLogout()}
             className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg text-danger hover:bg-danger/15 transition-colors shrink-0"
-            title="Sign out"
-            aria-label="Sign out"
+            title={t('Sign out')}
+            aria-label={t('Sign out')}
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -319,7 +319,7 @@ export const DashboardLayout: React.FC = () => {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Navigation menu"
+          aria-label={t('Navigation menu')}
           className="fixed inset-0 z-50 lg:hidden flex"
         >
           <div
@@ -333,12 +333,12 @@ export const DashboardLayout: React.FC = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="min-h-[52px] sm:min-h-[64px] bg-surface/95 backdrop-blur-md border-b border-line px-3 sm:px-6 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 sticky top-0 z-20">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               className="lg:hidden min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-lg text-secondary hover:text-ink hover:bg-subtle shrink-0"
-              aria-label="Open menu"
+              aria-label={t('Open menu')}
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -346,8 +346,8 @@ export const DashboardLayout: React.FC = () => {
               type="button"
               onClick={() => setCollapsed((c) => !c)}
               className="hidden lg:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-secondary hover:text-ink hover:bg-subtle transition-colors"
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+              aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
             >
               {collapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -390,8 +390,12 @@ export const DashboardLayout: React.FC = () => {
                 className="inline-flex items-center min-h-[36px] gap-1.5 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-100 dark:hover:bg-amber-500/25 transition-colors tabular-nums shrink-0"
               >
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden">{cachedErrorCount} err</span>
-                <span className="hidden sm:inline">{cachedErrorCount} cached UI error(s)</span>
+                <span className="sm:hidden">
+                  {cachedErrorCount} {t('err')}
+                </span>
+                <span className="hidden sm:inline">
+                  {cachedErrorCount} {t('cached UI error(s)')}
+                </span>
               </button>
             )}
 
@@ -400,7 +404,7 @@ export const DashboardLayout: React.FC = () => {
                 {userInitials}
               </div>
               <div className="text-right leading-tight max-w-[150px]">
-                <p className="text-xs font-semibold text-ink truncate">{user?.name || 'Operator'}</p>
+                <p className="text-xs font-semibold text-ink truncate">{user?.name || t('Operator')}</p>
                 <p className="text-[11px] text-secondary truncate">{user?.email}</p>
               </div>
             </div>

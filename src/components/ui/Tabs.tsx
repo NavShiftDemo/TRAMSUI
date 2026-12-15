@@ -38,7 +38,7 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeKey, onChange }) => {
               role="tab"
               aria-selected={active}
               onClick={() => onChange(tab.key)}
-              className={`min-h-[36px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              className={`min-h-[38px] md:min-h-[34px] px-3.5 py-2 md:py-1.5 text-xs font-medium rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 active
                   ? 'bg-surface text-ink font-semibold shadow-sm ring-1 ring-line'
                   : 'text-secondary hover:text-ink'

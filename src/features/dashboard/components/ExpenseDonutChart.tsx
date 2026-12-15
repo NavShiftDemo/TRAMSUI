@@ -113,7 +113,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-secondary truncate max-w-[110px]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-secondary break-words leading-tight max-w-[116px]">
               {activeItem ? t(activeItem.categoryName) : t('Total Spend')}
             </span>
             <span className="text-base font-bold text-ink tabular-nums mt-0.5">

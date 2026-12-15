@@ -595,10 +595,10 @@ export const ExpensesPage: React.FC = () => {
           />
           <StatCard
             label="Top Spend Category"
-            value={summary.byCategory[0]?.categoryName ? t(summary.byCategory[0].categoryName) : 'N/A'}
+            value={summary.byCategory[0]?.categoryName ? t(summary.byCategory[0].categoryName) : t('N/A')}
             icon={<Wallet className="w-5 h-5" />}
             accent="warning"
-            subtext={summary.byCategory[0] ? formatCurrency(summary.byCategory[0].totalAmount) : 'No spend recorded'}
+            subtext={summary.byCategory[0] ? formatCurrency(summary.byCategory[0].totalAmount) : t('No spend recorded')}
           />
           <div className="sm:col-span-2 lg:col-span-1">
             <StatCard

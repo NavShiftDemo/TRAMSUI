@@ -160,6 +160,7 @@ export const ForgotPasswordPage: React.FC = () => {
             inputMode="numeric"
             maxLength={6}
             required
+            enableVoice={false}
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
             placeholder="000000"
@@ -214,7 +215,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
       <div className="mt-4 pt-3 border-t border-[#30342C] text-center">
         <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 text-xs font-medium text-[#A5AAA0] hover:text-white">
-          ← Back to Sign In
+          {t('← Back to Sign In')}
         </Link>
       </div>
     </AuthShell>
