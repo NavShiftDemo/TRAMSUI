@@ -1,13 +1,7 @@
-<<<<<<< HEAD
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
-=======
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, Fuel, Gauge, Layers, Truck, Wrench, X } from 'lucide-react';
-import { CrudPanel, DetailProfileLayout, ModuleHeaderBar } from '@/components/common';
+import { CrudPanel, DetailProfileLayout, ModuleHeaderBar, QuickCreateVehicleTypeModal } from '@/components/common';
 import { Badge, Button, StatCard, Tabs } from '@/components/ui';
->>>>>>> a6322851a320322e2fbe6d14d9458e8bf6e292de
 import {
   fuelTypesService,
   vehicleBrandsService,

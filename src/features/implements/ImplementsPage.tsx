@@ -1,13 +1,7 @@
-<<<<<<< HEAD
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
-=======
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Hammer, Layers, Wrench } from 'lucide-react';
-import { CrudPanel, ModuleHeaderBar } from '@/components/common';
+import { CrudPanel, ModuleHeaderBar, QuickCreateVehicleTypeModal } from '@/components/common';
 import { Badge, Select, StatCard, Tabs } from '@/components/ui';
->>>>>>> a6322851a320322e2fbe6d14d9458e8bf6e292de
 import {
   implementAssetsService,
   implementationMastersService,
@@ -60,24 +54,7 @@ export const ImplementsPage: React.FC = () => {
   const [masters, setMasters] = useState<ImplementationMasterDto[]>([]);
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [categories, setCategories] = useState<VehicleCategoryDto[]>([]);
-<<<<<<< HEAD
   const [nextImplementCode, setNextImplementCode] = useState('IMP-0001');
-
-  const loadLookups = useCallback(async () => {
-    try {
-      const [m, vt, c, nextCode] = await Promise.all([
-        getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        implementAssetsService
-          .getNextCode()
-          .catch(() =>
-            implementAssetsService
-              .getAll({ pageNumber: 1, pageSize: 100 })
-              .then((r) => computeNextImplementCode(r.items))
-              .catch(() => 'IMP-0001')
-          ),
-=======
   const [allAssets, setAllAssets] = useState<ImplementAssetDto[]>([]);
 
   // Implement asset server filters
@@ -87,21 +64,25 @@ export const ImplementsPage: React.FC = () => {
 
   const loadLookups = useCallback(async () => {
     try {
-      const [m, vt, c, assetsRes] = await Promise.all([
+      const [m, vt, c, assetsRes, nextCode] = await Promise.all([
         getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
->>>>>>> a6322851a320322e2fbe6d14d9458e8bf6e292de
+        implementAssetsService
+          .getNextCode()
+          .catch(() =>
+            implementAssetsService
+              .getAll({ pageNumber: 1, pageSize: 100 })
+              .then((r) => computeNextImplementCode(r.items))
+              .catch(() => 'IMP-0001')
+          ),
       ]);
       setMasters(m);
       setVehicleTypes(vt);
       setCategories(c);
-<<<<<<< HEAD
-      if (nextCode) setNextImplementCode(nextCode);
-=======
       setAllAssets(assetsRes);
->>>>>>> a6322851a320322e2fbe6d14d9458e8bf6e292de
+      if (nextCode) setNextImplementCode(nextCode);
     } catch (err) {
       toastError(extractErrorMessage(err, 'Could not load implement lookup options.'));
     }
@@ -185,9 +166,6 @@ export const ImplementsPage: React.FC = () => {
           canEdit={canAction('implements', 'Edit')}
           canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
-<<<<<<< HEAD
-          onSaved={() => void loadLookups()}
-=======
           extraQuery={assetExtraQuery}
           onSaved={() => {
             invalidate('lookup:impl-assets');
@@ -317,7 +295,6 @@ export const ImplementsPage: React.FC = () => {
             { header: 'Ownership', value: (r) => r.ownershipTypeLabel || OwnerShipType[r.ownershipType] },
             { header: 'Status', value: (r) => r.statusLabel || AssetStatus[r.status] },
           ]}
->>>>>>> a6322851a320322e2fbe6d14d9458e8bf6e292de
           columns={[
             { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
