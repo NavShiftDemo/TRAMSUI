@@ -9,13 +9,13 @@ const ErrorFallbackView: React.FC<{ message: string; onReset: () => void }> = ({
   const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4 sm:p-6">
-      <div className="max-w-md w-full bg-surface border border-line rounded-2xl p-6 shadow-lg text-center">
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
+      <div className="max-w-md w-full bg-surface border border-line rounded-xl p-6 shadow-card text-center">
+        <div className="w-12 h-12 rounded-xl bg-danger/10 text-danger-text flex items-center justify-center mx-auto mb-4">
           <AlertTriangle className="w-6 h-6" />
         </div>
-        <h2 className="text-lg font-bold text-ink">{t('Something went wrong')}</h2>
+        <h2 className="text-lg font-semibold text-heading">{t('Something went wrong')}</h2>
         <p className="text-sm text-secondary mt-1.5 break-words">{t(message)}</p>
-        <p className="text-xs text-muted mt-2">
+        <p className="text-xs text-secondary mt-2">
           {t('Error details were automatically cached and logged for your administrator.')}
         </p>
         <div className="mt-5 flex justify-center gap-2">

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel } from '@/components/common';
+import { Shield } from 'lucide-react';
+import { CrudPanel, ModuleHeaderBar } from '@/components/common';
 import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
 import { CarLoader } from '@/components/CarLoader';
 import {
@@ -314,8 +315,15 @@ export const SettingsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Users & Access"
+        icon={<Shield className="w-6 h-6" />}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'users' && (
         <CrudPanel<UserDto>
@@ -328,6 +336,27 @@ export const SettingsPage: React.FC = () => {
           canDelete={canAction('settings', 'Delete')}
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Name (A–Z)', compare: (a, b) => a.name.localeCompare(b.name) },
+          ]}
+          csvFilename="trams-users"
+          csvColumns={[
+            { header: 'Name', value: (r) => r.name },
+            { header: 'Email', value: (r) => r.email || '' },
+            { header: 'Phone', value: (r) => r.phoneNo },
+            { header: 'Roles', value: (r) => r.roles.map((rl) => rl.roleName).join(', ') },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           mapRowToForm={(row) => ({
             name: row.name,
             email: row.email || '',
@@ -350,7 +379,7 @@ export const SettingsPage: React.FC = () => {
               render: (r) => (
                 <div className="flex flex-wrap gap-1">
                   {r.roles.map((role) => (
-                    <Badge key={role.roleId} color="lime">{role.roleName}</Badge>
+                    <Badge key={role.roleId} color="blue">{role.roleName}</Badge>
                   ))}
                 </div>
               ),
@@ -393,6 +422,26 @@ export const SettingsPage: React.FC = () => {
           canEditRow={(r) => r.tenantId !== 0}
           canDeleteRow={(r) => !r.isSystemRole && r.tenantId !== 0}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Role Name (A–Z)', compare: (a, b) => a.roleName.localeCompare(b.roleName) },
+          ]}
+          csvFilename="trams-roles"
+          csvColumns={[
+            { header: 'Role Name', value: (r) => r.roleName },
+            { header: 'Description', value: (r) => r.description || '' },
+            { header: 'Scope', value: (r) => (r.isSystemRole ? 'System' : r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           columns={[
             { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-ink">{r.roleName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
@@ -418,6 +467,22 @@ export const SettingsPage: React.FC = () => {
           canDelete={canAction('user_roles', 'Delete')}
           cacheInvalidatePrefix="lookup:users"
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          csvFilename="trams-user-roles"
+          csvColumns={[
+            { header: 'User', value: (r) => r.userName || r.userEmail || `#${r.userId}` },
+            { header: 'Role', value: (r) => r.roleName || `#${r.roleId}` },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           mapRowToForm={(row) => {
             const existingIds =
               users
@@ -432,7 +497,7 @@ export const SettingsPage: React.FC = () => {
           }}
           columns={[
             { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
-            { key: 'role', header: 'Role', render: (r) => <Badge color="lime">{r.roleName || `#${r.roleId}`}</Badge> },
+            { key: 'role', header: 'Role', render: (r) => <Badge color="blue">{r.roleName || `#${r.roleId}`}</Badge> },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
@@ -472,11 +537,6 @@ export const SettingsPage: React.FC = () => {
       {tab === 'permissions' && (
         <Card
           title="Role Permission Sync Matrix"
-          subtitle={
-            isFullMenuAccess
-              ? 'Select a role to view and synchronize menu and action permissions.'
-              : 'Showing only the menus and actions permitted for your account to assign to other roles.'
-          }
           action={
             <div className="flex flex-wrap items-center gap-2">
               {selectedRoleId && totalMatrixActionCount > 0 && canManageMatrix && (
@@ -512,7 +572,7 @@ export const SettingsPage: React.FC = () => {
                 options={roleOptions}
               />
             </div>
-            <Badge color={isFullMenuAccess ? 'lime' : 'slate'}>
+            <Badge color={isFullMenuAccess ? 'blue' : 'slate'}>
               {isFullMenuAccess
                 ? t('System Scope: All Menus & Actions')
                 : t('Tenant Scope: Permitted Menus & Actions Only')}
@@ -522,7 +582,7 @@ export const SettingsPage: React.FC = () => {
           {selectedRoleId ? (
             <div className="relative min-h-[160px]">
               {(savingMatrix || loadingMatrix) && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface/85 backdrop-blur-[2px] p-4">
+                <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-surface/90 p-4">
                   <CarLoader
                     dark={isDark}
                     accentColor="rgb(var(--trams-accent))"
@@ -549,7 +609,7 @@ export const SettingsPage: React.FC = () => {
                     return (
                       <div
                         key={menu.menuId}
-                        className={`rounded-2xl border transition ${
+                        className={`rounded-xl border transition ${
                           isChildMenu ? 'ml-2 sm:ml-6 border-l-4 border-l-accent/60' : ''
                         } ${
                           checkedCount > 0 ? 'border-accent-border bg-accent-soft/20' : 'border-line bg-surface'
@@ -641,6 +701,23 @@ export const SettingsPage: React.FC = () => {
             invalidateCache('lookup:menu-actions');
             void loadLookups();
           }}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          csvFilename="trams-menus"
+          csvColumns={[
+            { header: 'Menu Name', value: (r) => r.menuName },
+            { header: 'Menu Key', value: (r) => r.menuKey },
+            { header: 'Parent', value: (r) => r.parentMenuName || '' },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           columns={[
             {
               key: 'name',
@@ -694,6 +771,22 @@ export const SettingsPage: React.FC = () => {
             invalidateCache('lookup:menu-actions');
             void loadLookups();
           }}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          csvFilename="trams-actions"
+          csvColumns={[
+            { header: 'Action Name', value: (r) => r.actionName },
+            { header: 'Description', value: (r) => r.description || '' },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           columns={[
             { key: 'name', header: 'Action Name', render: (r) => <span className="font-mono text-xs font-semibold text-ink">{r.actionName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
@@ -716,6 +809,22 @@ export const SettingsPage: React.FC = () => {
           canWrite={isDeveloper}
           cacheInvalidatePrefix="lookup:menu-actions"
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          csvFilename="trams-menu-actions"
+          csvColumns={[
+            { header: 'Menu', value: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
+            { header: 'Action', value: (r) => r.actionName || `#${r.actionId}` },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           mapRowToForm={(row) => {
             const existingActionIds = menuActions
               .filter((ma) => ma.menuId === row.menuId && ma.isActive)
@@ -729,7 +838,7 @@ export const SettingsPage: React.FC = () => {
           }}
           columns={[
             { key: 'menu', header: 'Menu', render: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
-            { key: 'act', header: 'Action', render: (r) => <Badge color="lime">{r.actionName || `#${r.actionId}`}</Badge> },
+            { key: 'act', header: 'Action', render: (r) => <Badge color="blue">{r.actionName || `#${r.actionId}`}</Badge> },
             { key: 'st', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[

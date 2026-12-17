@@ -1,5 +1,7 @@
 export * from './Navbar';
 export * from './PageHeader';
+export * from './WorkspaceLayout';
+export * from './FilterToolbar';
 export * from './DataTable';
 export * from './CrudPanel';
 export * from './DraftNoticeBanner';

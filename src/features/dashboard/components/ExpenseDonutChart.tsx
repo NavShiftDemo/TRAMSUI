@@ -17,11 +17,11 @@ interface ExpenseDonutChartProps {
 
 const SLICE_COLORS = [
   'rgb(var(--trams-accent))',
-  '#16A36A',
-  '#159BD0',
-  '#E69A24',
-  'rgb(var(--trams-text))',
-  '#747A70',
+  'rgb(var(--trams-success))',
+  'rgb(var(--trams-orange))',
+  'rgb(var(--trams-warning))',
+  'rgb(var(--trams-sidebar))',
+  'rgb(var(--trams-text-secondary))',
 ];
 
 export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
@@ -113,7 +113,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-secondary break-words leading-tight max-w-[116px]">
+            <span className="text-[11px] font-medium text-secondary break-words leading-tight max-w-[116px]">
               {activeItem ? t(activeItem.categoryName) : t('Total Spend')}
             </span>
             <span className="text-base font-bold text-ink tabular-nums mt-0.5">

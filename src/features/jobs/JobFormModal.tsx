@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Calendar, Plus, Sparkles, Trash2, Truck, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, Plus, Sparkles, Trash2, Truck, Users } from 'lucide-react';
 import { Alert } from '@/components/feedback';
-import { DraftNoticeBanner } from '@/components/common';
+import { CarLoader, DraftNoticeBanner, WorkspaceFrame } from '@/components/common';
 import { Badge, Button, DatePicker, Input, Modal, Select, Textarea } from '@/components/ui';
 import { useCreateDraft, useTranslation } from '@/hooks';
 import { jobsService, salaryConfigsService } from '@/services/modules.service';
-import { useCacheStore, useToastStore } from '@/store';
+import { isDarkTheme, useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 import {
   ChargeType,
   CrewCandidateDropdownDto,
@@ -144,6 +144,7 @@ const getDefaultJobState = (): JobFormState => ({
 
 interface JobFormModalProps {
   isOpen: boolean;
+  inline?: boolean;
   editing: JobDto | null;
   vehicles: VehicleDto[];
   implementsList: ImplementAssetDto[];
@@ -156,6 +157,7 @@ interface JobFormModalProps {
 
 export const JobFormModal: React.FC<JobFormModalProps> = ({
   isOpen,
+  inline = false,
   editing,
   vehicles,
   implementsList,
@@ -166,6 +168,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
   onSaved,
 }) => {
   const { t } = useTranslation();
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const toastSuccess = useToastStore((s) => s.success);
   const isEdit = Boolean(editing);
@@ -647,37 +650,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
     [crewCandidates]
   );
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title={isEdit && editing ? `${t('Edit Job')} — ${editing.jobKey}` : 'Create Multi-Unit Job Order'}
-      subtitle="Attach one or more vehicle work logs (multi-day or multi-vehicle), multi-unit billing lines, and multi-crew wages."
-      size="xl"
-      isLoading={saving}
-      loadingLabel={isEdit ? 'Updating job order...' : 'Saving job order...'}
-      footer={
-        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-left min-w-0">
-            <span className="text-xs text-secondary">{t('Calculated Subtotal')}: </span>
-            <span className="text-base font-bold text-ink tabular-nums">{formatCurrency(subtotalAmount)}</span>
-            {isEdit && editing && editing.additionalAmount > 0 && (
-              <span className="text-xs text-amber-600 dark:text-amber-400 ml-2">
-                +{formatCurrency(editing.additionalAmount)} {t('waiting')}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
-            <Button type="button" variant="outline" onClick={handleClose} disabled={saving} className="w-full sm:w-auto">
-              {t('Cancel')}
-            </Button>
-            <Button type="submit" form="job-v2-form" isLoading={saving} className="w-full sm:w-auto">
-              {isEdit ? t('Save Changes') : t('Create Job')}
-            </Button>
-          </div>
-        </div>
-      }
-    >
+  const jobFormElement = (
       <form id="job-v2-form" onSubmit={handleSubmit} className="space-y-5">
         {!isEdit && (
           <DraftNoticeBanner
@@ -689,8 +662,8 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
         {errorMsg && <Alert type="error" message={errorMsg} />}
 
         {/* Order Header */}
-        <div className="p-4 rounded-2xl border border-line bg-elevated space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-secondary">
+        <div className="p-4 rounded-xl border border-line bg-elevated space-y-3">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-heading">
             <Calendar className="w-3.5 h-3.5" />
             <span>{t('Order Header')}</span>
           </div>
@@ -757,12 +730,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
         {/* Vehicle Work Logs */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-semibold text-ink">{t('Vehicle Work Logs & Multi-Day Entries')}</h4>
-              <p className="text-xs text-secondary">
-                {t('Add separate entries per day or per vehicle under this Job Key.')}
-              </p>
-            </div>
+            <h4 className="text-sm font-semibold text-ink">{t('Vehicle Work Logs & Multi-Day Entries')}</h4>
             <Button
               type="button"
               size="sm"
@@ -809,14 +777,14 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
             const logLineTotal = logTotals[logIdx] ?? 0;
 
             return (
-              <div key={logIdx} className="rounded-2xl border border-line bg-surface p-4 space-y-4 shadow-sm">
+              <div key={logIdx} className="rounded-xl border border-line bg-surface p-4 space-y-4 shadow-card">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line">
                   <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-accent-text" />
                     <span className="text-sm font-semibold text-ink">
                       {t('Vehicle Log')} #{logIdx + 1}
                     </span>
-                    <Badge color="lime">{formatCurrency(logLineTotal)}</Badge>
+                    <Badge color="blue">{formatCurrency(logLineTotal)}</Badge>
                   </div>
                   <Button
                     type="button"
@@ -952,7 +920,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                 {/* Billing Items */}
                 <div className="p-3 rounded-xl bg-elevated border border-line space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-ink uppercase tracking-wider">
+                    <span className="text-[13px] font-semibold text-heading">
                       {t('Billing Unit Lines')} ({log.billingItems.length})
                     </span>
                     <Button
@@ -1092,7 +1060,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <Users className="w-3.5 h-3.5 text-secondary shrink-0" />
-                      <span className="text-xs font-semibold text-ink uppercase tracking-wider">
+                      <span className="text-[13px] font-semibold text-heading">
                         {t('Crew & Manpower Wages')} ({log.crewAssignments.length})
                       </span>
                     </div>
@@ -1247,6 +1215,67 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
           })}
         </div>
       </form>
+  );
+
+  const footerContent = (
+    <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="text-left min-w-0">
+        <span className="text-xs text-secondary">{t('Calculated Subtotal')}: </span>
+        <span className="text-base font-bold text-heading tabular-nums">{formatCurrency(subtotalAmount)}</span>
+        {isEdit && editing && editing.additionalAmount > 0 && (
+          <span className="text-xs text-warning-text ml-2">
+            +{formatCurrency(editing.additionalAmount)} {t('waiting')}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
+        <Button type="button" variant="secondary" onClick={handleClose} disabled={saving} className="w-full sm:w-auto">
+          {t('Cancel')}
+        </Button>
+        <Button type="submit" form="job-v2-form" isLoading={saving} className="w-full sm:w-auto">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {isEdit ? t('Save Changes') : t('Create Job')}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (inline) {
+    if (!isOpen) return null;
+    return (
+      <WorkspaceFrame
+        title={isEdit && editing ? `${t('Edit Dispatch Job')} — ${editing.jobKey}` : 'Create Dispatch Job'}
+        onBack={handleClose}
+      >
+        <div className="relative">
+          {saving && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-surface/90 p-4">
+              <CarLoader
+                dark={isDark}
+                accentColor="rgb(var(--trams-accent))"
+                speed={1.15}
+                label={t(isEdit ? 'Updating job order...' : 'Saving job order...')}
+              />
+            </div>
+          )}
+          {jobFormElement}
+        </div>
+        <div className="pt-4 border-t border-line">{footerContent}</div>
+      </WorkspaceFrame>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={isEdit && editing ? `${t('Edit Job')} — ${editing.jobKey}` : 'Create Multi-Unit Job Order'}
+      size="xl"
+      isLoading={saving}
+      loadingLabel={isEdit ? 'Updating job order...' : 'Saving job order...'}
+      footer={footerContent}
+    >
+      {jobFormElement}
     </Modal>
   );
 };

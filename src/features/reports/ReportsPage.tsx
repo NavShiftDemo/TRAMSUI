@@ -1,16 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { DataTable } from '@/components/common';
-import { Badge, Button, DatePicker, Tabs } from '@/components/ui';
-import { usePaginatedResource, usePermittedTabs } from '@/hooks';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BarChart3, Clock, IndianRupee, TrendingUp, Wallet } from 'lucide-react';
+import { DataTable, FilterToolbarCard, ModuleHeaderBar } from '@/components/common';
+import { Badge, DatePicker, StatCard, Tabs } from '@/components/ui';
+import { usePaginatedResource, usePermittedTabs, useTranslation } from '@/hooks';
 import { reportsService } from '@/services/modules.service';
 import {
   DriverPayrollReportRowDto,
   FinancialReportRowDto,
   VehicleUtilizationReportRowDto,
 } from '@/types';
-import { formatCurrency, formatDateTime, toApiDateOnly } from '@/utils';
+import { exportRowsToCsv, formatCurrency, formatDateTime, toApiDateOnly } from '@/utils';
 
 export const ReportsPage: React.FC = () => {
+  const { t } = useTranslation();
   const tabDefs = useMemo(
     () => [
       { key: 'financial', label: 'Financial Statement', menuKey: 'reports' },
@@ -22,132 +24,327 @@ export const ReportsPage: React.FC = () => {
   const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [finStatusKey, setFinStatusKey] = useState('all');
+  const [finSortBy, setFinSortBy] = useState('dateDesc');
+  const [vehSortBy, setVehSortBy] = useState('revDesc');
+  const [drvSortBy, setDrvSortBy] = useState('earnedDesc');
 
   const financial = usePaginatedResource<FinancialReportRowDto>(reportsService.getFinancial);
   const vehicles = usePaginatedResource<VehicleUtilizationReportRowDto>(reportsService.getVehicleUtilization);
   const drivers = usePaginatedResource<DriverPayrollReportRowDto>(reportsService.getDriverPayroll);
 
-  const applyDates = () => {
+  useEffect(() => {
     financial.updateFilter({
       fromDate: toApiDateOnly(fromDate),
       toDate: toApiDateOnly(toDate),
     });
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromDate, toDate]);
+
+  const financialStats = useMemo(() => {
+    const items = financial.data?.items ?? [];
+    const jobRevenue = items.reduce((s, r) => s + Number(r.jobAmount || 0), 0);
+    const waitingTotal = items.reduce((s, r) => s + Number(r.waitingCharges || 0), 0);
+    const collected = items.reduce((s, r) => s + Number(r.collectedAmount || 0), 0);
+    const balance = items.reduce((s, r) => s + Number(r.balanceAmount || 0), 0);
+    return { jobRevenue, waitingTotal, collected, balance };
+  }, [financial.data]);
+
+  const filteredFinancialData = useMemo(() => {
+    if (!financial.data) return null;
+    let items = financial.data.items;
+    if (finStatusKey !== 'all') {
+      items = items.filter((r) => r.settlementStatus === finStatusKey);
+    }
+    items = [...items].sort((a, b) => {
+      if (finSortBy === 'balDesc') return Number(b.balanceAmount || 0) - Number(a.balanceAmount || 0);
+      if (finSortBy === 'amtDesc') return Number(b.jobAmount || 0) - Number(a.jobAmount || 0);
+      return new Date(b.jobDate).getTime() - new Date(a.jobDate).getTime();
+    });
+    return { ...financial.data, items };
+  }, [financial.data, finStatusKey, finSortBy]);
+
+  const sortedVehiclesData = useMemo(() => {
+    if (!vehicles.data) return null;
+    const items = [...vehicles.data.items].sort((a, b) => {
+      if (vehSortBy === 'netDesc') return Number(b.netProfit || 0) - Number(a.netProfit || 0);
+      if (vehSortBy === 'jobsDesc') return Number(b.jobsCount || 0) - Number(a.jobsCount || 0);
+      return Number(b.totalJobRevenue || 0) - Number(a.totalJobRevenue || 0);
+    });
+    return { ...vehicles.data, items };
+  }, [vehicles.data, vehSortBy]);
+
+  const sortedDriversData = useMemo(() => {
+    if (!drivers.data) return null;
+    const items = [...drivers.data.items].sort((a, b) => {
+      if (drvSortBy === 'jobsDesc') return Number(b.completedJobs || 0) - Number(a.completedJobs || 0);
+      if (drvSortBy === 'nameAsc') return (a.driverName || '').localeCompare(b.driverName || '');
+      return Number(b.totalEarnedWages || 0) - Number(a.totalEarnedWages || 0);
+    });
+    return { ...drivers.data, items };
+  }, [drivers.data, drvSortBy]);
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Reports"
+        icon={<BarChart3 className="w-6 h-6" />}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'financial' && (
-        <DataTable
-          data={financial.data}
-          loading={financial.loading}
-          pageNumber={financial.pageNumber}
-          pageSize={financial.pageSize}
-          search={financial.search}
-          searchPlaceholder="Search job key, vehicle, driver..."
-          onSearchChange={financial.handleSearchChange}
-          onPageChange={financial.setPageNumber}
-          onPageSizeChange={financial.handlePageSizeChange}
-          rowKey={(r) => r.jobKey}
-          filters={
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-end gap-2 w-full sm:w-auto">
-              <div className="w-full sm:w-40">
-                <DatePicker
-                  compact
-                  placeholder="From date"
-                  value={fromDate}
-                  onChange={setFromDate}
-                />
-              </div>
-              <div className="w-full sm:w-40">
-                <DatePicker
-                  compact
-                  placeholder="To date"
-                  value={toDate}
-                  onChange={setToDate}
-                />
-              </div>
-              <Button size="sm" variant="secondary" onClick={applyDates} className="w-full sm:w-auto min-h-[36px] sm:min-h-0">
-                Apply Dates
-              </Button>
-            </div>
-          }
-          columns={[
-            { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold">{r.jobKey}</span> },
-            { key: 'dt', header: 'Date', render: (r) => formatDateTime(r.jobDate) },
-            { key: 'veh', header: 'Vehicle', render: (r) => r.vehicleNumber || '-' },
-            { key: 'drv', header: 'Driver', render: (r) => r.driverName || '-' },
-            { key: 'amt', header: 'Job Amt', render: (r) => formatCurrency(r.jobAmount) },
-            { key: 'wait', header: 'Waiting', render: (r) => formatCurrency(r.waitingCharges) },
-            { key: 'col', header: 'Collected', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.collectedAmount)}</span> },
-            { key: 'bal', header: 'Balance', render: (r) => <span className="text-rose-600 dark:text-rose-400 font-semibold">{formatCurrency(r.balanceAmount)}</span> },
-            {
-              key: 'st',
-              header: 'Status',
-              render: (r) => (
-                <Badge color={r.settlementStatus === 'Fully Paid' ? 'green' : r.settlementStatus === 'Partially Paid' ? 'amber' : 'red'}>
-                  {r.settlementStatus}
-                </Badge>
-              ),
-            },
-          ]}
-        />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <StatCard
+              label="Jobs Revenue"
+              value={formatCurrency(financialStats.jobRevenue)}
+              accent="blue"
+              icon={<TrendingUp className="w-4 h-4" />}
+              subtext={t('Current page total')}
+            />
+            <StatCard
+              label="Waiting Charges"
+              value={formatCurrency(financialStats.waitingTotal)}
+              accent="warning"
+              icon={<Clock className="w-4 h-4" />}
+              subtext={t('Additional charges')}
+            />
+            <StatCard
+              label="Total Collected"
+              value={formatCurrency(financialStats.collected)}
+              accent="emerald"
+              icon={<IndianRupee className="w-4 h-4" />}
+              subtext={t('Settled payments')}
+            />
+            <StatCard
+              label="Outstanding Balance"
+              value={formatCurrency(financialStats.balance)}
+              accent="danger"
+              icon={<Wallet className="w-4 h-4" />}
+              subtext={t('Pending recovery')}
+            />
+          </div>
+
+          <FilterToolbarCard
+            search={financial.search}
+            searchPlaceholder="Search job key, vehicle, driver..."
+            onSearchChange={financial.handleSearchChange}
+            statusPillVariant="badges"
+            activeStatusKey={finStatusKey}
+            onStatusChange={setFinStatusKey}
+            statusPills={[
+              { key: 'all', label: 'All', tone: 'dark' },
+              { key: 'Fully Paid', label: 'Fully Paid', tone: 'green' },
+              { key: 'Partially Paid', label: 'Partially Paid', tone: 'amber' },
+              { key: 'Unpaid', label: 'Unpaid', tone: 'red' },
+            ]}
+            sortValue={finSortBy}
+            onSortChange={setFinSortBy}
+            sortOptions={[
+              { value: 'dateDesc', label: 'Date (Newest)' },
+              { value: 'balDesc', label: 'Balance: High to Low' },
+              { value: 'amtDesc', label: 'Job Amt: High to Low' },
+            ]}
+            filtersAlwaysOpen
+            activeFilterCount={[fromDate, toDate].filter(Boolean).length}
+            onClearFilters={() => {
+              setFromDate('');
+              setToDate('');
+            }}
+            filterSlots={[
+              {
+                key: 'fromDate',
+                label: 'From Date',
+                node: (
+                  <DatePicker
+                    compact
+                    pill
+                    clearable
+                    placeholder="From date"
+                    value={fromDate}
+                    onChange={setFromDate}
+                  />
+                ),
+              },
+              {
+                key: 'toDate',
+                label: 'To Date',
+                node: (
+                  <DatePicker
+                    compact
+                    pill
+                    clearable
+                    placeholder="To date"
+                    value={toDate}
+                    onChange={setToDate}
+                  />
+                ),
+              },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-financial-statement', filteredFinancialData?.items ?? [], [
+                { header: 'Job Key', value: (r) => r.jobKey },
+                { header: 'Date', value: (r) => formatDateTime(r.jobDate) },
+                { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+                { header: 'Driver', value: (r) => r.driverName || '' },
+                { header: 'Job Amount', value: (r) => r.jobAmount },
+                { header: 'Waiting Charges', value: (r) => r.waitingCharges },
+                { header: 'Collected', value: (r) => r.collectedAmount },
+                { header: 'Balance', value: (r) => r.balanceAmount },
+                { header: 'Status', value: (r) => r.settlementStatus },
+              ])
+            }
+            exportDisabled={(filteredFinancialData?.items?.length ?? 0) === 0}
+          />
+
+          <DataTable
+            hideToolbar
+            variant="standalone"
+            data={filteredFinancialData}
+            loading={financial.loading}
+            pageNumber={financial.pageNumber}
+            pageSize={financial.pageSize}
+            search={financial.search}
+            onSearchChange={financial.handleSearchChange}
+            onPageChange={financial.setPageNumber}
+            onPageSizeChange={financial.handlePageSizeChange}
+            rowKey={(r) => r.jobKey}
+            columns={[
+              { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold">{r.jobKey}</span> },
+              { key: 'dt', header: 'Date', render: (r) => formatDateTime(r.jobDate) },
+              { key: 'veh', header: 'Vehicle', render: (r) => r.vehicleNumber || '-' },
+              { key: 'drv', header: 'Driver', render: (r) => r.driverName || '-' },
+              { key: 'amt', header: 'Job Amt', render: (r) => formatCurrency(r.jobAmount) },
+              { key: 'wait', header: 'Waiting', render: (r) => formatCurrency(r.waitingCharges) },
+              { key: 'col', header: 'Collected', render: (r) => <span className="text-success-text font-semibold tabular-nums">{formatCurrency(r.collectedAmount)}</span> },
+              { key: 'bal', header: 'Balance', render: (r) => <span className="text-danger-text font-semibold tabular-nums">{formatCurrency(r.balanceAmount)}</span> },
+              {
+                key: 'st',
+                header: 'Status',
+                render: (r) => (
+                  <Badge color={r.settlementStatus === 'Fully Paid' ? 'green' : r.settlementStatus === 'Partially Paid' ? 'amber' : 'red'}>
+                    {r.settlementStatus}
+                  </Badge>
+                ),
+              },
+            ]}
+          />
+        </div>
       )}
 
       {tab === 'vehicles' && (
-        <DataTable
-          data={vehicles.data}
-          loading={vehicles.loading}
-          pageNumber={vehicles.pageNumber}
-          pageSize={vehicles.pageSize}
-          search={vehicles.search}
-          searchPlaceholder="Search vehicle number or model..."
-          onSearchChange={vehicles.handleSearchChange}
-          onPageChange={vehicles.setPageNumber}
-          onPageSizeChange={vehicles.handlePageSizeChange}
-          rowKey={(r) => r.vehicleId}
-          columns={[
-            { key: 'veh', header: 'Vehicle Number', render: (r) => <span className="font-mono font-semibold">{r.vehicleNumber}</span> },
-            { key: 'mdl', header: 'Model', render: (r) => r.modelName || '-' },
-            { key: 'jc', header: 'Jobs Count', render: (r) => r.jobsCount },
-            { key: 'rev', header: 'Gross Revenue', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.totalJobRevenue)}</span> },
-            { key: 'exp', header: 'Expenses', render: (r) => <span className="text-rose-600 dark:text-rose-400 font-semibold">{formatCurrency(r.totalExpenses)}</span> },
-            { key: 'mnt', header: 'Services', render: (r) => r.maintenanceCount },
-            {
-              key: 'net',
-              header: 'Net Profit',
-              render: (r) => (
-                <Badge color={r.netProfit >= 0 ? 'green' : 'red'}>{formatCurrency(r.netProfit)}</Badge>
-              ),
-            },
-          ]}
-        />
+        <div className="space-y-4">
+          <FilterToolbarCard
+            search={vehicles.search}
+            searchPlaceholder="Search vehicle number or model..."
+            onSearchChange={vehicles.handleSearchChange}
+            sortValue={vehSortBy}
+            onSortChange={setVehSortBy}
+            sortOptions={[
+              { value: 'revDesc', label: 'Revenue: High to Low' },
+              { value: 'netDesc', label: 'Net Profit: High to Low' },
+              { value: 'jobsDesc', label: 'Jobs Count: High to Low' },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-vehicle-utilization-report', sortedVehiclesData?.items ?? [], [
+                { header: 'Vehicle Number', value: (r) => r.vehicleNumber },
+                { header: 'Model', value: (r) => r.modelName || '' },
+                { header: 'Jobs Count', value: (r) => r.jobsCount },
+                { header: 'Gross Revenue', value: (r) => r.totalJobRevenue },
+                { header: 'Expenses', value: (r) => r.totalExpenses },
+                { header: 'Services', value: (r) => r.maintenanceCount },
+                { header: 'Net Profit', value: (r) => r.netProfit },
+              ])
+            }
+            exportDisabled={(sortedVehiclesData?.items?.length ?? 0) === 0}
+          />
+
+          <DataTable
+            hideToolbar
+            variant="standalone"
+            data={sortedVehiclesData}
+            loading={vehicles.loading}
+            pageNumber={vehicles.pageNumber}
+            pageSize={vehicles.pageSize}
+            search={vehicles.search}
+            onSearchChange={vehicles.handleSearchChange}
+            onPageChange={vehicles.setPageNumber}
+            onPageSizeChange={vehicles.handlePageSizeChange}
+            rowKey={(r) => r.vehicleId}
+            columns={[
+              { key: 'veh', header: 'Vehicle Number', render: (r) => <span className="font-mono font-semibold">{r.vehicleNumber}</span> },
+              { key: 'mdl', header: 'Model', render: (r) => r.modelName || '-' },
+              { key: 'jc', header: 'Jobs Count', render: (r) => r.jobsCount },
+              { key: 'rev', header: 'Gross Revenue', render: (r) => <span className="text-success-text font-semibold tabular-nums">{formatCurrency(r.totalJobRevenue)}</span> },
+              { key: 'exp', header: 'Expenses', render: (r) => <span className="text-danger-text font-semibold tabular-nums">{formatCurrency(r.totalExpenses)}</span> },
+              { key: 'mnt', header: 'Services', render: (r) => r.maintenanceCount },
+              {
+                key: 'net',
+                header: 'Net Profit',
+                render: (r) => (
+                  <Badge color={r.netProfit >= 0 ? 'green' : 'red'}>{formatCurrency(r.netProfit)}</Badge>
+                ),
+              },
+            ]}
+          />
+        </div>
       )}
 
       {tab === 'drivers' && (
-        <DataTable
-          data={drivers.data}
-          loading={drivers.loading}
-          pageNumber={drivers.pageNumber}
-          pageSize={drivers.pageSize}
-          search={drivers.search}
-          searchPlaceholder="Search driver name or phone..."
-          onSearchChange={drivers.handleSearchChange}
-          onPageChange={drivers.setPageNumber}
-          onPageSizeChange={drivers.handlePageSizeChange}
-          rowKey={(r) => r.userId}
-          columns={[
-            { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-ink">{r.driverName}</span> },
-            { key: 'ph', header: 'Phone', render: (r) => r.phoneNo },
-            { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${(r.salaryType || '').replace(/_/g, ' ')}` : '-' },
-            { key: 'jobs', header: 'Completed Jobs', render: (r) => r.completedJobs },
-            { key: 'earned', header: 'Earned Job Wages', render: (r) => <span className="text-sky-700 dark:text-sky-400 font-semibold">{formatCurrency(r.totalEarnedWages)}</span> },
-            { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },
-            { key: 'inc', header: 'Incentives', render: (r) => formatCurrency(r.totalIncentives) },
-            { key: 'ded', header: 'Fines / Withdrawals', render: (r) => <span className="text-rose-600 dark:text-rose-400">{formatCurrency(r.totalDeductions)}</span> },
-          ]}
-        />
+        <div className="space-y-4">
+          <FilterToolbarCard
+            search={drivers.search}
+            searchPlaceholder="Search driver name or phone..."
+            onSearchChange={drivers.handleSearchChange}
+            sortValue={drvSortBy}
+            onSortChange={setDrvSortBy}
+            sortOptions={[
+              { value: 'earnedDesc', label: 'Earned Wages: High to Low' },
+              { value: 'jobsDesc', label: 'Completed Jobs: High to Low' },
+              { value: 'nameAsc', label: 'Name (A–Z)' },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-driver-payroll-report', sortedDriversData?.items ?? [], [
+                { header: 'Driver Name', value: (r) => r.driverName },
+                { header: 'Phone', value: (r) => r.phoneNo },
+                { header: 'Pay Config', value: (r) => r.configuredSalary ?? '' },
+                { header: 'Completed Jobs', value: (r) => r.completedJobs },
+                { header: 'Earned Job Wages', value: (r) => r.totalEarnedWages },
+                { header: 'Paid Salary & Bonus', value: (r) => r.totalPaidSalaryAndBonuses },
+                { header: 'Incentives', value: (r) => r.totalIncentives },
+                { header: 'Fines / Withdrawals', value: (r) => r.totalDeductions },
+              ])
+            }
+            exportDisabled={(sortedDriversData?.items?.length ?? 0) === 0}
+          />
+
+          <DataTable
+            hideToolbar
+            variant="standalone"
+            data={sortedDriversData}
+            loading={drivers.loading}
+            pageNumber={drivers.pageNumber}
+            pageSize={drivers.pageSize}
+            search={drivers.search}
+            onSearchChange={drivers.handleSearchChange}
+            onPageChange={drivers.setPageNumber}
+            onPageSizeChange={drivers.handlePageSizeChange}
+            rowKey={(r) => r.userId}
+            columns={[
+              { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-ink">{r.driverName}</span> },
+              { key: 'ph', header: 'Phone', render: (r) => r.phoneNo },
+              { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${(r.salaryType || '').replace(/_/g, ' ')}` : '-' },
+              { key: 'jobs', header: 'Completed Jobs', render: (r) => r.completedJobs },
+              { key: 'earned', header: 'Earned Job Wages', render: (r) => <span className="text-info-text font-semibold tabular-nums">{formatCurrency(r.totalEarnedWages)}</span> },
+              { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-success-text font-semibold tabular-nums">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },
+              { key: 'inc', header: 'Incentives', render: (r) => formatCurrency(r.totalIncentives) },
+              { key: 'ded', header: 'Fines / Withdrawals', render: (r) => <span className="text-danger-text tabular-nums">{formatCurrency(r.totalDeductions)}</span> },
+            ]}
+          />
+        </div>
       )}
     </div>
   );

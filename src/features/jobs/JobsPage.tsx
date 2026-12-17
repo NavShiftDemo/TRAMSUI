@@ -1,7 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
-import { CrudPanel, ColumnDef, DataTable, GeneratedCodeBanner } from '@/components/common';
-import { Badge, Button, ConfirmDialog, DatePicker, Select, Tabs } from '@/components/ui';
+import {
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Plus,
+  XCircle,
+} from 'lucide-react';
+import {
+  CrudPanel,
+  ColumnDef,
+  DataTable,
+  FilterToolbarCard,
+  GeneratedCodeBanner,
+  ModuleHeaderBar,
+} from '@/components/common';
+import { Badge, Button, ConfirmDialog, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import {
   additionalJobsService,
   implementAssetsService,
@@ -19,6 +32,7 @@ import {
   ImplementAssetDto,
   JobDto,
   JobPaymentDto,
+  JobStatusType,
   RateCardDto,
   SettlementType,
   VehicleDto,
@@ -27,6 +41,7 @@ import {
 import { useCacheStore, useToastStore } from '@/store';
 import { usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import {
+  exportRowsToCsv,
   extractErrorMessage,
   formatCurrency,
   formatDateTime,
@@ -37,7 +52,6 @@ import {
 import {
   formatEnumLabel,
   getJobStatusBadgeColor,
-  jobStatusOptions,
   settlementOptions,
 } from './jobOptions';
 import { JobFormModal } from './JobFormModal';
@@ -73,11 +87,13 @@ export const JobsPage: React.FC = () => {
 
   // Jobs filters & modal state
   const [jobFilterVehicle, setJobFilterVehicle] = useState('');
+  const [jobFilterImplement, setJobFilterImplement] = useState('');
   const [jobFilterDriver, setJobFilterDriver] = useState('');
   const [jobFilterCustomer, setJobFilterCustomer] = useState('');
   const [jobFilterStatus, setJobFilterStatus] = useState('');
   const [jobFilterFromDate, setJobFilterFromDate] = useState('');
   const [jobFilterToDate, setJobFilterToDate] = useState('');
+  const [jobSortBy, setJobSortBy] = useState('newest');
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<JobDto | null>(null);
   const [deletingJob, setDeletingJob] = useState<JobDto | null>(null);
@@ -87,6 +103,7 @@ export const JobsPage: React.FC = () => {
   const [rateFilterVehicleTypeId, setRateFilterVehicleTypeId] = useState('');
   const [rateFilterVehicleId, setRateFilterVehicleId] = useState('');
   const [rateFilterImplementId, setRateFilterImplementId] = useState('');
+  const [rateSortBy, setRateSortBy] = useState('nameAsc');
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
   const [deletingRateCard, setDeletingRateCard] = useState<RateCardDto | null>(null);
@@ -131,6 +148,7 @@ export const JobsPage: React.FC = () => {
   useEffect(() => {
     jobsResource.updateFilter({
       vehicleId: jobFilterVehicle ? Number(jobFilterVehicle) : undefined,
+      implementAssetId: jobFilterImplement ? Number(jobFilterImplement) : undefined,
       driverId: jobFilterDriver ? Number(jobFilterDriver) : undefined,
       customerId: jobFilterCustomer ? Number(jobFilterCustomer) : undefined,
       jobStatus: jobFilterStatus ? Number(jobFilterStatus) : undefined,
@@ -138,7 +156,15 @@ export const JobsPage: React.FC = () => {
       toDate: toIsoDateBoundary(jobFilterToDate, true),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobFilterVehicle, jobFilterDriver, jobFilterCustomer, jobFilterStatus, jobFilterFromDate, jobFilterToDate]);
+  }, [
+    jobFilterVehicle,
+    jobFilterImplement,
+    jobFilterDriver,
+    jobFilterCustomer,
+    jobFilterStatus,
+    jobFilterFromDate,
+    jobFilterToDate,
+  ]);
 
   // Sync RateCard filters into rateCardsResource
   useEffect(() => {
@@ -160,9 +186,85 @@ export const JobsPage: React.FC = () => {
     [paymentFilterSettlement]
   );
 
-  const hasJobFilters = Boolean(
-    jobFilterVehicle || jobFilterDriver || jobFilterCustomer || jobFilterStatus || jobFilterFromDate || jobFilterToDate
-  );
+  const activeJobFilterCount = [
+    jobFilterVehicle,
+    jobFilterImplement,
+    jobFilterDriver,
+    jobFilterCustomer,
+    jobFilterFromDate,
+    jobFilterToDate,
+  ].filter(Boolean).length;
+
+  const clearJobFilters = () => {
+    setJobFilterVehicle('');
+    setJobFilterImplement('');
+    setJobFilterDriver('');
+    setJobFilterCustomer('');
+    setJobFilterStatus('');
+    setJobFilterFromDate('');
+    setJobFilterToDate('');
+  };
+
+  const activeRateFilterCount = [
+    rateFilterVehicleTypeId,
+    rateFilterVehicleId,
+    rateFilterImplementId,
+  ].filter(Boolean).length;
+
+  const clearRateFilters = () => {
+    setRateFilterVehicleTypeId('');
+    setRateFilterVehicleId('');
+    setRateFilterImplementId('');
+  };
+
+  const jobStats = useMemo(() => {
+    const scheduled = jobsList.filter((j) => j.jobStatus === JobStatusType.Scheduled);
+    const inProgress = jobsList.filter((j) => j.jobStatus === JobStatusType.In_Progress);
+    const completed = jobsList.filter((j) => j.jobStatus === JobStatusType.Completed);
+    const cancelled = jobsList.filter((j) => j.jobStatus === JobStatusType.Cancelled);
+    const inProgressSum = inProgress.reduce((acc, j) => acc + Number(j.totalAmount || 0), 0);
+    const completedSum = completed.reduce((acc, j) => acc + Number(j.totalAmount || 0), 0);
+    return {
+      total: jobsList.length,
+      scheduledCount: scheduled.length,
+      inProgressCount: inProgress.length,
+      inProgressSum,
+      completedCount: completed.length,
+      completedSum,
+      cancelledCount: cancelled.length,
+    };
+  }, [jobsList]);
+
+  const sortedJobsData = useMemo(() => {
+    if (!jobsResource.data) return null;
+    const items = [...jobsResource.data.items].sort((a, b) => {
+      if (jobSortBy === 'oldest') {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      if (jobSortBy === 'amountDesc') {
+        return Number(b.totalAmount || 0) - Number(a.totalAmount || 0);
+      }
+      if (jobSortBy === 'amountAsc') {
+        return Number(a.totalAmount || 0) - Number(b.totalAmount || 0);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+    return { ...jobsResource.data, items };
+  }, [jobsResource.data, jobSortBy]);
+
+  const sortedRateCardsData = useMemo(() => {
+    if (!rateCardsResource.data) return null;
+    const items = [...rateCardsResource.data.items].sort((a, b) => {
+      if (rateSortBy === 'waitDesc') {
+        return Number(b.waitingChargePerHour || 0) - Number(a.waitingChargePerHour || 0);
+      }
+      if (rateSortBy === 'newest') {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      return (a.rateCardName || '').localeCompare(b.rateCardName || '');
+    });
+    return { ...rateCardsResource.data, items };
+  }, [rateCardsResource.data, rateSortBy]);
 
   const allVehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
@@ -259,7 +361,7 @@ export const JobsPage: React.FC = () => {
       render: (r) => (
         <div className="space-y-0.5 md:max-w-[240px]">
           <div className="flex flex-wrap items-center gap-1">
-            <Badge color="lime">
+            <Badge color="blue">
               {r.vehicleSummary ? r.vehicleSummary : `${r.vehicleLogs?.length || 0} ${t('log(s)')}`}
             </Badge>
           </div>
@@ -306,7 +408,7 @@ export const JobsPage: React.FC = () => {
       header: 'Applies To',
       render: (r) => (
         <div className="flex flex-wrap gap-1">
-          {r.vehicleNumber && <Badge color="lime">{r.vehicleNumber}</Badge>}
+          {r.vehicleNumber && <Badge color="blue">{r.vehicleNumber}</Badge>}
           {r.vehicleTypeName && <Badge color="info">{r.vehicleTypeName}</Badge>}
           {r.implementCode && <Badge color="slate">{r.implementCode}</Badge>}
         </div>
@@ -324,7 +426,7 @@ export const JobsPage: React.FC = () => {
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-xs tabular-nums"
               >
                 <span className="text-secondary">{formatEnumLabel(it.unitTypeLabel)}:</span>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="font-semibold text-success-text tabular-nums">
                   {formatCurrency(it.unitRate)}
                 </span>
               </span>
@@ -347,9 +449,46 @@ export const JobsPage: React.FC = () => {
     },
   ];
 
+  const headerAction =
+    tab === 'jobs' && canAction('jobs', 'Create') ? (
+      <Button
+        type="button"
+        size="sm"
+        pill
+        onClick={() => {
+          setEditingJob(null);
+          setJobModalOpen(true);
+        }}
+      >
+        <Plus className="w-4 h-4" />
+        {t('Create Job')}
+      </Button>
+    ) : tab === 'rate-cards' && canAction('rate_cards', 'Create') ? (
+      <Button
+        type="button"
+        size="sm"
+        pill
+        onClick={() => {
+          setEditingRateCard(null);
+          setRateModalOpen(true);
+        }}
+      >
+        <Plus className="w-4 h-4" />
+        {t('Add Rate Card')}
+      </Button>
+    ) : null;
+
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Jobs & Billing"
+        icon={<ClipboardList className="w-6 h-6" />}
+        action={headerAction}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'jobs' && (
         <div className="space-y-4">
@@ -371,30 +510,225 @@ export const JobsPage: React.FC = () => {
             />
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-ink tracking-tight">{t('Dispatch Jobs & Multi-Day Orders')}</h2>
-              <p className="text-xs text-secondary">
-                {t('Manage multi-vehicle / multi-day work logs, multi-unit billing lines, and crew wage assignments.')}
-              </p>
-            </div>
-            {canAction('jobs', 'Create') && (
-              <Button
-                type="button"
-                className="w-full sm:w-auto"
-                onClick={() => {
-                  setEditingJob(null);
-                  setJobModalOpen(true);
-                }}
-              >
-                <Plus className="w-4 h-4" />
-                {t('Create Job')}
-              </Button>
-            )}
+          {/* 4-Card KPI Strip (Jobs Screenshot Pattern) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <StatCard
+              label="Total Jobs"
+              value={jobStats.total}
+              accent="slate"
+              icon={<ClipboardList className="w-4 h-4" />}
+              subtext={t('All scheduled & completed')}
+              active={jobFilterStatus === ''}
+              onClick={() => setJobFilterStatus('')}
+            />
+            <StatCard
+              label="In Progress"
+              value={jobStats.inProgressCount}
+              accent="warning"
+              icon={<Clock className="w-4 h-4" />}
+              subtext={
+                jobStats.inProgressSum > 0
+                  ? `≈ ${formatCurrency(jobStats.inProgressSum)}`
+                  : `${jobStats.scheduledCount} ${t('Scheduled')}`
+              }
+              active={jobFilterStatus === String(JobStatusType.In_Progress)}
+              onClick={() =>
+                setJobFilterStatus((prev) =>
+                  prev === String(JobStatusType.In_Progress)
+                    ? ''
+                    : String(JobStatusType.In_Progress)
+                )
+              }
+            />
+            <StatCard
+              label="Completed"
+              value={jobStats.completedCount}
+              accent="emerald"
+              icon={<CheckCircle2 className="w-4 h-4" />}
+              subtext={formatCurrency(jobStats.completedSum)}
+              active={jobFilterStatus === String(JobStatusType.Completed)}
+              onClick={() =>
+                setJobFilterStatus((prev) =>
+                  prev === String(JobStatusType.Completed)
+                    ? ''
+                    : String(JobStatusType.Completed)
+                )
+              }
+            />
+            <StatCard
+              label="Cancelled"
+              value={jobStats.cancelledCount}
+              accent="danger"
+              icon={<XCircle className="w-4 h-4" />}
+              subtext={t('Excluded')}
+              active={jobFilterStatus === String(JobStatusType.Cancelled)}
+              onClick={() =>
+                setJobFilterStatus((prev) =>
+                  prev === String(JobStatusType.Cancelled)
+                    ? ''
+                    : String(JobStatusType.Cancelled)
+                )
+              }
+            />
           </div>
 
+          <FilterToolbarCard
+            search={jobsResource.search}
+            searchPlaceholder="Search job key, location, customer, or vehicle..."
+            onSearchChange={jobsResource.handleSearchChange}
+            statusPillVariant="badges"
+            activeStatusKey={jobFilterStatus}
+            onStatusChange={setJobFilterStatus}
+            statusPills={[
+              { key: '', label: 'All', count: jobStats.total, tone: 'dark' },
+              {
+                key: String(JobStatusType.Scheduled),
+                label: 'Scheduled',
+                count: jobStats.scheduledCount,
+                tone: 'blue',
+              },
+              {
+                key: String(JobStatusType.In_Progress),
+                label: 'In Progress',
+                count: jobStats.inProgressCount,
+                tone: 'amber',
+              },
+              {
+                key: String(JobStatusType.Completed),
+                label: 'Completed',
+                count: jobStats.completedCount,
+                tone: 'green',
+              },
+              {
+                key: String(JobStatusType.Cancelled),
+                label: 'Cancelled',
+                count: jobStats.cancelledCount,
+                tone: 'red',
+              },
+            ]}
+            sortValue={jobSortBy}
+            onSortChange={setJobSortBy}
+            sortOptions={[
+              { value: 'newest', label: 'Date (Newest)' },
+              { value: 'oldest', label: 'Date (Oldest)' },
+              { value: 'amountDesc', label: 'Amount: High to Low' },
+              { value: 'amountAsc', label: 'Amount: Low to High' },
+            ]}
+            filtersAlwaysOpen
+            activeFilterCount={activeJobFilterCount}
+            onClearFilters={clearJobFilters}
+            filterSlots={[
+              {
+                key: 'fromDate',
+                label: 'From Date',
+                node: (
+                  <DatePicker
+                    compact
+                    pill
+                    clearable
+                    placeholder="From Date"
+                    value={jobFilterFromDate}
+                    onChange={setJobFilterFromDate}
+                  />
+                ),
+              },
+              {
+                key: 'toDate',
+                label: 'To Date',
+                node: (
+                  <DatePicker
+                    compact
+                    pill
+                    clearable
+                    placeholder="To Date"
+                    value={jobFilterToDate}
+                    onChange={setJobFilterToDate}
+                  />
+                ),
+              },
+              {
+                key: 'customer',
+                label: 'Customer',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Customers"
+                    value={jobFilterCustomer}
+                    onChange={(e) => setJobFilterCustomer(e.target.value)}
+                    options={allCustomerOptions}
+                  />
+                ),
+              },
+              {
+                key: 'vehicle',
+                label: 'Vehicle',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Vehicles"
+                    value={jobFilterVehicle}
+                    onChange={(e) => setJobFilterVehicle(e.target.value)}
+                    options={allVehicleOptions}
+                  />
+                ),
+              },
+              {
+                key: 'implement',
+                label: 'Implement',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Implements"
+                    value={jobFilterImplement}
+                    onChange={(e) => setJobFilterImplement(e.target.value)}
+                    options={allImplementOptions}
+                  />
+                ),
+              },
+              {
+                key: 'crew',
+                label: 'Crew',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Crew"
+                    value={jobFilterDriver}
+                    onChange={(e) => setJobFilterDriver(e.target.value)}
+                    options={allCrewOptions}
+                  />
+                ),
+              },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-jobs', sortedJobsData?.items ?? [], [
+                { header: 'Job Key', value: (r) => r.jobKey },
+                { header: 'Status', value: (r) => formatEnumLabel(r.jobStatusLabel, 'Scheduled') },
+                { header: 'Start Date', value: (r) => r.jobStartDate },
+                { header: 'End Date', value: (r) => r.jobEndDate || '' },
+                { header: 'Location', value: (r) => r.workLocation || '' },
+                { header: 'Vehicles', value: (r) => r.vehicleSummary || '' },
+                { header: 'Crew', value: (r) => r.crewSummary || '' },
+                { header: 'Client', value: (r) => r.customerName || `#${r.customerId}` },
+                { header: 'Work Subtotal', value: (r) => r.subtotalAmount },
+                { header: 'Waiting', value: (r) => r.additionalAmount },
+                { header: 'Total Amount', value: (r) => r.totalAmount },
+              ])
+            }
+            exportDisabled={(sortedJobsData?.items?.length ?? 0) === 0}
+          />
+
           <DataTable
-            data={jobsResource.data}
+            variant="standalone"
+            hideToolbar
+            data={sortedJobsData}
             loading={jobsResource.loading}
             pageNumber={jobsResource.pageNumber}
             pageSize={jobsResource.pageSize}
@@ -408,91 +742,12 @@ export const JobsPage: React.FC = () => {
             onEdit={
               canAction('jobs', 'Edit')
                 ? (row) => {
-                    setEditingJob(row);
-                    setJobModalOpen(true);
-                  }
+                  setEditingJob(row);
+                  setJobModalOpen(true);
+                }
                 : undefined
             }
             onDelete={canAction('jobs', 'Delete') ? (row) => setDeletingJob(row) : undefined}
-            filters={
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:flex-wrap items-end gap-2 w-full xl:w-auto">
-                <div className="w-full xl:w-44 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Vehicles"
-                    value={jobFilterVehicle}
-                    onChange={(e) => setJobFilterVehicle(e.target.value)}
-                    options={allVehicleOptions}
-                  />
-                </div>
-                <div className="w-full xl:w-40 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Crew"
-                    value={jobFilterDriver}
-                    onChange={(e) => setJobFilterDriver(e.target.value)}
-                    options={allCrewOptions}
-                  />
-                </div>
-                <div className="w-full xl:w-44 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Customers"
-                    value={jobFilterCustomer}
-                    onChange={(e) => setJobFilterCustomer(e.target.value)}
-                    options={allCustomerOptions}
-                  />
-                </div>
-                <div className="w-full xl:w-40 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Statuses"
-                    value={jobFilterStatus}
-                    onChange={(e) => setJobFilterStatus(e.target.value)}
-                    options={jobStatusOptions}
-                  />
-                </div>
-                <div className="w-full xl:w-40 min-w-0">
-                  <DatePicker
-                    compact
-                    clearable
-                    placeholder="From Date"
-                    value={jobFilterFromDate}
-                    onChange={setJobFilterFromDate}
-                  />
-                </div>
-                <div className="w-full xl:w-40 min-w-0">
-                  <DatePicker
-                    compact
-                    clearable
-                    placeholder="To Date"
-                    value={jobFilterToDate}
-                    onChange={setJobFilterToDate}
-                  />
-                </div>
-                {hasJobFilters && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="w-full sm:w-auto"
-                    onClick={() => {
-                      setJobFilterVehicle('');
-                      setJobFilterDriver('');
-                      setJobFilterCustomer('');
-                      setJobFilterStatus('');
-                      setJobFilterFromDate('');
-                      setJobFilterToDate('');
-                    }}
-                  >
-                    {t('Clear Filters')}
-                  </Button>
-                )}
-              </div>
-            }
           />
 
           <JobFormModal
@@ -533,25 +788,63 @@ export const JobsPage: React.FC = () => {
           canDelete={canAction('waiting_charges', 'Delete')}
           cacheInvalidatePrefix="lookup:jobs"
           extraQuery={waitingExtraQuery}
+          importantNotes={[
+            'Waiting end time must be on or after waiting start time.',
+            'Attach an optional Vehicle Log entry when a job involves multiple vehicles or dates.',
+          ]}
+          procedureSteps={[
+            'Select the scheduled Job Key and enter start/end timestamps.',
+            'Enter the waiting charge amount and brief operational reason.',
+            'Submit to update job waiting totals automatically.',
+          ]}
           onSaved={() => {
             jobsResource.refresh();
             void loadLookups();
           }}
-          filters={
-            <div className="w-full sm:w-56">
-              <Select
-                compact
-                clearable
-                placeholder="All Jobs"
-                value={waitingFilterJobId}
-                onChange={(e) => setWaitingFilterJobId(e.target.value)}
-                options={jobsList.map((j) => ({
-                  value: j.jobId,
-                  label: `${j.jobKey}${j.vehicleSummary ? ` (${j.vehicleSummary})` : ''}`,
-                }))}
-              />
-            </div>
-          }
+          filterSlots={[
+            {
+              key: 'jobId',
+              label: 'Job Order',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Jobs"
+                  value={waitingFilterJobId}
+                  onChange={(e) => setWaitingFilterJobId(e.target.value)}
+                  options={jobsList.map((j) => ({
+                    value: j.jobId,
+                    label: `${j.jobKey}${j.vehicleSummary ? ` (${j.vehicleSummary})` : ''}`,
+                  }))}
+                />
+              ),
+            },
+          ]}
+          activeFilterCount={waitingFilterJobId ? 1 : 0}
+          onClearFilters={() => setWaitingFilterJobId('')}
+          sortOptions={[
+            {
+              value: 'newest',
+              label: 'Date (Newest)',
+              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            },
+            {
+              value: 'amountDesc',
+              label: 'Amount: High to Low',
+              compare: (a, b) => Number(b.amount || 0) - Number(a.amount || 0),
+            },
+          ]}
+          csvFilename="trams-waiting-charges"
+          csvColumns={[
+            { header: 'Job Key', value: (r) => r.jobKey || `Job #${r.jobId}` },
+            { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+            { header: 'Work Date', value: (r) => r.workDate || '' },
+            { header: 'Start Time', value: (r) => formatDateTime(r.waitingStartTime) },
+            { header: 'End Time', value: (r) => formatDateTime(r.waitingEndTime) },
+            { header: 'Amount', value: (r) => r.amount },
+            { header: 'Reason', value: (r) => r.reason || '' },
+          ]}
           columns={[
             { key: 'job', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey || `Job #${r.jobId}`}</span> },
             {
@@ -569,7 +862,7 @@ export const JobsPage: React.FC = () => {
             },
             { key: 'start', header: 'Start Time', render: (r) => formatDateTime(r.waitingStartTime) },
             { key: 'end', header: 'End Time', render: (r) => formatDateTime(r.waitingEndTime) },
-            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-amber-700 dark:text-amber-400">{formatCurrency(r.amount)}</span> },
+            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-warning-text tabular-nums">{formatCurrency(r.amount)}</span> },
             { key: 'reason', header: 'Reason', render: (r) => r.reason || '-' },
           ]}
           fields={[
@@ -636,30 +929,94 @@ export const JobsPage: React.FC = () => {
 
       {tab === 'rate-cards' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-semibold text-ink tracking-tight">{t('Multi-Unit Rate Cards')}</h2>
-              <p className="text-xs text-secondary">
-                {t('Configure composite billing cards across Vehicle Types, Vehicles, Implements, and Customers.')}
-              </p>
-            </div>
-            {canAction('rate_cards', 'Create') && (
-              <Button
-                type="button"
-                className="w-full sm:w-auto"
-                onClick={() => {
-                  setEditingRateCard(null);
-                  setRateModalOpen(true);
-                }}
-              >
-                <Plus className="w-4 h-4" />
-                {t('Add Rate Card')}
-              </Button>
-            )}
-          </div>
+          <FilterToolbarCard
+            search={rateCardsResource.search}
+            searchPlaceholder="Search rate card name, vehicle, or implement..."
+            onSearchChange={rateCardsResource.handleSearchChange}
+            statusPillVariant="badges"
+            sortValue={rateSortBy}
+            onSortChange={setRateSortBy}
+            sortOptions={[
+              { value: 'nameAsc', label: 'Name (A–Z)' },
+              { value: 'waitDesc', label: 'Waiting Charge: High to Low' },
+              { value: 'newest', label: 'Date (Newest)' },
+            ]}
+            filtersAlwaysOpen
+            activeFilterCount={activeRateFilterCount}
+            onClearFilters={clearRateFilters}
+            filterSlots={[
+              {
+                key: 'vehicleType',
+                label: 'Vehicle Type',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Vehicle Types"
+                    value={rateFilterVehicleTypeId}
+                    onChange={(e) => setRateFilterVehicleTypeId(e.target.value)}
+                    options={vehicleTypes.map((vt) => ({ value: vt.vehicleTypeId, label: vt.typeName }))}
+                  />
+                ),
+              },
+              {
+                key: 'vehicle',
+                label: 'Vehicle',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Vehicles"
+                    value={rateFilterVehicleId}
+                    onChange={(e) => setRateFilterVehicleId(e.target.value)}
+                    options={allVehicleOptions}
+                  />
+                ),
+              },
+              {
+                key: 'implement',
+                label: 'Implement',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Implements"
+                    value={rateFilterImplementId}
+                    onChange={(e) => setRateFilterImplementId(e.target.value)}
+                    options={allImplementOptions}
+                  />
+                ),
+              },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-rate-cards', sortedRateCardsData?.items ?? [], [
+                { header: 'Rate Card', value: (r) => r.rateCardName },
+                { header: 'Client', value: (r) => r.customerName || '' },
+                { header: 'Vehicle Type', value: (r) => r.vehicleTypeName || '' },
+                { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+                { header: 'Implement', value: (r) => r.implementCode || '' },
+                {
+                  header: 'Rates',
+                  value: (r) =>
+                    (r.items || [])
+                      .map((it) => `${formatEnumLabel(it.unitTypeLabel)}: ${it.unitRate}`)
+                      .join('; '),
+                },
+                { header: 'Waiting / Hr', value: (r) => r.waitingChargePerHour ?? '' },
+                { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+              ])
+            }
+            exportDisabled={(sortedRateCardsData?.items?.length ?? 0) === 0}
+          />
 
           <DataTable
-            data={rateCardsResource.data}
+            variant="standalone"
+            hideToolbar
+            selectedRowKey={editingRateCard?.rateCardId ?? null}
+            data={sortedRateCardsData}
             loading={rateCardsResource.loading}
             pageNumber={rateCardsResource.pageNumber}
             pageSize={rateCardsResource.pageSize}
@@ -673,46 +1030,12 @@ export const JobsPage: React.FC = () => {
             onEdit={
               canAction('rate_cards', 'Edit')
                 ? (row) => {
-                    setEditingRateCard(row);
-                    setRateModalOpen(true);
-                  }
+                  setEditingRateCard(row);
+                  setRateModalOpen(true);
+                }
                 : undefined
             }
             onDelete={canAction('rate_cards', 'Delete') ? (row) => setDeletingRateCard(row) : undefined}
-            filters={
-              <div className="grid grid-cols-1 sm:grid-cols-3 xl:flex xl:flex-wrap items-center gap-2 w-full xl:w-auto">
-                <div className="w-full xl:w-44 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Vehicle Types"
-                    value={rateFilterVehicleTypeId}
-                    onChange={(e) => setRateFilterVehicleTypeId(e.target.value)}
-                    options={vehicleTypes.map((vt) => ({ value: vt.vehicleTypeId, label: vt.typeName }))}
-                  />
-                </div>
-                <div className="w-full xl:w-44 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Vehicles"
-                    value={rateFilterVehicleId}
-                    onChange={(e) => setRateFilterVehicleId(e.target.value)}
-                    options={allVehicleOptions}
-                  />
-                </div>
-                <div className="w-full xl:w-44 min-w-0">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Implements"
-                    value={rateFilterImplementId}
-                    onChange={(e) => setRateFilterImplementId(e.target.value)}
-                    options={allImplementOptions}
-                  />
-                </div>
-              </div>
-            }
           />
 
           <RateCardFormModal
@@ -722,8 +1045,12 @@ export const JobsPage: React.FC = () => {
             vehicles={vehicles}
             implementsList={implementsList}
             customers={customers}
-            onClose={() => setRateModalOpen(false)}
+            onClose={() => {
+              setEditingRateCard(null);
+              setRateModalOpen(false);
+            }}
             onSaved={() => {
+              setEditingRateCard(null);
               rateCardsResource.refresh();
               void loadLookups();
             }}
@@ -750,22 +1077,49 @@ export const JobsPage: React.FC = () => {
           canEdit={canAction('job_payments', 'Edit')}
           canDelete={canAction('job_payments', 'Delete')}
           extraQuery={paymentExtraQuery}
-          filters={
-            <div className="w-full sm:w-48">
-              <Select
-                compact
-                clearable
-                placeholder="All Settlements"
-                value={paymentFilterSettlement}
-                onChange={(e) => setPaymentFilterSettlement(e.target.value)}
-                options={settlementOptions}
-              />
-            </div>
-          }
+          statusFilter={{
+            variant: 'badges',
+            activeKey: paymentFilterSettlement,
+            onChange: setPaymentFilterSettlement,
+            pills: [
+              { key: '', label: 'All', tone: 'dark' },
+              { key: String(SettlementType.Fully_Paid), label: 'Fully Paid', tone: 'green' },
+              { key: String(SettlementType.Partially_Paid), label: 'Partially Paid', tone: 'amber' },
+            ],
+          }}
+          sortOptions={[
+            {
+              value: 'newest',
+              label: 'Date (Newest)',
+              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            },
+            {
+              value: 'collectedDesc',
+              label: 'Collected: High to Low',
+              compare: (a, b) => Number(b.collectedAmount || 0) - Number(a.collectedAmount || 0),
+            },
+          ]}
+          csvFilename="trams-job-payments"
+          csvColumns={[
+            { header: 'Job Key', value: (r) => r.jobKey },
+            { header: 'Job Total', value: (r) => r.jobTotalAmount ?? '' },
+            { header: 'Collected', value: (r) => r.collectedAmount },
+            { header: 'Discount', value: (r) => r.discount ?? 0 },
+            {
+              header: 'Settlement',
+              value: (r) =>
+                r.settlementStatus === SettlementType.Fully_Paid
+                  ? 'Fully Paid'
+                  : r.settlementStatus === SettlementType.Partially_Paid
+                    ? 'Partially Paid'
+                    : '',
+            },
+            { header: 'Payment Method', value: (r) => r.paymentType || '' },
+          ]}
           columns={[
             { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
             { key: 'tot', header: 'Job Total', render: (r) => (r.jobTotalAmount != null ? formatCurrency(r.jobTotalAmount) : '-') },
-            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.collectedAmount)}</span> },
+            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-success-text tabular-nums">{formatCurrency(r.collectedAmount)}</span> },
             { key: 'disc', header: 'Discount', render: (r) => (r.discount ? formatCurrency(r.discount) : '-') },
             {
               key: 'st',

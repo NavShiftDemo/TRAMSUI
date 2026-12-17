@@ -52,10 +52,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       <div className="w-full min-w-0 flex flex-col gap-1.5">
         {label && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+            <label htmlFor={fieldId} className="text-[13px] font-medium text-ink leading-snug">
               <span>{t(label)}</span>
               {required && (
-                <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+                <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
                   *
                 </span>
               )}
@@ -66,8 +66,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                 onClick={toggleListening}
                 title={isListening ? t('Listening... Speak now') : t('Voice input')}
                 aria-label={t('Voice input')}
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium transition ${isListening
-                    ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-medium transition ${isListening
+                    ? 'bg-danger/15 text-danger-text animate-pulse'
                     : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
                   }`}
               >
@@ -86,10 +86,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             readOnly={readOnly}
             required={required}
             placeholder={placeholder ? t(placeholder) : undefined}
-            className={`w-full px-3 py-2.5 text-sm text-ink placeholder:text-muted bg-input-bg border rounded-xl outline-none transition focus:ring-2 disabled:bg-subtle disabled:text-muted ${!label && showVoice && isSupported ? 'pr-9' : ''
+            className={`w-full px-3 py-2 text-sm text-ink placeholder:text-muted bg-input-bg border rounded-lg outline-none transition focus:ring-2 disabled:bg-canvas disabled:text-disabled ${!label && showVoice && isSupported ? 'pr-9' : ''
               } ${error
-                ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20'
-                : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-accent/40'
+                ? 'border-danger focus:border-danger focus:ring-danger/20'
+                : 'border-input-border hover:border-line-strong focus:border-accent focus:ring-accent/20'
               } ${className}`}
             {...props}
           />
@@ -99,16 +99,16 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
               onClick={toggleListening}
               title={isListening ? t('Listening... Speak now') : t('Voice input')}
               aria-label={t('Voice input')}
-              className={`absolute right-2.5 top-2.5 p-1 rounded-lg transition ${isListening
-                  ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
-                  : 'text-muted hover:text-accent-text hover:bg-accent-soft'
+              className={`absolute right-2.5 top-2.5 p-1 rounded-md transition ${isListening
+                  ? 'bg-danger/15 text-danger-text animate-pulse'
+                  : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
                 }`}
             >
               {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
             </button>
           )}
         </div>
-        {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+        {error && <span className="text-xs text-danger-text">{t(error)}</span>}
       </div>
     );
   }

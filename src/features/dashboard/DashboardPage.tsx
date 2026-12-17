@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertCircle,
-  ArrowUpRight,
+  Activity,
   Building2,
   Calendar,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Eye,
   IndianRupee,
   Plus,
   Receipt,
@@ -14,7 +17,8 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
-import { Badge, Button, Card, StatCard } from '@/components/ui';
+import { DataTable, type ColumnDef } from '@/components/common';
+import { Badge, Button, StatCard } from '@/components/ui';
 import { EmptyState, Spinner } from '@/components/feedback';
 import { ROUTES } from '@/constants';
 import {
@@ -38,6 +42,8 @@ import { useAuth, usePaginatedResource, useTranslation } from '@/hooks';
 import { useToastStore } from '@/store';
 import { ExpenseDonutChart } from './components/ExpenseDonutChart';
 
+type ActivityFeedTab = 'fleet' | 'expenses' | 'maintenance';
+
 export const DashboardPage: React.FC = () => {
   const { user, activeTenantId } = useAuth();
   const { language, t } = useTranslation();
@@ -45,8 +51,9 @@ export const DashboardPage: React.FC = () => {
   const [summary, setSummary] = useState<DashboardSummaryDto | null>(null);
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummaryDto | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
+  const [activityTab, setActivityTab] = useState<ActivityFeedTab>('fleet');
 
-  const recentJobs = usePaginatedResource<JobDto>(jobsService.getAll, undefined, 5);
+  const recentJobs = usePaginatedResource<JobDto>(jobsService.getAll, undefined, 4);
   const recentExpenses = usePaginatedResource<ExpenseDto>(expensesService.getAll, undefined, 5);
   const fleetVehicles = usePaginatedResource<VehicleDto>(vehiclesService.getAll, undefined, 5);
   const recentMaintenance = usePaginatedResource<VehicleMaintenanceRecordDto>(
@@ -109,563 +116,588 @@ export const DashboardPage: React.FC = () => {
       ? t('All Organizations (System)')
       : user?.tenantName || t('Organization Workspace');
 
+  const fleetColumns: ColumnDef<VehicleDto>[] = [
+    {
+      key: 'veh',
+      header: 'Vehicle',
+      render: (r) => (
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-full bg-accent text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+            {(r.vehicleNumber || 'V').slice(0, 2).toUpperCase()}
+          </span>
+          <span className="font-mono text-xs font-semibold text-heading">{r.vehicleNumber}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'spec',
+      header: 'Type & Brand',
+      render: (r) =>
+        [r.brandName, r.modelName, r.typeName ? t(r.typeName) : undefined]
+          .filter(Boolean)
+          .join(' • ') || t('Registered Asset'),
+    },
+    {
+      key: 'fuel',
+      header: 'Fuel',
+      render: (r) => (r.fuelName ? t(r.fuelName) : '-'),
+    },
+    {
+      key: 'odo',
+      header: 'Meter Reading',
+      render: (r) => (
+        <span className="tabular-nums font-medium">
+          {r.currentKilometers != null ? `${r.currentKilometers.toLocaleString()} ${t('km/hr')}` : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (r) => {
+        const isHealthy =
+          r.vehicleStatus === AssetStatus.Active || r.vehicleStatus === AssetStatus.Available;
+        const isMaintenance = r.vehicleStatus === AssetStatus.Maintenance;
+        return (
+          <Badge color={isHealthy ? 'green' : isMaintenance ? 'amber' : 'red'}>
+            {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
+          </Badge>
+        );
+      },
+    },
+  ];
+
+  const expenseColumns: ColumnDef<ExpenseDto>[] = [
+    {
+      key: 'title',
+      header: 'Expense Title',
+      render: (r) => (
+        <div className="flex items-center gap-2.5">
+          <span className="w-7 h-7 rounded-full bg-orange/15 text-orange-text text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+            ₹
+          </span>
+          <span className="font-medium text-heading">{t(r.title)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'scope',
+      header: 'Category / Vehicle',
+      render: (r) => (
+        <Badge color={r.isForVehicle ? 'amber' : 'info'}>
+          {r.vehicleNumber || (r.categoryName ? t(r.categoryName) : t('General'))}
+        </Badge>
+      ),
+    },
+    {
+      key: 'mode',
+      header: 'Payment Mode',
+      render: (r) => t(r.paymentMode),
+    },
+    {
+      key: 'date',
+      header: 'Date',
+      render: (r) => <span className="tabular-nums">{r.expenseDate}</span>,
+    },
+    {
+      key: 'amount',
+      header: 'Amount',
+      render: (r) => (
+        <span className="font-semibold text-danger-text tabular-nums">
+          {formatCurrency(r.amount)}
+        </span>
+      ),
+    },
+  ];
+
+  const maintenanceColumns: ColumnDef<VehicleMaintenanceRecordDto>[] = [
+    {
+      key: 'veh',
+      header: 'Vehicle',
+      render: (r) => (
+        <span className="font-mono text-xs font-semibold text-heading">
+          {r.vehicleNumber || `#${r.vehicleId}`}
+        </span>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Service Type',
+      render: (r) => (
+        <Badge color="amber">{r.maintenanceName || `#${r.maintenanceTypeId}`}</Badge>
+      ),
+    },
+    {
+      key: 'provider',
+      header: 'Service Provider',
+      render: (r) => r.serviceProviderName || r.servicePerformedBy || t('Internal Service'),
+    },
+    {
+      key: 'date',
+      header: 'Service Date',
+      render: (r) => <span className="tabular-nums">{r.serviceDate}</span>,
+    },
+    {
+      key: 'reading',
+      header: 'Service / Next',
+      render: (r) => (
+        <span className="tabular-nums text-xs">
+          {r.serviceReading ?? '-'}
+          {r.nextServiceReading != null ? ` → ${r.nextServiceReading}` : ''}
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Executive Welcome & Context Header */}
-      <section className="bg-surface border border-line rounded-2xl p-4 sm:p-6 shadow-card">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-2 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent-soft text-accent-text border border-accent-border font-semibold max-w-full">
+    <div className="space-y-5">
+      {/* Screen 3 Framed Header + Left-Tab KPI Strip */}
+      <section className="bg-surface border border-line rounded-xl p-4 sm:p-5 shadow-card space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-line">
+          <div className="min-w-0 space-y-1">
+            <h1 className="trams-page-title">
+              {t('Welcome back')}, {user?.name || t('Operator')}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-secondary">
+              <span className="inline-flex items-center gap-1.5 font-medium text-accent-text">
                 <Building2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="break-words">{tenantLabel}</span>
+                <span>{tenantLabel}</span>
                 {user?.tenantCode && activeTenantId !== 0 && (
-                  <span className="font-mono opacity-80">• {user.tenantCode}</span>
+                  <span className="font-mono text-secondary">• {user.tenantCode}</span>
                 )}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-elevated text-secondary border border-line font-medium">
+              <span className="text-line-strong">|</span>
+              <span className="inline-flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span>{formattedToday}</span>
               </span>
             </div>
-
-            <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-              {t('Welcome back')}, {user?.name || t('Operator')}
-            </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link to={ROUTES.VEHICLES}>
               <Button variant="outline" size="sm">
                 <Truck className="w-3.5 h-3.5" />
-                Fleet Registry
+                {t('Vehicles')}
               </Button>
             </Link>
             <Link to={ROUTES.EXPENSES}>
               <Button variant="outline" size="sm">
                 <Receipt className="w-3.5 h-3.5" />
-                Record Expense
+                {t('Record Expense')}
               </Button>
             </Link>
             <Link to={ROUTES.JOBS}>
               <Button size="sm">
                 <Plus className="w-3.5 h-3.5" />
-                Manage Jobs
+                {t('Create Job')}
               </Button>
             </Link>
           </div>
         </div>
+
+        {/* 4-Col Screen-3 Compact Left-Tab KPI Strip */}
+        {loadingSummary ? (
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+            aria-label={t('Loading...')}
+          >
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="relative overflow-hidden bg-surface border border-line rounded-xl px-4 py-4 animate-pulse flex items-center gap-3.5"
+              >
+                <div className="w-10 h-10 rounded-lg bg-subtle shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-3 w-24 rounded bg-subtle" />
+                  <div className="h-6 w-28 rounded bg-subtle" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <StatCard
+              label="Fleet Vehicles"
+              value={summary?.totalVehicles ?? 0}
+              icon={<Truck className="w-5 h-5" />}
+              accent="emerald"
+              subtext={
+                <>
+                  {summary?.activeDrivers ?? 0} {t('active drivers/operators')}
+                </>
+              }
+            />
+            <StatCard
+              label="Total Jobs Revenue"
+              value={formatCurrency(summary?.totalJobRevenue)}
+              icon={<IndianRupee className="w-5 h-5" />}
+              accent="blue"
+              subtext={
+                <>
+                  {summary?.totalJobs ?? 0} {t('total jobs executed')}
+                </>
+              }
+            />
+            <StatCard
+              label="Collected Payments"
+              value={formatCurrency(summary?.totalCollectedPayments)}
+              icon={<Wallet className="w-5 h-5" />}
+              accent="orange"
+              badgeText={`${collectionPct}%`}
+              subtext={
+                <>
+                  {t('Pending')}: {formatCurrency(summary?.pendingReceivables)}
+                </>
+              }
+            />
+            <StatCard
+              label="Operating Balance"
+              value={formatCurrency(summary?.netOperatingBalance)}
+              icon={<TrendingUp className="w-5 h-5" />}
+              accent={(summary?.netOperatingBalance ?? 0) >= 0 ? 'warning' : 'danger'}
+              badgeText={(summary?.netOperatingBalance ?? 0) >= 0 ? 'Surplus' : 'Deficit'}
+              subtext={
+                <>
+                  {t('Expenses')}: {formatCurrency(summary?.totalExpenses)}
+                </>
+              }
+            />
+          </div>
+        )}
       </section>
 
-      {/* KPI Section */}
-      {loadingSummary ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-label={t('Loading...')}>
-          {[0, 1, 2, 3].map((idx) => (
-            <div
-              key={idx}
-              className="relative overflow-hidden bg-surface border border-line rounded-2xl p-5 shadow-card animate-pulse"
-            >
-              <span className="absolute inset-x-0 top-0 h-[3px] bg-line" />
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-2.5 flex-1">
-                  <div className="h-3 w-24 rounded bg-subtle" />
-                  <div className="h-7 w-28 rounded bg-subtle" />
-                </div>
-                <div className="w-10 h-10 rounded-xl bg-subtle shrink-0" />
-              </div>
-              <div className="mt-4 pt-2.5 border-t border-line/70">
-                <div className="h-3 w-36 rounded bg-subtle" />
-              </div>
+      {/* Screen 6 Asymmetric 8 + 4 Bento Section */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* Left 8 Cols: Recent Dispatch Timeline + Embedded Orange-Border Financial Summary Card */}
+        <section className="xl:col-span-8 bg-surface border border-line rounded-xl shadow-card p-4 sm:p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+            <div className="flex items-center gap-2 min-w-0">
+              <ClipboardList className="w-4 h-4 text-heading shrink-0" />
+              <h2 className="text-[15px] font-semibold text-heading truncate">
+                {t('Recent Dispatch Activity')}
+              </h2>
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard
-            label="Fleet Vehicles"
-            value={summary?.totalVehicles ?? 0}
-            icon={<Truck className="w-5 h-5" />}
-            accent="lime"
-            subtext={
-              <>
-                {summary?.activeDrivers ?? 0} {t('active drivers/operators')}
-              </>
-            }
-            badgeText="Assets"
-          />
-          <StatCard
-            label="Total Jobs Revenue"
-            value={formatCurrency(summary?.totalJobRevenue)}
-            icon={<IndianRupee className="w-5 h-5" />}
-            accent="emerald"
-            subtext={
-              <>
-                {summary?.totalJobs ?? 0} {t('total jobs executed')}
-              </>
-            }
-            badgeText="Revenue"
-          />
-          <StatCard
-            label="Collected Payments"
-            value={formatCurrency(summary?.totalCollectedPayments)}
-            icon={<Wallet className="w-5 h-5" />}
-            accent="info"
-            subtext={
-              <>
-                {t('Pending')}: {formatCurrency(summary?.pendingReceivables)}
-              </>
-            }
-            badgeText={`${collectionPct}%`}
-          />
-          <StatCard
-            label="Operating Balance"
-            value={formatCurrency(summary?.netOperatingBalance)}
-            icon={<TrendingUp className="w-5 h-5" />}
-            accent={(summary?.netOperatingBalance ?? 0) >= 0 ? 'warning' : 'danger'}
-            subtext={
-              <>
-                {t('Expenses')}: {formatCurrency(summary?.totalExpenses)}
-              </>
-            }
-            badgeText={(summary?.netOperatingBalance ?? 0) >= 0 ? 'Surplus' : 'Deficit'}
-          />
-        </div>
-      )}
-
-      {/* Analytics Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <Card
-          className="xl:col-span-5"
-          title="Receivable & Margin Health"
-          subtitle="Collection realization & operating spend share"
-          action={
-            <Link
-              to={ROUTES.REPORTS}
-              className="text-xs font-semibold text-accent-text hover:underline"
-            >
-              {t('Full reports')}
-            </Link>
-          }
-        >
-          <div className="space-y-5">
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-ink">{t('Payment Collection Rate')}</span>
-                <span className="font-bold text-success tabular-nums">{collectionPct}%</span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-subtle overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-success transition-all duration-500"
-                  style={{ width: `${collectionPct}%` }}
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-secondary mt-1.5 tabular-nums">
-                <span>
-                  {t('Collected')}: {formatCurrency(totalCollected)}
-                </span>
-                <span>
-                  {t('Pending')}: {formatCurrency(summary?.pendingReceivables)}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-medium text-ink">{t('Expense-to-Revenue Ratio')}</span>
-                <span className="font-bold text-warning tabular-nums">{expensePct}%</span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-subtle overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-warning transition-all duration-500"
-                  style={{ width: `${expensePct}%` }}
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-secondary mt-1.5 tabular-nums">
-                <span>
-                  {t('Expenses')}: {formatCurrency(totalExpenses)}
-                </span>
-                <span>
-                  {t('Net')}: {formatCurrency(summary?.netOperatingBalance)}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-2 sm:gap-2.5 pt-3 border-t border-line text-center tabular-nums">
-              <div className="rounded-xl bg-elevated border border-line p-2.5 sm:p-3 min-w-0">
-                <p className="text-[11px] text-secondary break-words">{t('Total Jobs')}</p>
-                <p className="text-base font-bold text-ink mt-0.5">{summary?.totalJobs ?? 0}</p>
-              </div>
-              <div className="rounded-xl bg-elevated border border-line p-2.5 sm:p-3 min-w-0">
-                <p className="text-[11px] text-secondary break-words">{t('Active Drivers')}</p>
-                <p className="text-base font-bold text-ink mt-0.5">{summary?.activeDrivers ?? 0}</p>
-              </div>
-              <div className="rounded-xl bg-elevated border border-line p-2.5 sm:p-3 min-w-0">
-                <p className="text-[11px] text-secondary break-words">{t('Maintenance')}</p>
-                <p className="text-base font-bold text-ink mt-0.5">
-                  {summary?.maintenanceRecordsCount ?? 0}
-                </p>
-              </div>
+            <div className="flex items-center gap-2">
+              <Link
+                to={ROUTES.REPORTS}
+                className="text-xs font-medium text-secondary hover:text-heading transition-colors"
+              >
+                {t('Full reports')}
+              </Link>
+              <Link
+                to={ROUTES.JOBS}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+              >
+                <Eye className="w-3 h-3" />
+                {t('View All')}
+              </Link>
             </div>
           </div>
-        </Card>
 
-        <Card
-          className="xl:col-span-7"
-          title="Expense Category Breakdown"
-          subtitle={
-            expenseSummary ? (
-              <>
-                {expenseSummary.totalCount} {t('categorized entries totaling')}{' '}
-                {formatCurrency(expenseSummary.totalAmount)}
-              </>
-            ) : (
-              'Live spend distribution across cost centers'
-            )
-          }
-          action={
-            <Link
-              to={ROUTES.EXPENSES}
-              className="text-xs font-semibold text-accent-text hover:underline"
-            >
-              {t('Inspect expenses')}
-            </Link>
-          }
-        >
-          {loadingSummary ? (
-            <Spinner label="Loading expense analytics..." />
-          ) : !hasExpenseChartData ? (
-            <EmptyState
-              title="No expense breakdown available"
-              description="Record categorized fleet or operational expenses to visualize cost distribution."
-              action={
-                <Link to={ROUTES.EXPENSES}>
-                  <Button size="sm">
-                    <Plus className="w-3.5 h-3.5" />
-                    Add First Expense
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <ExpenseDonutChart
-              categories={sortedCategories}
-              totalAmount={totalCategorySpend}
-              totalCount={expenseSummary?.totalCount ?? 0}
-            />
-          )}
-        </Card>
-      </div>
-
-      {/* Recent Jobs & Recent Expenses */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card
-          title="Recent Jobs"
-          subtitle="Latest vehicle assignments and billing totals"
-          action={
-            <Link
-              to={ROUTES.JOBS}
-              className="text-xs font-semibold text-accent-text hover:underline"
-            >
-              {t('View all')}
-            </Link>
-          }
-        >
-          {recentJobs.loading ? (
-            <Spinner label="Loading recent jobs..." />
-          ) : (recentJobs.data?.items.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No jobs recorded yet"
-              description="Create a dispatch job to track readings, waiting charges, and customer billing."
-              action={
-                <Link to={ROUTES.JOBS}>
-                  <Button size="sm" variant="outline">
-                    Create Job
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="divide-y divide-line -mx-4 sm:-mx-5 px-4 sm:px-5">
-              {recentJobs.data?.items.map((j) => (
-                <div
-                  key={j.jobId}
-                  className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="font-mono text-xs font-semibold text-ink">{j.jobKey}</span>
-                      <Badge color="lime">{j.vehicleSummary || '-'}</Badge>
-                      <Badge color={j.jobStatus === 3 ? 'green' : j.jobStatus === 4 ? 'red' : 'info'}>
-                        {(j.jobStatusLabel || 'Scheduled').replace(/_/g, ' ')}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-secondary mt-0.5 truncate">
-                      {j.crewSummary ? `${t('Crew')}: ${j.crewSummary}` : t('Unassigned Crew')}
-                      {j.customerName ? ` • ${t('Client')}: ${j.customerName}` : ''} •{' '}
-                      {formatDateTime(j.createdAt)}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <p className="text-sm font-semibold text-ink">
-                      {formatCurrency(j.totalAmount)}
-                    </p>
-                    {j.additionalAmount > 0 && (
-                      <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                        +{formatCurrency(j.additionalAmount)} {t('waiting')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card
-          title="Recent Expenses"
-          subtitle="Latest recorded operational and fleet expenses"
-          action={
-            <Link
-              to={ROUTES.EXPENSES}
-              className="text-xs font-semibold text-accent-text hover:underline"
-            >
-              {t('View all')}
-            </Link>
-          }
-        >
-          {recentExpenses.loading ? (
-            <Spinner label="Loading recent expenses..." />
-          ) : (recentExpenses.data?.items.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No expenses recorded yet"
-              description="Log fuel, vendor bills, or general fleet operating costs."
-              action={
-                <Link to={ROUTES.EXPENSES}>
-                  <Button size="sm" variant="outline">
-                    Record Expense
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="divide-y divide-line -mx-4 sm:-mx-5 px-4 sm:px-5">
-              {recentExpenses.data?.items.map((ex) => (
-                <div
-                  key={ex.expenseId}
-                  className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="text-sm font-medium text-ink break-words">{t(ex.title)}</span>
-                      <Badge color={ex.isForVehicle ? 'amber' : 'slate'}>
-                        {ex.vehicleNumber || (ex.categoryName ? t(ex.categoryName) : t('General'))}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-secondary mt-0.5 truncate">
-                      {t(ex.paymentMode)} • {ex.expenseDate}
-                    </p>
-                  </div>
-                  <p className="text-sm font-semibold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
-                    {formatCurrency(ex.amount)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Fleet Activity & Maintenance Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card
-          title="Fleet Activity"
-          subtitle="Active vehicle roster, status, and current meter readings"
-          action={
-            <Link
-              to={ROUTES.VEHICLES}
-              className="text-xs font-semibold text-accent-text hover:underline"
-            >
-              {t('Manage fleet')}
-            </Link>
-          }
-        >
-          {fleetVehicles.loading ? (
-            <Spinner label="Loading fleet activity..." />
-          ) : (fleetVehicles.data?.items.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No fleet vehicles registered"
-              description="Add vehicles or machinery to monitor operational availability and meter readings."
-              action={
-                <Link to={ROUTES.VEHICLES}>
-                  <Button size="sm" variant="outline">
-                    Add Vehicle
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="divide-y divide-line -mx-4 sm:-mx-5 px-4 sm:px-5">
-              {fleetVehicles.data?.items.map((v) => {
-                const isHealthy =
-                  v.vehicleStatus === AssetStatus.Active ||
-                  v.vehicleStatus === AssetStatus.Available;
-                const isMaintenance = v.vehicleStatus === AssetStatus.Maintenance;
-                return (
-                  <div
-                    key={v.vehicleId}
-                    className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <span className="font-mono text-xs font-semibold text-ink">
-                          {v.vehicleNumber}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start flex-1">
+            {/* Screen-6 Style Vertical Timeline of Latest Jobs */}
+            <div className="md:col-span-7">
+              {recentJobs.loading ? (
+                <Spinner label="Loading recent jobs..." />
+              ) : (recentJobs.data?.items.length ?? 0) === 0 ? (
+                <EmptyState
+                  title="No jobs recorded yet"
+                  description="Create a dispatch job to track readings, waiting charges, and customer billing."
+                  action={
+                    <Link to={ROUTES.JOBS}>
+                      <Button size="sm" variant="outline">
+                        Create Job
+                      </Button>
+                    </Link>
+                  }
+                />
+              ) : (
+                <div className="relative pl-6 space-y-4 before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-px before:bg-line">
+                  {recentJobs.data?.items.map((j) => {
+                    const isDone = j.jobStatus === 3;
+                    const isCancelled = j.jobStatus === 4;
+                    return (
+                      <div key={j.jobId} className="relative flex items-start gap-3">
+                        <span
+                          className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-2 border-surface inline-flex items-center justify-center shrink-0 ${
+                            isDone
+                              ? 'bg-success text-white'
+                              : isCancelled
+                                ? 'bg-danger text-white'
+                                : 'bg-orange text-white'
+                          }`}
+                        >
+                          {isDone ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : (
+                            <Clock className="w-3 h-3" />
+                          )}
                         </span>
-                        <Badge color={isHealthy ? 'lime' : isMaintenance ? 'amber' : 'slate'}>
-                          {v.vehicleStatusLabel || AssetStatus[v.vehicleStatus]}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-secondary mt-0.5 truncate">
-                        {[v.brandName, v.modelName, v.typeName ? t(v.typeName) : undefined].filter(Boolean).join(' • ') ||
-                          t('Registered Asset')}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0 tabular-nums">
-                      <p className="text-xs font-semibold text-ink">
-                        {v.currentKilometers != null ? `${v.currentKilometers.toLocaleString()} ${t('km/hr')}` : '-'}
-                      </p>
-                      <p className="text-[11px] text-secondary">
-                        {v.fuelName ? t(v.fuelName) : '-'}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
 
-        <Card
-          title="Maintenance Overview"
-          subtitle="Recent servicing logs and next reading milestones"
-          action={
-            <Link
-              to={ROUTES.MAINTENANCE}
-              className="text-xs font-semibold text-accent-text hover:underline"
-            >
-              {t('View maintenance')}
-            </Link>
-          }
-        >
-          {recentMaintenance.loading ? (
-            <Spinner label="Loading maintenance logs..." />
-          ) : (recentMaintenance.data?.items.length ?? 0) === 0 ? (
-            <EmptyState
-              title="No maintenance logs yet"
-              description="Log servicing entries to keep vehicle inspections and next reading intervals up to date."
-              action={
-                <Link to={ROUTES.MAINTENANCE}>
-                  <Button size="sm" variant="outline">
-                    Log Service
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="divide-y divide-line -mx-4 sm:-mx-5 px-4 sm:px-5">
-              {recentMaintenance.data?.items.map((m) => (
-                <div
-                  key={m.vehicleMaintenanceRecordId}
-                  className="py-3 flex items-center justify-between gap-3 hover:bg-accent-soft/45 -mx-2 px-2 rounded-xl transition-colors"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="font-mono text-xs font-semibold text-ink">
-                        {m.vehicleNumber || `#${m.vehicleId}`}
-                      </span>
-                      <Badge color="amber">{m.maintenanceName || `#${m.maintenanceTypeId}`}</Badge>
-                    </div>
-                    <p className="text-xs text-secondary mt-0.5 truncate">
-                      {m.serviceProviderName || m.servicePerformedBy || t('Internal Service')} •{' '}
-                      {m.serviceDate}
-                    </p>
+                        <div className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-2 pb-1">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
+                                  isDone
+                                    ? 'bg-success/12 text-success-text'
+                                    : isCancelled
+                                      ? 'bg-danger/12 text-danger-text'
+                                      : 'bg-orange/12 text-orange-text'
+                                }`}
+                              >
+                                {j.jobKey}
+                              </span>
+                              <span className="text-[13px] font-semibold text-heading truncate">
+                                {j.vehicleSummary || t('Vehicle Job')}
+                              </span>
+                            </div>
+                            <p className="text-xs text-secondary truncate">
+                              {j.customerName ? `${t('Client')}: ${j.customerName} • ` : ''}
+                              {formatDateTime(j.createdAt)}
+                            </p>
+                          </div>
+
+                          <div className="text-right tabular-nums shrink-0">
+                            <p className="text-[13px] font-bold text-heading">
+                              {formatCurrency(j.totalAmount)}
+                            </p>
+                            {j.additionalAmount > 0 && (
+                              <p className="text-[11px] text-warning-text">
+                                +{formatCurrency(j.additionalAmount)} {t('waiting')}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Screen-6 Embedded Warm-Border Summary Box */}
+            <div className="md:col-span-5">
+              <div className="rounded-xl bg-orange/[0.04] border border-orange/25 border-l-[3px] border-l-orange p-4 space-y-3">
+                <p className="text-sm font-medium text-heading">
+                  <span className="font-semibold text-orange-text">{t('Financial Health')}</span>
+                  {' — '}
+                  {t('Summary')}
+                </p>
+
+                <div className="divide-y divide-line/80 text-[13px] tabular-nums">
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <span className="text-secondary">{t('Payment Collection Rate')}</span>
+                    <span className="font-bold text-success-text">{collectionPct}%</span>
                   </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <p className="text-xs font-semibold text-ink">
-                      {m.serviceReading != null ? `${t('At')} ${m.serviceReading}` : '-'}
-                    </p>
-                    {m.nextServiceReading != null && (
-                      <p className="text-[11px] text-accent-text font-medium">
-                        {t('Next')}: {m.nextServiceReading}
-                      </p>
-                    )}
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <span className="text-secondary">{t('Pending Receivables')}</span>
+                    <span className="font-semibold text-orange-text">
+                      {formatCurrency(summary?.pendingReceivables)}
+                    </span>
+                  </div>
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <span className="text-secondary">{t('Expense-to-Revenue Ratio')}</span>
+                    <span className="font-bold text-warning-text">{expensePct}%</span>
+                  </div>
+                  <div className="py-2 flex items-center justify-between gap-2">
+                    <span className="text-secondary">{t('Active Drivers')}</span>
+                    <span className="font-semibold text-heading">
+                      {summary?.activeDrivers ?? 0}
+                    </span>
+                  </div>
+                  <div className="pt-2 flex items-center justify-between gap-2">
+                    <span className="text-secondary">{t('Maintenance Records')}</span>
+                    <span className="font-semibold text-heading">
+                      {summary?.maintenanceRecordsCount ?? 0}
+                    </span>
                   </div>
                 </div>
-              ))}
+
+                {/* Slim Progress Indicators */}
+                <div className="space-y-2 pt-1">
+                  <div className="h-1.5 w-full rounded-full bg-subtle overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-success transition-all duration-500"
+                      style={{ width: `${collectionPct}%` }}
+                    />
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-subtle overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-orange transition-all duration-500"
+                      style={{ width: `${expensePct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          )}
-        </Card>
+          </div>
+        </section>
+
+        {/* Right 4 Cols: Screen-6 Styled Card (Icon + Title + View All & + Add Pills) */}
+        <section className="xl:col-span-4 bg-surface border border-line rounded-xl shadow-card p-4 sm:p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+            <div className="flex items-center gap-2 min-w-0">
+              <Receipt className="w-4 h-4 text-heading shrink-0" />
+              <h2 className="text-[15px] font-semibold text-heading truncate">
+                {t('Expense Breakdown')}
+              </h2>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Link
+                to={ROUTES.EXPENSES}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+              >
+                <Eye className="w-3 h-3" />
+                {t('View All')}
+              </Link>
+              <Link
+                to={ROUTES.EXPENSES}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning text-heading text-xs font-semibold hover:opacity-90 transition-opacity"
+              >
+                <Plus className="w-3 h-3" />
+                {t('Add')}
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex-1 flex flex-col justify-center">
+            {loadingSummary ? (
+              <Spinner label="Loading expense analytics..." />
+            ) : !hasExpenseChartData ? (
+              <EmptyState
+                title="No expense breakdown available"
+                description="Record categorized fleet or operational expenses to visualize cost distribution."
+              />
+            ) : (
+              <ExpenseDonutChart
+                categories={sortedCategories}
+                totalAmount={totalCategorySpend}
+                totalCount={expenseSummary?.totalCount ?? 0}
+              />
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-line grid grid-cols-2 gap-2 text-xs">
+            <Link
+              to={ROUTES.DRIVERS}
+              className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-elevated border border-line hover:border-accent-border transition-colors"
+            >
+              <Users className="w-3.5 h-3.5 text-accent-text shrink-0" />
+              <span className="font-medium text-heading truncate">{t('Drivers')}</span>
+            </Link>
+            <Link
+              to={ROUTES.AUDIT_LOGS}
+              className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-elevated border border-line hover:border-accent-border transition-colors"
+            >
+              <Wrench className="w-3.5 h-3.5 text-orange-text shrink-0" />
+              <span className="font-medium text-heading truncate">{t('System Logs')}</span>
+            </Link>
+          </div>
+        </section>
       </div>
 
-      {/* Quick Module Shortcuts */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        <Link
-          to={ROUTES.MAINTENANCE}
-          className="group bg-surface border border-line rounded-2xl p-4 flex items-center justify-between gap-3 shadow-card hover:border-accent-border hover:shadow-card-hover transition-all"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-accent-soft text-accent-text ring-1 ring-inset ring-accent-border shrink-0">
-              <Wrench className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink tabular-nums">
-                {t('Maintenance Records')} ({summary?.maintenanceRecordsCount ?? 0})
-              </p>
-              <p className="text-xs text-secondary truncate">
-                {t('Track vehicle servicing & next reading alerts')}
-              </p>
-            </div>
+      {/* Bottom Full-Width Screen-6 Records Table Card (Fleet / Expenses / Maintenance) */}
+      <section className="bg-surface border border-line rounded-xl shadow-card overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-surface">
+          <div className="flex items-center gap-2 min-w-0">
+            <Activity className="w-4 h-4 text-heading shrink-0" />
+            <h2 className="text-[15px] font-semibold text-heading">
+              {t('Operations & Fleet Records')}
+            </h2>
           </div>
-          <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-accent-text shrink-0 transition-colors" />
-        </Link>
 
-        <Link
-          to={ROUTES.DRIVERS}
-          className="group bg-surface border border-line rounded-2xl p-4 flex items-center justify-between gap-3 shadow-card hover:border-accent-border hover:shadow-card-hover transition-all"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-accent-soft text-accent-text ring-1 ring-inset ring-accent-border shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink tabular-nums">
-                {t('Drivers & Operators')} ({summary?.activeDrivers ?? 0})
-              </p>
-              <p className="text-xs text-secondary truncate">
-                {t('Manage licenses, specializations & payroll')}
-              </p>
-            </div>
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-elevated border border-line">
+            {(
+              [
+                { key: 'fleet', label: 'Fleet Roster', count: fleetVehicles.data?.totalCount },
+                { key: 'expenses', label: 'Recent Expenses', count: recentExpenses.data?.totalCount },
+                { key: 'maintenance', label: 'Maintenance Logs', count: recentMaintenance.data?.totalCount },
+              ] as const
+            ).map((opt) => {
+              const active = activityTab === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setActivityTab(opt.key)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
+                    active
+                      ? 'bg-accent text-white font-semibold'
+                      : 'text-secondary hover:text-heading hover:bg-surface'
+                  }`}
+                >
+                  <span>{t(opt.label)}</span>
+                  {opt.count !== undefined && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded text-[10px] tabular-nums ${
+                        active ? 'bg-white/20 text-white' : 'bg-subtle text-secondary'
+                      }`}
+                    >
+                      {opt.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-accent-text shrink-0 transition-colors" />
-        </Link>
+        </div>
 
-        <Link
-          to={ROUTES.AUDIT_LOGS}
-          className="group bg-surface border border-line rounded-2xl p-4 flex items-center justify-between gap-3 shadow-card hover:border-accent-border hover:shadow-card-hover transition-all"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2.5 rounded-xl bg-elevated text-ink ring-1 ring-inset ring-line shrink-0">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink">{t('Audit Trail & Error Logs')}</p>
-              <p className="text-xs text-secondary truncate">
-                {t('Inspect table changes, login history & errors')}
-              </p>
-            </div>
-          </div>
-          <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-accent-text shrink-0 transition-colors" />
-        </Link>
-      </div>
+        {activityTab === 'fleet' && (
+          <DataTable
+            flat
+            variant="embedded"
+            data={fleetVehicles.data}
+            columns={fleetColumns}
+            rowKey={(r) => r.vehicleId}
+            loading={fleetVehicles.loading}
+            pageNumber={fleetVehicles.pageNumber}
+            pageSize={fleetVehicles.pageSize}
+            search={fleetVehicles.search}
+            searchPlaceholder="Search vehicles..."
+            onSearchChange={fleetVehicles.handleSearchChange}
+            onPageChange={fleetVehicles.setPageNumber}
+            onPageSizeChange={fleetVehicles.handlePageSizeChange}
+          />
+        )}
+
+        {activityTab === 'expenses' && (
+          <DataTable
+            flat
+            variant="embedded"
+            data={recentExpenses.data}
+            columns={expenseColumns}
+            rowKey={(r) => r.expenseId}
+            loading={recentExpenses.loading}
+            pageNumber={recentExpenses.pageNumber}
+            pageSize={recentExpenses.pageSize}
+            search={recentExpenses.search}
+            searchPlaceholder="Search expenses..."
+            onSearchChange={recentExpenses.handleSearchChange}
+            onPageChange={recentExpenses.setPageNumber}
+            onPageSizeChange={recentExpenses.handlePageSizeChange}
+          />
+        )}
+
+        {activityTab === 'maintenance' && (
+          <DataTable
+            flat
+            variant="embedded"
+            data={recentMaintenance.data}
+            columns={maintenanceColumns}
+            rowKey={(r) => r.vehicleMaintenanceRecordId}
+            loading={recentMaintenance.loading}
+            pageNumber={recentMaintenance.pageNumber}
+            pageSize={recentMaintenance.pageSize}
+            search={recentMaintenance.search}
+            searchPlaceholder="Search maintenance logs..."
+            onSearchChange={recentMaintenance.handleSearchChange}
+            onPageChange={recentMaintenance.setPageNumber}
+            onPageSizeChange={recentMaintenance.handlePageSizeChange}
+          />
+        )}
+      </section>
     </div>
   );
 };

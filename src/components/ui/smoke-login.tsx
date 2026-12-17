@@ -21,6 +21,7 @@ import { LOGO_SRC } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { APP_LANGUAGES } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
+import { isDarkTheme, usePreferencesStore } from '@/store';
 import { AppLanguage } from '@/types';
 import { translateReactNode } from '@/utils/translateNode';
 import fleetShowcaseImg from '@/assets/images/fleet-showcase.jpg';
@@ -50,36 +51,44 @@ export type SmokeLoginProps = {
 
 const THEMES: Record<Theme, Record<string, string>> = {
   light: {
-    '--bg': '#F5F6F6',
+    '--bg': '#F4F6F9',
     '--paper': '#FFFFFF',
-    '--sheet': '#E5E8DF',
-    '--map-bg': '#141711',
-    '--map-ink': '#F5F6F6',
-    '--map-muted': '#A5AAA0',
-    '--ink': '#171A14',
-    '--muted': '#747A70',
-    '--line': '#E5E8DF',
-    '--field': '#F8F9F6',
-    '--accent': '#C4F000',
-    '--accent-text': '#435700',
-    '--btn': '#C4F000',
-    '--btn-ink': '#141711',
+    '--sheet': '#EEF2F7',
+    '--map-bg': '#112139',
+    '--map-ink': '#FFFFFF',
+    '--map-muted': '#9CABBF',
+    '--ink': '#263449',
+    '--heading': '#172D4A',
+    '--muted': '#6B7788',
+    '--placeholder': '#9AA4B2',
+    '--line': '#E1E6ED',
+    '--field': '#FFFFFF',
+    '--accent': '#3478F6',
+    '--accent-text': '#2563EB',
+    '--brand-lime': '#C4F000',
+    '--btn': '#3478F6',
+    '--btn-hover': '#2563EB',
+    '--btn-ink': '#FFFFFF',
   },
   dark: {
-    '--bg': '#0D0D0B',
-    '--paper': '#191B17',
-    '--sheet': '#20221D',
-    '--map-bg': '#141711',
-    '--map-ink': '#F5F6F6',
-    '--map-muted': '#A5AAA0',
-    '--ink': '#F5F6F6',
-    '--muted': '#A5AAA0',
-    '--line': '#30342C',
-    '--field': '#20221D',
-    '--accent': '#C4F000',
-    '--accent-text': '#C4F000',
-    '--btn': '#C4F000',
-    '--btn-ink': '#141711',
+    '--bg': '#0B1524',
+    '--paper': '#132036',
+    '--sheet': '#182944',
+    '--map-bg': '#0E1B30',
+    '--map-ink': '#F8FAFC',
+    '--map-muted': '#9CABBF',
+    '--ink': '#E2E8F0',
+    '--heading': '#F8FAFC',
+    '--muted': '#9CABBF',
+    '--placeholder': '#7B8BA2',
+    '--line': '#243B5C',
+    '--field': '#0F1B2E',
+    '--accent': '#3478F6',
+    '--accent-text': '#7AAAFF',
+    '--brand-lime': '#C4F000',
+    '--btn': '#3478F6',
+    '--btn-hover': '#4A88F8',
+    '--btn-ink': '#FFFFFF',
   },
 };
 
@@ -96,12 +105,14 @@ export function SmokeLogin({
   onProviderSignIn,
   forgotPasswordHref = '/forgot-password',
   signUpHref = '/register',
-  defaultTheme = 'dark',
   className,
   footer,
 }: SmokeLoginProps) {
   const { t, language, setLanguage } = useTranslation();
-  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const globalTheme = usePreferencesStore((s) => s.theme);
+  const setGlobalTheme = usePreferencesStore((s) => s.setTheme);
+  const theme: Theme = isDarkTheme(globalTheme) ? 'dark' : 'light';
+  const setTheme = (next: Theme) => setGlobalTheme(next);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState<null | 'form' | SmokeLoginProvider>(null);
   const reduce = useReducedMotion();
@@ -146,21 +157,11 @@ export function SmokeLogin({
         className
       )}
     >
-      {/* ---- left: cinematic heavy machinery & fleet showcase ---- */}
+      {/* ---- left: corporate navy heavy machinery & fleet showcase ---- */}
       <section className="relative z-[1] min-h-[300px] min-[400px]:min-h-[330px] sm:min-h-[380px] lg:min-h-0">
         <div
-          className="relative h-full overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#0D0D0B] border border-[#30342C] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.55)]"
+          className="relative h-full overflow-hidden rounded-xl bg-[#112139] border border-[#223858] shadow-card"
         >
-          {/* Subtle controlled Neon Lime ambient floor/studio light */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(ellipse 70% 50% at 50% 62%, rgba(196, 240, 0, 0.08), transparent 72%)',
-            }}
-          />
-
           {/* Photorealistic Heavy Machinery & Fleet Showcase */}
           <motion.div
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.02 }}
@@ -171,22 +172,22 @@ export function SmokeLogin({
             <img
               src={fleetShowcaseImg}
               alt={t('TRAMS fleet showcase featuring an agricultural tractor, heavy-duty transport truck, hydraulic excavator, and trailer')}
-              className="w-full h-full object-contain object-center select-none [mask-image:radial-gradient(ellipse_94%_90%_at_50%_52%,black_64%,transparent_100%)]"
+              className="w-full h-full object-contain object-center select-none opacity-85"
             />
           </motion.div>
 
-          {/* Top & bottom vignettes for crisp TRAMS branding and headline legibility */}
+          {/* Subtle Navy Top & Bottom Scrims for Headline Contrast */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-24 sm:h-32 bg-gradient-to-b from-[#0D0D0B]/95 via-[#0D0D0B]/55 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[#112139]/75"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-32 sm:h-44 bg-gradient-to-t from-[#0D0D0B]/95 via-[#0D0D0B]/65 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[#112139]/85"
           />
 
           <motion.div {...rise(0)} className="absolute left-4 right-4 top-4 sm:left-7 sm:right-7 sm:top-7 flex items-center gap-2.5 sm:gap-3 z-10 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 flex items-center justify-center shadow-sm ring-1 ring-[#30342C] overflow-hidden shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-[#223858] overflow-hidden shrink-0">
               <img
                 src={LOGO_SRC}
                 alt={`${brand} ${t('logo')}`}
@@ -194,10 +195,13 @@ export function SmokeLogin({
               />
             </div>
             <div className="leading-tight min-w-0 flex-1">
-              <span className="text-sm sm:text-[15px] font-bold tracking-wider block text-[#F5F6F6]">
-                {brand}
-              </span>
-              <span className="text-[10px] sm:text-[11px] font-medium text-[#A5AAA0] block max-w-[270px] leading-snug">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm sm:text-[15px] font-bold tracking-tight block text-white">
+                  {brand}
+                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C4F000] shrink-0" aria-hidden="true" />
+              </div>
+              <span className="text-[11px] font-medium text-[#9CABBF] block max-w-[270px] leading-snug">
                 {t(brandSubtitle)}
               </span>
             </div>
@@ -207,19 +211,19 @@ export function SmokeLogin({
             {...rise(1)}
             className="absolute inset-x-4 bottom-4 sm:inset-x-7 sm:bottom-7 max-w-[27rem] z-10"
           >
-            <p className="text-xl min-[400px]:text-2xl sm:text-[30px] font-semibold leading-tight tracking-[-0.02em] text-white">
+            <p className="text-xl min-[400px]:text-2xl sm:text-[28px] font-bold leading-tight tracking-tight text-white">
               {t(headline)}{' '}
               <span className="text-[#C4F000]">{t(headlineAccent)}</span>
             </p>
-            <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-[13px] leading-relaxed text-[#A5AAA0]">
+            <p className="mt-2 text-xs sm:text-[13px] leading-relaxed text-[#E8EEF6]">
               {t(heroDescription)}
             </p>
           </motion.div>
         </div>
       </section>
 
-      {/* ---- right: the login form (preserved layout) ---- */}
-      <section className="relative z-[1] flex items-center justify-center px-4 pt-14 pb-8 sm:px-10 sm:py-14">
+      {/* ---- right: corporate white/dark login surface ---- */}
+      <section className="relative z-[1] flex items-center justify-center rounded-xl bg-[var(--paper)] border border-[var(--line)] px-4 pt-14 pb-8 sm:px-10 sm:py-14">
         <div className="absolute right-3 top-3 sm:right-6 sm:top-6 flex items-center gap-2 max-w-[calc(100%-1.5rem)]">
           <div className="relative flex items-center">
             <Globe className="w-3.5 h-3.5 text-[var(--muted)] absolute left-2.5 pointer-events-none" />
@@ -228,7 +232,7 @@ export function SmokeLogin({
               title={t('Language')}
               value={language}
               onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-              className="pl-7 pr-6 h-9 rounded-full border border-[var(--line)] bg-[var(--field)] text-[13px] font-medium text-[var(--ink)] shadow-[0_1px_2px_rgb(0_0_0/0.05)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="pl-7 pr-6 h-9 rounded-lg border border-[var(--line)] bg-[var(--field)] text-[13px] font-medium text-[var(--ink)] focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               {APP_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code}>
@@ -243,13 +247,13 @@ export function SmokeLogin({
         {busy && (
           <div
             className={cn(
-              'absolute inset-0 z-20 flex items-center justify-center backdrop-blur-[2px] p-6',
-              dark ? 'bg-[#0D0D0B]/85' : 'bg-[#F5F6F6]/85'
+              'absolute inset-0 z-20 flex items-center justify-center rounded-xl p-6',
+              dark ? 'bg-[#0B1524]/90' : 'bg-[#FFFFFF]/90'
             )}
           >
             <CarLoader
               dark={dark}
-              accentColor="#C4F000"
+              accentColor="#3478F6"
               speed={1.2}
               label={busy === 'form' ? 'Signing in to TRAMS...' : 'Authenticating account...'}
             />
@@ -258,7 +262,7 @@ export function SmokeLogin({
 
         <div className="w-full max-w-[380px]">
           <motion.div {...rise(2)} className="mb-4 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-[var(--line)] shadow-sm overflow-hidden shrink-0">
+            <div className="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-[var(--line)] overflow-hidden shrink-0">
               <img
                 src={LOGO_SRC}
                 alt={`${brand} ${t('logo')}`}
@@ -266,7 +270,7 @@ export function SmokeLogin({
               />
             </div>
             <div className="min-w-0 leading-tight">
-              <span className="text-sm font-bold tracking-wider uppercase text-[var(--ink)] block">
+              <span className="text-sm font-bold tracking-tight text-[var(--heading)] block">
                 {brand}
               </span>
               <span className="text-[11px] font-medium text-[var(--muted)] block truncate">
@@ -277,26 +281,26 @@ export function SmokeLogin({
 
           <motion.div
             {...rise(2)}
-            className="mb-2 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-text)]"
+            className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-text)]"
           >
-            <span className="w-2 h-2 rounded-full bg-[#C4F000]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--accent)]" />
             <span>{t('Workspace Sign In')}</span>
           </motion.div>
 
           <motion.h1
             {...rise(2)}
-            className="text-2xl sm:text-[32px] font-semibold leading-tight tracking-[-0.025em] text-[var(--ink)] break-words"
+            className="text-[26px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-[var(--heading)] break-words"
           >
             {t(title)}
           </motion.h1>
-          <motion.p {...rise(3)} className="mt-3 text-[14px] leading-relaxed text-[var(--muted)]">
+          <motion.p {...rise(3)} className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
             {t(subtitle)}
           </motion.p>
 
           {error && (
             <div
               role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-[#DC5252]/35 bg-[#DC5252]/10 px-3.5 py-2.5 text-xs font-medium text-[#DC5252] dark:text-[#FCA5A5]"
+              className="mt-5 flex items-start gap-2.5 rounded-lg border border-[#D94C4C]/35 bg-[#D94C4C]/10 px-3.5 py-2.5 text-xs font-medium text-[#B33434] dark:text-[#FCA5A5]"
             >
               <AlertCircle className="size-4 shrink-0 mt-0.5" />
               <span className="break-words">{t(error)}</span>
@@ -352,7 +356,7 @@ export function SmokeLogin({
               <button
                 type="submit"
                 disabled={!!busy}
-                className="group relative flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[var(--btn)] text-[15px] font-semibold text-[var(--btn-ink)] shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_10px_24px_-12px_rgb(0_0_0/0.45)] transition-[transform,background-color,box-shadow] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:bg-[#B2DC00] hover:shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_1px_2px_rgb(0_0_0/0.2),0_14px_30px_-12px_var(--accent)] active:scale-[0.985] disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                className="group relative flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--btn)] text-sm font-semibold text-[var(--btn-ink)] transition-colors hover:bg-[var(--btn-hover)] disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               >
                 {busy === 'form' ? (
                   <span>{t('Signing in...')}</span>
@@ -420,7 +424,7 @@ export function SmokeLogin({
 }
 
 const fieldCls =
-  'mt-2 h-12 w-full rounded-[14px] border border-[var(--line)] bg-[var(--field)] px-4 text-[15px] text-[var(--ink)] shadow-[0_1px_2px_rgb(0_0_0/0.04)_inset] outline-none transition-[border-color,box-shadow,background-color] duration-300 placeholder:text-[var(--muted)]/60 focus:border-[var(--accent)] focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_18%,transparent)]';
+  'mt-1.5 h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--field)] px-3.5 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--placeholder)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[#3478F6]/20';
 
 function Label({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
@@ -440,7 +444,7 @@ function ProviderButton({
     <button
       type="button"
       {...props}
-      className="flex h-11 items-center justify-center gap-2 rounded-[14px] border border-[var(--line)] bg-[var(--field)] text-[14px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,border-color,background-color] duration-300 hover:border-[var(--muted)]/50 active:scale-[0.98] disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--field)] text-sm font-medium text-[var(--ink)] transition hover:bg-[var(--sheet)] disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     >
       {busy ? <span>{busyLabel}</span> : children}
     </button>
@@ -462,7 +466,7 @@ function ThemeSwitch({
       type="button"
       onClick={onToggle}
       aria-label={dark ? t('Switch to light mode') : t('Switch to dark mode')}
-      className="flex h-9 items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--field)] pl-2.5 pr-3.5 text-[13px] font-medium shadow-[0_1px_2px_rgb(0_0_0/0.05)] transition-[transform,background-color,border-color] duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] shrink-0"
+      className="flex h-9 items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--field)] pl-2.5 pr-3.5 text-[13px] font-medium text-[var(--ink)] transition hover:bg-[var(--sheet)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] shrink-0"
     >
       <span className="relative grid size-4 place-items-center">
         <AnimatePresence initial={false} mode="popLayout">

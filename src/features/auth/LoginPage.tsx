@@ -64,7 +64,6 @@ export const LoginPage: React.FC = () => {
       onSubmit={handleLogin}
       forgotPasswordHref={ROUTES.FORGOT_PASSWORD}
       signUpHref={ROUTES.REGISTER}
-      defaultTheme="dark"
       footer={<span>Secured with JWT Bearer Auth &amp; Role-Based Access Control</span>}
     />
   );

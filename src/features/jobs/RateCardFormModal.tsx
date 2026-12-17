@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, PanelLeftClose, Pencil, Plus, PlusCircle, Trash2 } from 'lucide-react';
 import { Alert } from '@/components/feedback';
 import { DraftNoticeBanner } from '@/components/common';
 import { Button, Input, Modal, Select, Textarea } from '@/components/ui';
@@ -80,6 +80,7 @@ const getDefaultState = (): RateCardFormState => ({
 
 interface RateCardFormModalProps {
   isOpen: boolean;
+  inline?: boolean;
   editing: RateCardDto | null;
   vehicleTypes: VehicleTypeDto[];
   vehicles: VehicleDto[];
@@ -91,6 +92,7 @@ interface RateCardFormModalProps {
 
 export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
   isOpen,
+  inline = false,
   editing,
   vehicleTypes,
   vehicles,
@@ -272,6 +274,9 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
       }
       invalidateCache('lookup:rate-cards');
       invalidateCache('reports:');
+      if (inline && !isEdit) {
+        setForm(getDefaultState());
+      }
       onSaved();
       onClose();
     } catch (err) {
@@ -281,26 +286,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
     }
   };
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title={isEdit ? 'Edit Multi-Unit Rate Card' : 'Create Multi-Unit Rate Card'}
-      subtitle="Combine multiple billing units under one rate card (e.g., KM + Ton, Acre + Bag + Loaders)."
-      size="lg"
-      isLoading={saving}
-      loadingLabel={isEdit ? 'Updating rate card...' : 'Saving rate card...'}
-      footer={
-        <>
-          <Button type="button" variant="outline" onClick={handleClose} disabled={saving} className="w-full sm:w-auto">
-            {t('Cancel')}
-          </Button>
-          <Button type="submit" form="rate-card-v2-form" isLoading={saving} className="w-full sm:w-auto">
-            {isEdit ? t('Save Changes') : t('Create Rate Card')}
-          </Button>
-        </>
-      }
-    >
+  const formBody = (
       <form id="rate-card-v2-form" onSubmit={handleSubmit} className="space-y-4">
         {!isEdit && (
           <DraftNoticeBanner
@@ -323,8 +309,8 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
             />
           </div>
           <div className="min-w-0">
-            <label className="block text-xs font-medium text-secondary mb-1.5">{t('Applies To Scope')}</label>
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-1 p-1 rounded-xl bg-subtle border border-line">
+            <label className="block text-[13px] font-medium text-ink mb-1.5">{t('Applies To Scope')}</label>
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-1 p-1 rounded-lg bg-subtle border border-line">
               {([
                 ['vehicleType', 'Vehicle Type'],
                 ['vehicle', 'Vehicle'],
@@ -428,10 +414,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
         {/* Dynamic Rate Items */}
         <div className="space-y-2.5 pt-2 border-t border-line">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-semibold text-ink">{t('Billing Rate Lines')}</h4>
-              <p className="text-xs text-secondary">{t('Add one or more unit rates applied together during job billing.')}</p>
-            </div>
+            <h4 className="text-sm font-semibold text-ink">{t('Billing Rate Lines')}</h4>
             <Button type="button" size="sm" variant="outline" onClick={addItem} className="w-full min-[420px]:w-auto">
               <Plus className="w-3.5 h-3.5" />
               {t('Add Unit Line')}
@@ -522,6 +505,75 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
           onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
         />
       </form>
+  );
+
+  if (inline) {
+    if (!isOpen) return null;
+    return (
+      <div className="bg-surface border border-line rounded-xl shadow-card overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-line bg-surface flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {isEdit ? (
+              <Pencil className="w-4 h-4 text-accent-text shrink-0" />
+            ) : (
+              <PlusCircle className="w-4 h-4 text-accent-text shrink-0" />
+            )}
+            <h3 className="text-[15px] font-semibold text-heading truncate">
+              {isEdit ? t('Edit Multi-Unit Rate Card') : t('Add Rate Card')}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="p-1.5 rounded-md text-secondary hover:text-heading hover:bg-elevated transition-colors"
+            title={t('Hide Form')}
+            aria-label={t('Hide Form')}
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="p-4 sm:p-5 space-y-4">
+          {formBody}
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleClose}
+              disabled={saving}
+              className="w-full"
+            >
+              {t('Cancel')}
+            </Button>
+            <Button type="submit" form="rate-card-v2-form" isLoading={saving} className="w-full">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {isEdit ? t('Save Changes') : t('Submit')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={isEdit ? 'Edit Multi-Unit Rate Card' : 'Create Multi-Unit Rate Card'}
+      size="lg"
+      isLoading={saving}
+      loadingLabel={isEdit ? 'Updating rate card...' : 'Saving rate card...'}
+      footer={
+        <>
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={saving} className="w-full sm:w-auto">
+            {t('Cancel')}
+          </Button>
+          <Button type="submit" form="rate-card-v2-form" isLoading={saving} className="w-full sm:w-auto">
+            {isEdit ? t('Save Changes') : t('Create Rate Card')}
+          </Button>
+        </>
+      }
+    >
+      {formBody}
     </Modal>
   );
 };
