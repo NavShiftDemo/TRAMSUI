@@ -278,13 +278,13 @@ export const Select: React.FC<SelectProps> = ({
 
   const handleCreate = async () => {
     if (!onCreateOption || !trimmedSearch || creating) return;
+    setOpen(false);
     setCreating(true);
     try {
       const newVal = await onCreateOption(trimmedSearch);
       if (newVal !== undefined && newVal !== null && String(newVal) !== '') {
         emitChange(newVal);
       }
-      setOpen(false);
       setSearch('');
     } finally {
       setCreating(false);

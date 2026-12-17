@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel } from '@/components/common';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
   implementAssetsService,
@@ -17,7 +17,21 @@ import {
 } from '@/types';
 import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatUpperCodeInput } from '@/utils';
+import { extractErrorMessage } from '@/utils';
+
+function computeNextImplementCode(items: ImplementAssetDto[]): string {
+  let max = 0;
+  for (const item of items) {
+    const code = item.implementCode || '';
+    if (!code.toUpperCase().startsWith('IMP-')) continue;
+    const tail = code.slice(4);
+    if (/^\d+$/.test(tail)) {
+      const num = Number(tail);
+      if (Number.isFinite(num) && num > max) max = num;
+    }
+  }
+  return `IMP-${String(max + 1).padStart(4, '0')}`;
+}
 
 export const ImplementsPage: React.FC = () => {
   const { hasRole } = useAuth();
@@ -38,17 +52,27 @@ export const ImplementsPage: React.FC = () => {
   const [masters, setMasters] = useState<ImplementationMasterDto[]>([]);
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [categories, setCategories] = useState<VehicleCategoryDto[]>([]);
+  const [nextImplementCode, setNextImplementCode] = useState('IMP-0001');
 
   const loadLookups = useCallback(async () => {
     try {
-      const [m, vt, c] = await Promise.all([
+      const [m, vt, c, nextCode] = await Promise.all([
         getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        implementAssetsService
+          .getNextCode()
+          .catch(() =>
+            implementAssetsService
+              .getAll({ pageNumber: 1, pageSize: 100 })
+              .then((r) => computeNextImplementCode(r.items))
+              .catch(() => 'IMP-0001')
+          ),
       ]);
       setMasters(m);
       setVehicleTypes(vt);
       setCategories(c);
+      if (nextCode) setNextImplementCode(nextCode);
     } catch (err) {
       toastError(extractErrorMessage(err, 'Could not load implement lookup options.'));
     }
@@ -69,40 +93,18 @@ export const ImplementsPage: React.FC = () => {
     }
   };
 
-  const handleQuickCreateVehicleType = async (typeName: string): Promise<number | undefined> => {
-    try {
-      let categoryId = categories[0]?.vehicleCategoryId;
-      if (!categoryId) {
-        const catRes = await vehicleCategoriesService.create({
-          categoryName: 'General',
-          description: 'Default category',
-        });
-        if (catRes.data) {
-          categoryId = catRes.data.vehicleCategoryId;
-          invalidate('lookup:vehicle-categories');
-          setCategories((prev) => [...prev, catRes.data!]);
-        }
-      }
-      if (!categoryId) {
-        toastError('Please create a vehicle category first.');
-        return undefined;
-      }
+  const typePromptResolveRef = useRef<((id: number | undefined) => void) | null>(null);
+  const [quickTypePrompt, setQuickTypePrompt] = useState<{ open: boolean; initialName: string }>({
+    open: false,
+    initialName: '',
+  });
 
-      const res = await vehicleTypesService.create({
-        typeName,
-        vehicleCategoryId: categoryId,
-      });
-      const created = res.data;
-      if (!created) return undefined;
-      invalidate('lookup:vehicle-types');
-      setVehicleTypes((prev) => [...prev, created]);
-      toastSuccess(`Vehicle type "${created.typeName}" added.`);
-      return created.vehicleTypeId;
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not create vehicle type.'));
-      return undefined;
-    }
-  };
+  const handleQuickCreateVehicleType = (typeName: string): Promise<number | undefined> =>
+    new Promise((resolve) => {
+      typePromptResolveRef.current?.(undefined);
+      typePromptResolveRef.current = resolve;
+      setQuickTypePrompt({ open: true, initialName: typeName });
+    });
 
   useEffect(() => {
     void loadLookups();
@@ -122,6 +124,7 @@ export const ImplementsPage: React.FC = () => {
           canEdit={canAction('implements', 'Edit')}
           canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
+          onSaved={() => void loadLookups()}
           columns={[
             { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
@@ -134,11 +137,11 @@ export const ImplementsPage: React.FC = () => {
               name: 'implementCode',
               label: 'Implement Code',
               type: 'text',
-              required: true,
-              maxLength: 50,
-              autoCapitalize: 'characters',
-              placeholder: 'e.g. IMP-01',
-              formatOnChange: (v) => formatUpperCodeInput(v, false),
+              defaultValue: nextImplementCode,
+              disabledWhen: () => true,
+              excludeFromPayload: true,
+              excludeFromDraft: true,
+              hint: 'Auto-generated sequentially when saved.',
             },
             { name: 'name', label: 'Display Name', type: 'text', maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },
             {
@@ -223,6 +226,24 @@ export const ImplementsPage: React.FC = () => {
           ]}
         />
       )}
+
+      <QuickCreateVehicleTypeModal
+        isOpen={quickTypePrompt.open}
+        initialTypeName={quickTypePrompt.initialName}
+        categories={categories}
+        onCategoryCreated={(cat) => setCategories((prev) => [...prev, cat])}
+        onSuccess={(created) => {
+          setVehicleTypes((prev) => [...prev, created]);
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(created.vehicleTypeId);
+          typePromptResolveRef.current = null;
+        }}
+        onCancel={() => {
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(undefined);
+          typePromptResolveRef.current = null;
+        }}
+      />
     </div>
   );
 };

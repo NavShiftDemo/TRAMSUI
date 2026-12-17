@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel } from '@/components/common';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
 import { Badge, Tabs } from '@/components/ui';
 import {
   fuelTypesService,
@@ -109,40 +109,18 @@ export const VehiclesPage: React.FC = () => {
     }
   };
 
-  const handleQuickCreateType = async (typeName: string): Promise<number | undefined> => {
-    try {
-      let categoryId = categories[0]?.vehicleCategoryId;
-      if (!categoryId) {
-        const catRes = await vehicleCategoriesService.create({
-          categoryName: 'General',
-          description: 'Default category',
-        });
-        if (catRes.data) {
-          categoryId = catRes.data.vehicleCategoryId;
-          invalidate('lookup:vehicle-categories');
-          setCategories((prev) => [...prev, catRes.data!]);
-        }
-      }
-      if (!categoryId) {
-        toastError('Please create a vehicle category first.');
-        return undefined;
-      }
+  const typePromptResolveRef = useRef<((id: number | undefined) => void) | null>(null);
+  const [quickTypePrompt, setQuickTypePrompt] = useState<{ open: boolean; initialName: string }>({
+    open: false,
+    initialName: '',
+  });
 
-      const res = await vehicleTypesService.create({
-        typeName,
-        vehicleCategoryId: categoryId,
-      });
-      const created = res.data;
-      if (!created) return undefined;
-      invalidate('lookup:vehicle-types');
-      setTypes((prev) => [...prev, created]);
-      toastSuccess(`Vehicle type "${created.typeName}" added.`);
-      return created.vehicleTypeId;
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not create vehicle type.'));
-      return undefined;
-    }
-  };
+  const handleQuickCreateType = (typeName: string): Promise<number | undefined> =>
+    new Promise((resolve) => {
+      typePromptResolveRef.current?.(undefined);
+      typePromptResolveRef.current = resolve;
+      setQuickTypePrompt({ open: true, initialName: typeName });
+    });
 
   const handleQuickCreateBrand = async (brandName: string): Promise<number | undefined> => {
     try {
@@ -414,6 +392,24 @@ export const VehiclesPage: React.FC = () => {
           ]}
         />
       )}
+
+      <QuickCreateVehicleTypeModal
+        isOpen={quickTypePrompt.open}
+        initialTypeName={quickTypePrompt.initialName}
+        categories={categories}
+        onCategoryCreated={(cat) => setCategories((prev) => [...prev, cat])}
+        onSuccess={(created) => {
+          setTypes((prev) => [...prev, created]);
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(created.vehicleTypeId);
+          typePromptResolveRef.current = null;
+        }}
+        onCancel={() => {
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(undefined);
+          typePromptResolveRef.current = null;
+        }}
+      />
     </div>
   );
 };

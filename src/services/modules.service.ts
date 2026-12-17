@@ -143,6 +143,10 @@ export const implementAssetsService = {
     );
     return res.data.data;
   },
+  async getNextCode(): Promise<string> {
+    const res = await api.get<ApiResponse<string>>('/implement-assets/next-code');
+    return res.data.data;
+  },
 };
 
 export const maintenanceTypesService = createCrudService<MaintenanceTypeDto>('/maintenance-types');
