@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Calculator } from 'lucide-react';
-import { CrudPanel } from '@/components/common';
+import { CalendarClock, Calculator, CheckCircle2, Clock, IndianRupee, TrendingDown, Wallet } from 'lucide-react';
+import { CrudPanel, ModuleHeaderBar } from '@/components/common';
 import { Spinner } from '@/components/feedback';
-import { Badge, Button, Input, Modal, Select, Tabs } from '@/components/ui';
+import { Badge, Button, Input, Modal, Select, StatCard, Tabs } from '@/components/ui';
 import {
   accountNumbersService,
   amountTalliesService,
@@ -108,6 +108,7 @@ export const FinancialsPage: React.FC = () => {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [unsettledCrew, setUnsettledCrew] = useState<UnsettledCrewAssignmentDto[]>([]);
+  const [talliesSnapshot, setTalliesSnapshot] = useState<AmountTallyDto[]>([]);
 
   // Salary filter state
   const [filterCrewRole, setFilterCrewRole] = useState('');
@@ -124,12 +125,36 @@ export const FinancialsPage: React.FC = () => {
 
   const loadUnsettledCrew = useCallback(async () => {
     try {
-      const list = await amountTalliesService.getUnsettledCrew();
+      const [list, talliesRes] = await Promise.all([
+        amountTalliesService.getUnsettledCrew(),
+        amountTalliesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items).catch(() => [] as AmountTallyDto[]),
+      ]);
       setUnsettledCrew(list);
+      setTalliesSnapshot(talliesRes);
     } catch {
       setUnsettledCrew([]);
     }
   }, []);
+
+  const payrollStats = useMemo(() => {
+    let salaryBonusTotal = 0;
+    let deductionTotal = 0;
+    talliesSnapshot.forEach((item) => {
+      if (item.transactionType === TransactionType.Fine || item.transactionType === TransactionType.Withdrawal) {
+        deductionTotal += Number(item.amount || 0);
+      } else {
+        salaryBonusTotal += Number(item.amount || 0) + Number(item.incentive || 0);
+      }
+    });
+    const unsettledDue = unsettledCrew.reduce((s, c) => s + Number(c.totalPayable || 0), 0);
+    return {
+      totalEntries: talliesSnapshot.length,
+      salaryBonusTotal,
+      deductionTotal,
+      unsettledCount: unsettledCrew.length,
+      unsettledDue,
+    };
+  }, [talliesSnapshot, unsettledCrew]);
 
   useEffect(() => {
     Promise.all([
@@ -180,8 +205,30 @@ export const FinancialsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Payroll & Accounts"
+        icon={<Wallet className="w-6 h-6" />}
+        action={
+          <Button
+            type="button"
+            size="sm"
+            pill
+            variant="outline"
+            onClick={() => {
+              setProrationData(null);
+              setProrationOpen(true);
+            }}
+          >
+            <Calculator className="w-3.5 h-3.5" />
+            {t('Monthly Pro-ration')}
+          </Button>
+        }
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'tallies' && (
         <CrudPanel<AmountTallyDto>
@@ -195,6 +242,71 @@ export const FinancialsPage: React.FC = () => {
           onSaved={() => {
             void loadUnsettledCrew();
           }}
+          kpiStrip={
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <StatCard
+                label="Tally Entries"
+                value={payrollStats.totalEntries}
+                accent="slate"
+                icon={<IndianRupee className="w-4 h-4" />}
+                subtext={t('Recent payroll ledger')}
+              />
+              <StatCard
+                label="Salary & Incentives"
+                value={formatCurrency(payrollStats.salaryBonusTotal)}
+                accent="emerald"
+                icon={<CheckCircle2 className="w-4 h-4" />}
+                subtext={t('Credits recorded')}
+              />
+              <StatCard
+                label="Fines & Withdrawals"
+                value={formatCurrency(payrollStats.deductionTotal)}
+                accent="danger"
+                icon={<TrendingDown className="w-4 h-4" />}
+                subtext={t('Debits recorded')}
+              />
+              <StatCard
+                label="Pending Settlements"
+                value={payrollStats.unsettledCount}
+                accent="warning"
+                icon={<Clock className="w-4 h-4" />}
+                subtext={formatCurrency(payrollStats.unsettledDue)}
+              />
+            </div>
+          }
+          statusFilter={{
+            variant: 'badges',
+            includeCounts: true,
+            getKey: (r) => String(r.transactionType),
+            pills: [
+              { key: 'all', label: 'All', tone: 'dark' },
+              { key: String(TransactionType.Salary), label: 'Salary', tone: 'green' },
+              { key: String(TransactionType.Bonus), label: 'Bonus', tone: 'blue' },
+              { key: String(TransactionType.Withdrawal), label: 'Withdrawal', tone: 'amber' },
+              { key: String(TransactionType.Fine), label: 'Fine', tone: 'red' },
+            ],
+          }}
+          sortOptions={[
+            {
+              value: 'newest',
+              label: 'Date (Newest)',
+              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            },
+            {
+              value: 'amountDesc',
+              label: 'Amount: High to Low',
+              compare: (a, b) => Number(b.amount || 0) - Number(a.amount || 0),
+            },
+          ]}
+          csvFilename="trams-amount-tallies"
+          csvColumns={[
+            { header: 'Employee', value: (r) => r.userName || `#${r.userId}` },
+            { header: 'Job Key', value: (r) => r.jobKey || '' },
+            { header: 'Type', value: (r) => r.transactionTypeLabel || TransactionType[r.transactionType] },
+            { header: 'Amount', value: (r) => r.amount },
+            { header: 'Incentive', value: (r) => r.incentive ?? 0 },
+            { header: 'Created', value: (r) => r.createdAt },
+          ]}
           columns={[
             { key: 'usr', header: 'Employee / User', render: (r) => <span className="font-medium text-ink">{r.userName || `#${r.userId}`}</span> },
             {
@@ -292,46 +404,44 @@ export const FinancialsPage: React.FC = () => {
           canEdit={canAction('salary_configs', 'Edit')}
           canDelete={canAction('salary_configs', 'Delete')}
           extraQuery={salaryExtraQuery}
-          headerExtra={
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => {
-                setProrationData(null);
-                setProrationOpen(true);
-              }}
-            >
-              <Calculator className="w-3.5 h-3.5" />
-              {t('Monthly Pro-ration')}
-            </Button>
-          }
-          filters={
-            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-              <div className="w-full sm:w-44 min-w-0">
+          filterSlots={[
+            {
+              key: 'crewRole',
+              label: 'Crew Role',
+              node: (
                 <Select
                   compact
+                  pill
                   clearable
                   placeholder="All Crew Roles"
                   value={filterCrewRole}
                   onChange={(e) => setFilterCrewRole(e.target.value)}
                   options={crewRoleOptions}
                 />
-              </div>
-              <div className="w-full sm:w-48 min-w-0">
+              ),
+            },
+            {
+              key: 'salaryBasis',
+              label: 'Pay Basis',
+              node: (
                 <Select
                   compact
+                  pill
                   clearable
                   placeholder="All Pay Bases"
                   value={filterSalaryBasis}
                   onChange={(e) => setFilterSalaryBasis(e.target.value)}
                   options={salaryBasisOptions}
                 />
-              </div>
-              <div className="w-full sm:w-48 min-w-0">
+              ),
+            },
+            {
+              key: 'overrideMode',
+              label: 'Override Mode',
+              node: (
                 <Select
                   compact
+                  pill
                   clearable
                   placeholder="Permanent & Overrides"
                   value={filterOverrideMode}
@@ -341,9 +451,38 @@ export const FinancialsPage: React.FC = () => {
                     { value: 'true', label: 'Temp Overrides Only' },
                   ]}
                 />
-              </div>
-            </div>
-          }
+              ),
+            },
+          ]}
+          activeFilterCount={[filterCrewRole, filterSalaryBasis, filterOverrideMode].filter(Boolean).length}
+          onClearFilters={() => {
+            setFilterCrewRole('');
+            setFilterSalaryBasis('');
+            setFilterOverrideMode('');
+          }}
+          sortOptions={[
+            {
+              value: 'rateDesc',
+              label: 'Rate: High to Low',
+              compare: (a, b) => Number(b.salaryAmount || 0) - Number(a.salaryAmount || 0),
+            },
+            {
+              value: 'nameAsc',
+              label: 'Staff (A–Z)',
+              compare: (a, b) => (a.userName || '').localeCompare(b.userName || ''),
+            },
+          ]}
+          csvFilename="trams-salary-configs"
+          csvColumns={[
+            { header: 'Staff', value: (r) => r.userName || 'Fleet Default' },
+            { header: 'Scope', value: (r) => r.vehicleNumber || r.vehicleTypeName || r.implementCode || 'All Vehicles' },
+            { header: 'Crew Role', value: (r) => formatEnumLabel(r.crewRoleTypeLabel || CrewRoleType[r.crewRoleType]) },
+            { header: 'Pay Basis', value: (r) => formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis]) },
+            { header: 'Amount', value: (r) => r.salaryAmount },
+            { header: 'Default Bata', value: (r) => r.defaultBata ?? 0 },
+            { header: 'Effective From', value: (r) => r.effectiveFrom },
+            { header: 'Effective To', value: (r) => r.effectiveTo || '' },
+          ]}
           columns={[
             {
               key: 'usr',
@@ -370,7 +509,7 @@ export const FinancialsPage: React.FC = () => {
               key: 'typ',
               header: 'Pay Basis',
               render: (r) => (
-                <Badge color="lime">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
+                <Badge color="blue">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
               ),
             },
             {
@@ -528,6 +667,19 @@ export const FinancialsPage: React.FC = () => {
           canCreate={canAction('bank_accounts', 'Create')}
           canEdit={canAction('bank_accounts', 'Edit')}
           canDelete={canAction('bank_accounts', 'Delete')}
+          sortOptions={[
+            { value: 'holderAsc', label: 'Holder Name (A–Z)', compare: (a, b) => (a.userName || '').localeCompare(b.userName || '') },
+            { value: 'bankAsc', label: 'Bank Name (A–Z)', compare: (a, b) => (a.bankName || '').localeCompare(b.bankName || '') },
+          ]}
+          csvFilename="trams-bank-accounts"
+          csvColumns={[
+            { header: 'Account Holder', value: (r) => r.userName || `#${r.userId}` },
+            { header: 'Masked Account', value: (r) => formatMaskedAccountNo(r.accountNo, r.nonencrypted) },
+            { header: 'Bank Name', value: (r) => r.bankName },
+            { header: 'Branch Name', value: (r) => r.branchName },
+            { header: 'IFSC', value: (r) => r.ifsc },
+            { header: 'Mobile', value: (r) => r.mobileNumber },
+          ]}
           mapRowToForm={(row) => ({
             userId: row.userId,
             accountNo: '',
@@ -609,7 +761,6 @@ export const FinancialsPage: React.FC = () => {
         isOpen={prorationOpen}
         onClose={() => setProrationOpen(false)}
         title="Monthly Payroll & Temporary Override Pro-ration"
-        subtitle="Deducts days worked under a temporary Daily Wage override from fixed monthly base pay."
         size="lg"
       >
         <div className="space-y-4">
@@ -671,7 +822,7 @@ export const FinancialsPage: React.FC = () => {
                 </div>
                 <div className="p-2.5 rounded-lg bg-surface border border-line">
                   <p className="text-secondary">{t('Daily Override Days')}</p>
-                  <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
+                  <p className="text-sm font-semibold text-warning-text mt-0.5">
                     {prorationData.dailyWageOverrideDays} / {prorationData.daysInMonth}
                   </p>
                 </div>
@@ -691,7 +842,7 @@ export const FinancialsPage: React.FC = () => {
                 </div>
                 <div className="p-2.5 rounded-lg bg-surface border border-line">
                   <p className="text-secondary">{t('Paid So Far')}</p>
-                  <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                  <p className="text-sm font-semibold text-success-text mt-0.5">
                     {formatCurrency(prorationData.paidSoFar)}
                   </p>
                 </div>

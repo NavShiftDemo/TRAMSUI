@@ -66,14 +66,14 @@ export const Modal: React.FC<ModalProps> = ({
       onClick={(e) => {
         if (closeOnBackdropClick && !isLoading && e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-obsidian/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-sidebar/50 backdrop-blur-[3px]"
     >
       <div
-        className={`w-full ${sizeClasses[size]} bg-surface text-ink rounded-t-2xl sm:rounded-2xl shadow-2xl border border-line flex flex-col max-h-[92dvh] sm:max-h-[88dvh] overflow-hidden`}
+        className={`w-full ${sizeClasses[size]} bg-surface text-ink rounded-t-xl sm:rounded-xl shadow-xl border border-line flex flex-col max-h-[92dvh] sm:max-h-[88dvh] overflow-hidden`}
       >
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-line flex items-start justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-line bg-table-subtle flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 flex-1">
-            <h3 id={titleId} className="text-base font-semibold text-ink break-words leading-snug">
+            <h3 id={titleId} className="text-lg font-semibold text-heading break-words leading-snug">
               {t(title)}
             </h3>
             {subtitle && <p className="text-xs text-secondary mt-0.5 break-words">{t(subtitle)}</p>}
@@ -82,7 +82,7 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center -mr-1 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors shrink-0 disabled:opacity-40"
+            className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center -mr-1 rounded-lg text-secondary hover:text-heading hover:bg-subtle transition-colors shrink-0 disabled:opacity-40"
             aria-label={t('Close modal')}
           >
             <X className="w-4 h-4" />
@@ -91,7 +91,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         <div className="relative flex-1 min-h-0 flex flex-col">
           {isLoading && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/85 backdrop-blur-[2px] p-4">
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/90 p-4">
               <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" speed={1.15} label={t(loadingLabel)} />
             </div>
           )}
@@ -99,7 +99,7 @@ export const Modal: React.FC<ModalProps> = ({
         </div>
 
         {footer && (
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-line bg-elevated sm:rounded-b-2xl flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 border-t border-line bg-table-subtle sm:rounded-b-xl flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 shrink-0">
             {footer}
           </div>
         )}

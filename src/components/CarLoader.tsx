@@ -18,7 +18,7 @@ export interface CarLoaderProps {
 
 export const CarLoader: React.FC<CarLoaderProps> = ({
   label = 'Loading...',
-  accentColor = '#3b82f6',
+  accentColor = 'rgb(var(--trams-accent))',
   speed = 1,
   dark = false,
   fullScreen = false,
@@ -43,35 +43,34 @@ export const CarLoader: React.FC<CarLoaderProps> = ({
     >
       <style>{`
         .car-loader-wrapper {
-          --road-color: #cbd5e1;
-          --dash-color: #64748b;
-          --text-color: #334155;
-          --window-color: #e0f2fe;
-          --wheel-color: #1e293b;
-          --rim-color: #94a3b8;
+          --road-color: rgb(var(--trams-border-strong));
+          --dash-color: rgb(var(--trams-text-secondary));
+          --text-color: rgb(var(--trams-text));
+          --window-color: rgb(var(--trams-accent-soft));
+          --wheel-color: rgb(var(--trams-sidebar));
+          --rim-color: rgb(var(--trams-text-muted));
           display: inline-flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           gap: 14px;
-          font-family: system-ui, -apple-system, sans-serif;
+          font-family: Inter, ui-sans-serif, system-ui, sans-serif;
         }
 
         .car-loader-wrapper.is-dark {
-          --road-color: #334155;
-          --dash-color: #94a3b8;
-          --text-color: #e2e8f0;
-          --window-color: #bae6fd;
-          --wheel-color: #0f172a;
-          --rim-color: #cbd5e1;
+          --road-color: rgb(var(--trams-border-strong));
+          --dash-color: rgb(var(--trams-text-secondary));
+          --text-color: rgb(var(--trams-text));
+          --window-color: rgb(var(--trams-accent-soft));
+          --wheel-color: rgb(var(--trams-obsidian));
+          --rim-color: rgb(var(--trams-text-secondary));
         }
 
         .car-loader-wrapper.is-fullscreen {
           position: fixed;
           inset: 0;
           z-index: 9999;
-          background: ${dark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(255, 255, 255, 0.85)'};
-          backdrop-filter: blur(6px);
+          background: rgb(var(--trams-bg) / 0.9);
         }
 
         .car-stage {

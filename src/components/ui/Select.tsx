@@ -23,6 +23,7 @@ export interface SelectProps {
   searchable?: boolean;
   clearable?: boolean;
   compact?: boolean;
+  pill?: boolean;
   className?: string;
   onCreateOption?: (inputText: string) => Promise<string | number | null | void>;
   children?: React.ReactNode;
@@ -214,6 +215,7 @@ export const Select: React.FC<SelectProps> = ({
   searchable = true,
   clearable = !required,
   compact = false,
+  pill = false,
   className = '',
   onCreateOption,
   children,
@@ -337,10 +339,10 @@ export const Select: React.FC<SelectProps> = ({
   return (
     <div className="w-full min-w-0 flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+        <label htmlFor={fieldId} className="text-[13px] font-medium text-ink leading-snug">
           <span>{t(label)}</span>
           {required && (
-            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+            <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
               *
             </span>
           )}
@@ -368,14 +370,15 @@ export const Select: React.FC<SelectProps> = ({
         onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
-          } ${disabled
-            ? 'bg-subtle text-muted cursor-not-allowed border-line'
+        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border outline-none transition ${
+          pill ? 'rounded-full px-3.5 py-1.5 text-[13px]' : `rounded-lg ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2 text-sm'}`
+        } ${disabled
+            ? 'bg-canvas text-disabled cursor-not-allowed border-line'
             : error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+              ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
               : open
-                ? 'border-accent-border ring-2 ring-accent/40'
-                : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
+                ? 'border-accent ring-2 ring-accent/20'
+                : 'border-input-border hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20'
           } ${className}`}
       >
         <span className={`truncate ${selectedOption ? 'text-ink font-medium' : 'text-muted'}`}>
@@ -404,7 +407,7 @@ export const Select: React.FC<SelectProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+      {error && <span className="text-xs text-danger-text">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -420,7 +423,7 @@ export const Select: React.FC<SelectProps> = ({
               width: pos.width,
               maxHeight: pos.maxHeight,
             }}
-            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 overflow-hidden flex flex-col"
+            className="z-[70] bg-surface border border-line rounded-xl shadow-lg overflow-hidden flex flex-col"
           >
             {(searchable || onCreateOption) && (
               <div className="p-2 border-b border-line bg-elevated">
@@ -437,7 +440,7 @@ export const Select: React.FC<SelectProps> = ({
                     placeholder={
                       t(onCreateOption ? 'Type to search or add new...' : 'Type to filter...')
                     }
-                    className={`w-full pl-8 ${isVoiceSupported ? 'pr-14' : 'pr-7'} py-1.5 text-xs sm:text-sm bg-input-bg border border-input-border rounded-xl text-ink placeholder:text-muted focus:border-accent-border focus:ring-2 focus:ring-accent/40 focus:outline-none`}
+                    className={`w-full pl-8 ${isVoiceSupported ? 'pr-14' : 'pr-7'} py-1.5 text-xs sm:text-sm bg-input-bg border border-input-border rounded-lg text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none`}
                   />
                   <div className="absolute right-2 flex items-center gap-1">
                     {isVoiceSupported && (
@@ -447,8 +450,8 @@ export const Select: React.FC<SelectProps> = ({
                         title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
                         aria-label={t('Voice input')}
                         className={`p-0.5 rounded transition ${isVoiceListening
-                            ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
-                            : 'text-muted hover:text-accent-text'
+                            ? 'bg-danger/15 text-danger-text animate-pulse'
+                            : 'text-secondary hover:text-accent-text'
                           }`}
                       >
                         {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -485,11 +488,11 @@ export const Select: React.FC<SelectProps> = ({
                       type="button"
                       onClick={() => handleSelect(opt)}
                       onMouseEnter={() => setHighlightIdx(idx)}
-                      className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm text-left transition-colors ${isSelected
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm text-left transition-colors ${isSelected
                           ? 'bg-accent-soft text-accent-text font-semibold'
                           : isHighlighted
                             ? 'bg-subtle text-ink'
-                            : 'text-secondary hover:bg-elevated hover:text-ink'
+                            : 'text-ink hover:bg-elevated'
                         }`}
                     >
                       <span className="whitespace-normal break-words leading-snug text-left">{opt.translatedLabel}</span>
@@ -506,9 +509,9 @@ export const Select: React.FC<SelectProps> = ({
                     disabled={creating}
                     onClick={() => void handleCreate()}
                     onMouseEnter={() => setHighlightIdx(filteredOptions.length)}
-                    className={`w-full flex items-center gap-2 px-3 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-left transition-colors ${highlightIdx === filteredOptions.length || filteredOptions.length === 0
+                    className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-left transition-colors ${highlightIdx === filteredOptions.length || filteredOptions.length === 0
                         ? 'bg-accent text-accent-ink'
-                        : 'bg-accent-soft text-accent-text hover:bg-accent/25'
+                        : 'bg-accent-soft text-accent-text hover:bg-accent/20'
                       }`}
                   >
                     {creating ? (
@@ -639,10 +642,10 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   return (
     <div className="w-full min-w-0 flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+        <label htmlFor={fieldId} className="text-[13px] font-medium text-ink leading-snug">
           <span>{t(label)}</span>
           {required && (
-            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+            <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
               *
             </span>
           )}
@@ -670,14 +673,14 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         onKeyDown={handleKeyDown}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full min-h-[42px] flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl px-3 py-2 text-sm outline-none transition ${
+        className={`w-full min-h-[40px] flex items-center justify-between gap-2 text-left bg-input-bg border rounded-lg px-3 py-1.5 text-sm outline-none transition ${
           disabled
-            ? 'bg-subtle text-muted cursor-not-allowed border-line'
+            ? 'bg-canvas text-disabled cursor-not-allowed border-line'
             : error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+              ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
               : open
-                ? 'border-accent-border ring-2 ring-accent/40'
-                : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
+                ? 'border-accent ring-2 ring-accent/20'
+                : 'border-input-border hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20'
         } ${className}`}
       >
         <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5">
@@ -687,7 +690,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
             selectedOptions.map((opt) => (
               <span
                 key={String(opt.value)}
-                className="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-lg bg-accent-soft border border-accent-border text-accent-text text-xs font-semibold"
+                className="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-md bg-accent-soft border border-accent-border text-accent-text text-xs font-medium"
               >
                 <span className="truncate">{opt.translatedLabel}</span>
                 {!disabled && (
@@ -732,7 +735,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+      {error && <span className="text-xs text-danger-text">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -748,7 +751,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
               width: pos.width,
               maxHeight: pos.maxHeight,
             }}
-            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 overflow-hidden flex flex-col"
+            className="z-[70] bg-surface border border-line rounded-xl shadow-lg overflow-hidden flex flex-col"
           >
             {searchable && (
               <div className="p-2 border-b border-line bg-elevated">
@@ -763,7 +766,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                       setHighlightIdx(0);
                     }}
                     placeholder={t('Type to filter...')}
-                    className={`w-full pl-8 ${isVoiceSupported ? 'pr-14' : 'pr-7'} py-1.5 text-xs sm:text-sm bg-input-bg border border-input-border rounded-xl text-ink placeholder:text-muted focus:border-accent-border focus:ring-2 focus:ring-accent/40 focus:outline-none`}
+                    className={`w-full pl-8 ${isVoiceSupported ? 'pr-14' : 'pr-7'} py-1.5 text-xs sm:text-sm bg-input-bg border border-input-border rounded-lg text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none`}
                   />
                   <div className="absolute right-2 flex items-center gap-1">
                     {isVoiceSupported && (
@@ -774,8 +777,8 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                         aria-label={t('Voice input')}
                         className={`p-0.5 rounded transition ${
                           isVoiceListening
-                            ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse'
-                            : 'text-muted hover:text-accent-text'
+                            ? 'bg-danger/15 text-danger-text animate-pulse'
+                            : 'text-secondary hover:text-accent-text'
                         }`}
                       >
                         {isVoiceListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -813,7 +816,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     <button
                       type="button"
                       onClick={handleClearAll}
-                      className="font-semibold text-rose-600 dark:text-rose-400 hover:underline"
+                      className="font-semibold text-danger-text hover:underline"
                     >
                       {t('Clear')}
                     </button>
@@ -839,12 +842,12 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                         aria-selected={isSelected}
                         onClick={() => toggleValue(opt.value)}
                         onMouseEnter={() => setHighlightIdx(idx)}
-                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm text-left transition-colors ${
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm text-left transition-colors ${
                           isSelected
                             ? 'bg-accent-soft text-accent-text font-semibold'
                             : isHighlighted
                               ? 'bg-subtle text-ink'
-                              : 'text-secondary hover:bg-elevated hover:text-ink'
+                              : 'text-ink hover:bg-elevated'
                         }`}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">

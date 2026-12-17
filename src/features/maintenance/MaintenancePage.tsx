@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
+import { Wrench } from 'lucide-react';
+import { CrudPanel, ModuleHeaderBar } from '@/components/common';
+import { Badge, DatePicker, Select, Tabs } from '@/components/ui';
 import {
   maintenanceRecordsService,
   maintenanceTypesService,
@@ -9,7 +10,13 @@ import {
 import { MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
 import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatVehicleOptionLabel, todayInputDate } from '@/utils';
+import {
+  extractErrorMessage,
+  formatVehicleOptionLabel,
+  toApiDateOnly,
+  toInputDateOnly,
+  todayInputDate,
+} from '@/utils';
 
 export const MaintenancePage: React.FC = () => {
   const { hasRole } = useAuth();
@@ -30,6 +37,22 @@ export const MaintenancePage: React.FC = () => {
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [types, setTypes] = useState<MaintenanceTypeDto[]>([]);
+
+  // Maintenance record server filters
+  const [filterVehicleId, setFilterVehicleId] = useState('');
+  const [filterTypeId, setFilterTypeId] = useState('');
+  const [filterFromDate, setFilterFromDate] = useState('');
+  const [filterToDate, setFilterToDate] = useState('');
+
+  const recordsExtraQuery = useMemo(
+    () => ({
+      vehicleId: filterVehicleId ? Number(filterVehicleId) : undefined,
+      maintenanceTypeId: filterTypeId ? Number(filterTypeId) : undefined,
+      fromDate: toApiDateOnly(filterFromDate),
+      toDate: toApiDateOnly(filterToDate),
+    }),
+    [filterVehicleId, filterTypeId, filterFromDate, filterToDate]
+  );
 
   const loadLookups = useCallback(async () => {
     try {
@@ -64,8 +87,15 @@ export const MaintenancePage: React.FC = () => {
   }, [loadLookups, tab]);
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Maintenance"
+        icon={<Wrench className="w-6 h-6" />}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'records' && (
         <CrudPanel<VehicleMaintenanceRecordDto>
@@ -76,6 +106,106 @@ export const MaintenancePage: React.FC = () => {
           canCreate={canAction('maintenance', 'Create')}
           canEdit={canAction('maintenance', 'Edit')}
           canDelete={canAction('maintenance', 'Delete')}
+          extraQuery={recordsExtraQuery}
+          filterSlots={[
+            {
+              key: 'vehicle',
+              label: 'Vehicle',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Vehicles"
+                  value={filterVehicleId}
+                  onChange={(e) => setFilterVehicleId(e.target.value)}
+                  options={vehicles.map((v) => ({
+                    value: v.vehicleId,
+                    label: formatVehicleOptionLabel(v),
+                  }))}
+                />
+              ),
+            },
+            {
+              key: 'type',
+              label: 'Maintenance Type',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Types"
+                  value={filterTypeId}
+                  onChange={(e) => setFilterTypeId(e.target.value)}
+                  options={types.map((t) => ({
+                    value: t.maintenanceTypeId,
+                    label: t.maintenanceName,
+                  }))}
+                />
+              ),
+            },
+            {
+              key: 'fromDate',
+              label: 'From Date',
+              node: (
+                <DatePicker
+                  compact
+                  pill
+                  clearable
+                  placeholder="From Date"
+                  value={filterFromDate}
+                  onChange={setFilterFromDate}
+                />
+              ),
+            },
+            {
+              key: 'toDate',
+              label: 'To Date',
+              node: (
+                <DatePicker
+                  compact
+                  pill
+                  clearable
+                  placeholder="To Date"
+                  value={filterToDate}
+                  onChange={setFilterToDate}
+                />
+              ),
+            },
+          ]}
+          activeFilterCount={[filterVehicleId, filterTypeId, filterFromDate, filterToDate].filter(Boolean).length}
+          onClearFilters={() => {
+            setFilterVehicleId('');
+            setFilterTypeId('');
+            setFilterFromDate('');
+            setFilterToDate('');
+          }}
+          sortOptions={[
+            {
+              value: 'dateDesc',
+              label: 'Service Date (Newest)',
+              compare: (a, b) =>
+                (toInputDateOnly(b.serviceDate) || '').localeCompare(
+                  toInputDateOnly(a.serviceDate) || ''
+                ),
+            },
+            {
+              value: 'readDesc',
+              label: 'Reading: High to Low',
+              compare: (a, b) => Number(b.serviceReading || 0) - Number(a.serviceReading || 0),
+            },
+          ]}
+          csvFilename="trams-maintenance-records"
+          csvColumns={[
+            { header: 'Vehicle', value: (r) => r.vehicleNumber || `#${r.vehicleId}` },
+            { header: 'Service Type', value: (r) => r.maintenanceName || `#${r.maintenanceTypeId}` },
+            { header: 'Service Date', value: (r) => r.serviceDate },
+            { header: 'Reading', value: (r) => r.serviceReading ?? '' },
+            { header: 'Next Reading', value: (r) => r.nextServiceReading ?? '' },
+            { header: 'Performed By', value: (r) => r.servicePerformedBy || '' },
+            { header: 'Provider', value: (r) => r.serviceProviderName || '' },
+            { header: 'Notes', value: (r) => r.description || '' },
+          ]}
           columns={[
             { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
             { key: 'type', header: 'Service Type', render: (r) => <Badge color="amber">{r.maintenanceName || `#${r.maintenanceTypeId}`}</Badge> },
@@ -145,9 +275,33 @@ export const MaintenancePage: React.FC = () => {
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            {
+              value: 'nameAsc',
+              label: 'Name (A–Z)',
+              compare: (a, b) => a.maintenanceName.localeCompare(b.maintenanceName),
+            },
+          ]}
+          csvFilename="trams-maintenance-types"
+          csvColumns={[
+            { header: 'Maintenance Name', value: (r) => r.maintenanceName },
+            { header: 'Scope', value: (r) => (r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Description', value: (r) => r.description || '' },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           columns={[
             { key: 'name', header: 'Maintenance Name', render: (r) => <span className="font-medium text-ink">{r.maintenanceName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}

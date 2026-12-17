@@ -8,7 +8,7 @@ import { CarLoader } from '@/components/CarLoader';
 import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
-import { useToastStore } from '@/store';
+import { isDarkTheme, usePreferencesStore, useToastStore } from '@/store';
 import { TenantRegistrationResponse, VerifyTenantEmailResponse } from '@/types';
 import { extractErrorMessage, formatIndianMobileInput, validateIndianMobile } from '@/utils';
 
@@ -17,6 +17,7 @@ export const RegisterPage: React.FC = () => {
   const { t } = useTranslation();
   const toastSuccess = useToastStore((s) => s.success);
   const toastError = useToastStore((s) => s.error);
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
 
   const [step, setStep] = useState<'form' | 'otp' | 'verified'>('form');
   const [loading, setLoading] = useState(false);
@@ -176,7 +177,7 @@ export const RegisterPage: React.FC = () => {
       {/* Step Progress */}
       <div className="flex items-start sm:items-center justify-between gap-2.5 pb-3.5 mb-3.5 border-b border-line">
         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-xl bg-[#C4F000] text-[#111310] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-accent text-accent-ink flex items-center justify-center shrink-0">
             {step === 'form' ? (
               <Building2 className="w-4 h-4" />
             ) : step === 'otp' ? (
@@ -186,14 +187,14 @@ export const RegisterPage: React.FC = () => {
             )}
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-white leading-snug break-words">
+            <h2 className="text-lg font-semibold text-heading leading-snug break-words">
               {step === 'form'
                 ? t('Organization & Owner Setup')
                 : step === 'otp'
                   ? t('Verify Owner Email')
                   : t('Organization Verified')}
             </h2>
-            <p className="text-xs text-[#A5AAA0] leading-relaxed break-words mt-0.5">
+            <p className="text-xs text-secondary leading-relaxed break-words mt-0.5">
               {step === 'form'
                 ? t('Step 1 of 2 — Enter organization and primary owner account details')
                 : step === 'otp'
@@ -202,7 +203,7 @@ export const RegisterPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold whitespace-nowrap shrink-0 tabular-nums">
+        <span className="px-2.5 py-1 rounded-md bg-subtle text-ink border border-line text-xs font-medium whitespace-nowrap shrink-0 tabular-nums">
           {step === 'form' ? '1 / 2' : step === 'otp' ? '2 / 2' : t('Done')}
         </span>
       </div>
@@ -212,10 +213,10 @@ export const RegisterPage: React.FC = () => {
 
       <div className="relative">
         {loading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-[#0D0D0B]/88 backdrop-blur-[2px] p-4">
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-surface/90 p-4">
             <CarLoader
-              dark
-              accentColor="#C4F000"
+              dark={isDark}
+              accentColor="rgb(var(--trams-accent))"
               speed={1.2}
               label={
                 step === 'form'
@@ -329,7 +330,7 @@ export const RegisterPage: React.FC = () => {
 
           <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-line mt-0.5">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1 text-xs">
-              <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 font-medium text-[#A5AAA0] hover:text-white">
+              <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 font-medium text-secondary hover:text-ink">
                 {t('Already active? Sign in')}
               </Link>
               <button
@@ -340,7 +341,7 @@ export const RegisterPage: React.FC = () => {
                   setCooldown(0);
                   setStep('otp');
                 }}
-                className="inline-flex items-center py-1.5 font-semibold text-[#C4F000] hover:underline"
+                className="inline-flex items-center py-1.5 font-semibold text-accent-text hover:underline"
               >
                 {t('Verify pending OTP →')}
               </button>
@@ -353,12 +354,12 @@ export const RegisterPage: React.FC = () => {
       ) : step === 'otp' ? (
         <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4 max-w-md mx-auto py-2">
           {registeredTenant?.tenantCode && (
-            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl border border-success/30 bg-success/10 p-3 flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                <p className="text-xs font-semibold text-success-text">
                   {t('Auto-Generated Tenant Code')}
                 </p>
-                <p className="font-mono text-sm font-bold text-[#C4F000] select-all break-all">
+                <p className="font-mono text-sm font-bold text-heading select-all break-all">
                   {registeredTenant.tenantCode}
                 </p>
               </div>
@@ -421,13 +422,13 @@ export const RegisterPage: React.FC = () => {
         </form>
       ) : (
         <div className="max-w-md mx-auto py-2 space-y-4">
-          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-3">
+          <div className="rounded-xl border border-success/30 bg-success/10 p-4 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2.5">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                <p className="text-xs font-semibold text-success-text">
                   {t('Auto-Generated Tenant Code')}
                 </p>
-                <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-[#C4F000] tracking-wider select-all break-all">
+                <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-heading tracking-wider select-all break-all">
                   {verifiedTenant?.tenantCode || registeredTenant?.tenantCode || '-'}
                 </p>
               </div>
@@ -449,19 +450,19 @@ export const RegisterPage: React.FC = () => {
               )}
             </div>
 
-            <div className="pt-2 border-t border-emerald-500/20 text-xs text-[#D5D9D1] space-y-1">
+            <div className="pt-2 border-t border-success/20 text-xs text-ink space-y-1">
               {(verifiedTenant?.businessName || registeredTenant?.businessName || form.businessName) && (
                 <p className="break-words">
-                  <span className="text-[#A5AAA0]">{t('Organization')}: </span>
-                  <span className="font-semibold text-white">
+                  <span className="text-secondary">{t('Organization')}: </span>
+                  <span className="font-semibold text-heading">
                     {verifiedTenant?.businessName || registeredTenant?.businessName || form.businessName}
                   </span>
                 </p>
               )}
               {(verifiedTenant?.ownerEmail || form.ownerEmail) && (
                 <p className="break-all">
-                  <span className="text-[#A5AAA0]">{t('Owner Email')}: </span>
-                  <span className="font-semibold text-white">
+                  <span className="text-secondary">{t('Owner Email')}: </span>
+                  <span className="font-semibold text-heading">
                     {verifiedTenant?.ownerEmail || form.ownerEmail}
                   </span>
                 </p>

@@ -15,6 +15,7 @@ export interface DatePickerProps {
   disabled?: boolean;
   clearable?: boolean;
   compact?: boolean;
+  pill?: boolean;
   className?: string;
 }
 
@@ -68,6 +69,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   disabled = false,
   clearable = !required,
   compact = false,
+  pill = false,
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -187,10 +189,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   return (
     <div className="w-full min-w-0 flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+        <label htmlFor={fieldId} className="text-[13px] font-medium text-ink leading-snug">
           <span>{t(label)}</span>
           {required && (
-            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+            <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
               *
             </span>
           )}
@@ -215,14 +217,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
-        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
-          } ${disabled
-            ? 'bg-subtle text-muted cursor-not-allowed border-line'
+        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border ${
+          pill ? 'rounded-full px-3.5 py-1.5 text-[13px]' : `rounded-lg ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2 text-sm'}`
+        } outline-none transition ${disabled
+            ? 'bg-canvas text-disabled cursor-not-allowed border-line'
             : error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+              ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
               : open
-                ? 'border-accent-border ring-2 ring-accent/40'
-                : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
+                ? 'border-accent ring-2 ring-accent/20'
+                : 'border-input-border hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20'
           } ${className}`}
       >
         <span className={`truncate tabular-nums ${displayValue ? 'text-ink font-medium' : 'text-muted'}`}>
@@ -248,7 +251,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+      {error && <span className="text-xs text-danger-text">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -263,7 +266,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               width: pos.width,
               maxHeight: pos.maxHeight,
             }}
-            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 p-3.5 select-none overflow-y-auto"
+            className="z-[70] bg-surface border border-line rounded-xl shadow-lg p-3.5 select-none overflow-y-auto"
           >
             {/* Header Navigation */}
             <div className="flex items-center justify-between gap-1.5 pb-3 border-b border-line">

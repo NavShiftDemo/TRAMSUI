@@ -94,22 +94,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={fieldId}
-            className={`${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-secondary uppercase tracking-wider`}
+            className={`${compact ? 'text-xs' : 'text-[13px]'} font-medium text-ink leading-snug`}
           >
             <span>{t(label)}</span>
             {required && (
-              <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+              <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
                 *
               </span>
             )}
           </label>
         )}
         <div
-          className={`flex items-center gap-2 border rounded-xl px-3 bg-input-bg transition focus-within:ring-2 ${disabled
-              ? 'bg-subtle border-line text-muted'
+          className={`flex items-center gap-2 border rounded-lg px-3 bg-input-bg transition focus-within:ring-2 ${disabled
+              ? 'bg-canvas border-line text-disabled'
               : error
-                ? 'border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/20'
-                : 'border-input-border hover:border-line-strong focus-within:border-accent-border focus-within:ring-accent/40'
+                ? 'border-danger focus-within:border-danger focus-within:ring-danger/20'
+                : 'border-input-border hover:border-line-strong focus-within:border-accent focus-within:ring-accent/20'
             }`}
         >
           {leftIcon}
@@ -127,7 +127,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                 : style
             }
             placeholder={placeholder ? t(placeholder) : undefined}
-            className={`w-full min-w-0 ${compact ? 'py-2 text-xs sm:text-sm' : 'py-2.5 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-muted ${className}`}
+            className={`w-full min-w-0 ${compact ? 'py-2 text-xs sm:text-sm' : 'py-2 text-sm'} text-ink placeholder:text-muted bg-transparent outline-none disabled:text-disabled ${className}`}
             {...props}
           />
           {showVisibilityToggle && (
@@ -136,7 +136,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               onClick={() => setShowPassword((prev) => !prev)}
               title={t(toggleVisibilityText)}
               aria-label={t(toggleVisibilityText)}
-              className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="min-w-[30px] min-h-[30px] inline-flex items-center justify-center p-1.5 rounded-md text-secondary hover:text-ink hover:bg-subtle transition shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -147,9 +147,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               onClick={toggleListening}
               title={isListening ? t('Listening... Speak now') : t('Voice input')}
               aria-label={t('Voice input')}
-              className={`min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1.5 rounded-lg transition shrink-0 ${isListening
-                  ? 'bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 animate-pulse ring-1 ring-rose-300 dark:ring-rose-500/40'
-                  : 'text-muted hover:text-accent-text hover:bg-accent-soft'
+              className={`min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1.5 rounded-md transition shrink-0 ${isListening
+                  ? 'bg-danger/15 text-danger-text animate-pulse ring-1 ring-danger/40'
+                  : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
                 }`}
             >
               {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -157,7 +157,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
           {rightIcon}
         </div>
-        {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+        {error && <span className="text-xs text-danger-text">{t(error)}</span>}
         {!error && hint && <span className="text-xs text-secondary">{t(hint)}</span>}
       </div>
     );
