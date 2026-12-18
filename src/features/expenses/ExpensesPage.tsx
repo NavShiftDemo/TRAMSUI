@@ -16,7 +16,6 @@ import {
   DataTable,
   DraftNoticeBanner,
   FilterToolbarCard,
-  ModuleHeaderBar,
 } from '@/components/common';
 import { Alert } from '@/components/feedback';
 import {
@@ -150,8 +149,8 @@ export const ExpensesPage: React.FC = () => {
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
-      { key: 'expenses', label: 'Expenses', menuKey: 'expenses' },
-      { key: 'categories', label: 'Expense Categories', menuKey: 'expense_categories' },
+      { key: 'expenses', label: 'Expenses', menuKey: 'expenses', icon: <Receipt className="w-4 h-4" /> },
+      { key: 'categories', label: 'Expense Categories', menuKey: 'expense_categories', icon: <Tag className="w-4 h-4" /> },
     ],
     []
   );
@@ -711,39 +710,31 @@ export const ExpensesPage: React.FC = () => {
     }
   };
 
+  const recordExpenseButton = allowCreateExpense ? (
+    <Button
+      size="sm"
+      pill
+      onClick={() => {
+        setEditing(null);
+        setForm(getInitialCreateState());
+        setFieldErrors({});
+        setFormError('');
+        setModalOpen(true);
+      }}
+    >
+      <Plus className="w-4 h-4" />
+      {t('Record Expense')}
+      {hasSavedDraft && (
+        <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
+          Draft
+        </span>
+      )}
+    </Button>
+  ) : null;
+
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Expenses"
-        icon={<Receipt className="w-6 h-6" />}
-        action={
-          tab === 'expenses' && allowCreateExpense ? (
-            <Button
-              size="sm"
-              pill
-              onClick={() => {
-                setEditing(null);
-                setForm(getInitialCreateState());
-                setFieldErrors({});
-                setFormError('');
-                setModalOpen(true);
-              }}
-            >
-              <Plus className="w-4 h-4" />
-              {t('Record Expense')}
-              {hasSavedDraft && (
-                <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
-                  Draft
-                </span>
-              )}
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'expenses' && (
         <div className="space-y-4">
@@ -927,6 +918,7 @@ export const ExpensesPage: React.FC = () => {
               ])
             }
             exportDisabled={(sortedExpensesData?.items?.length ?? 0) === 0}
+            primaryAction={recordExpenseButton}
           />
 
           <DataTable<ExpenseDto>

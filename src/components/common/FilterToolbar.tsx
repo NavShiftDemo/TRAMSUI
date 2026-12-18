@@ -96,6 +96,9 @@ export interface FilterToolbarCardProps {
   /** Optional CSV export trigger. */
   onExport?: () => void;
   exportDisabled?: boolean;
+  /** Primary pill CTA rendered cleanly at the right end of Row 1 (Users & Access format). */
+  primaryAction?: React.ReactNode;
+  secondaryAction?: React.ReactNode;
 }
 
 const BADGE_PILL_STYLES: Record<
@@ -146,6 +149,8 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
   onSortChange,
   onExport,
   exportDisabled = false,
+  primaryAction,
+  secondaryAction,
 }) => {
   const { t } = useTranslation();
   const [localSearch, setLocalSearch] = useState(search);
@@ -181,65 +186,69 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
 
   return (
     <div className="bg-surface border border-line rounded-2xl p-3 sm:p-4 shadow-card space-y-3">
-      {/* Row 1: Pill Search + Status Pills / Quick Select + Sort + Filters Toggle + Export */}
-      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
-        {onSearchChange && (
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder={t(searchPlaceholder)}
-              aria-label={t(searchPlaceholder)}
-              className={`w-full h-10 pl-10 ${
-                isVoiceSupported ? 'pr-9' : localSearch ? 'pr-8' : 'pr-4'
-              } text-sm border border-input-border rounded-full bg-input-bg text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition`}
-            />
-            {localSearch && !isVoiceListening && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLocalSearch('');
-                  onSearchChange('');
-                }}
-                className={`absolute ${
-                  isVoiceSupported ? 'right-8' : 'right-2.5'
-                } top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-heading hover:bg-subtle`}
-                aria-label={t('Clear selection')}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {isVoiceSupported && (
-              <button
-                type="button"
-                onClick={toggleVoiceSearch}
-                title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
-                aria-label={t('Voice input')}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-full transition ${
-                  isVoiceListening
-                    ? 'bg-danger/15 text-danger-text animate-pulse'
-                    : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
-                }`}
-              >
-                {isVoiceListening ? (
-                  <MicOff className="w-3.5 h-3.5" />
-                ) : (
-                  <Mic className="w-3.5 h-3.5" />
-                )}
-              </button>
-            )}
-          </div>
-        )}
+      {/* Row 1: Pill Search | Status Pills | Sort | Filters | Export | Primary CTA */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 flex-1 min-w-0">
+          {onSearchChange && (
+            <div className="relative flex-1 min-w-0 lg:max-w-md">
+              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                placeholder={t(searchPlaceholder)}
+                aria-label={t(searchPlaceholder)}
+                className={`w-full h-10 pl-10 ${
+                  isVoiceSupported ? 'pr-9' : localSearch ? 'pr-8' : 'pr-4'
+                } text-sm border border-input-border rounded-full bg-input-bg text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition`}
+              />
+              {localSearch && !isVoiceListening && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocalSearch('');
+                    onSearchChange('');
+                  }}
+                  className={`absolute ${
+                    isVoiceSupported ? 'right-8' : 'right-2.5'
+                  } top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-heading hover:bg-subtle`}
+                  aria-label={t('Clear selection')}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {isVoiceSupported && (
+                <button
+                  type="button"
+                  onClick={toggleVoiceSearch}
+                  title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
+                  aria-label={t('Voice input')}
+                  className={`absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-full transition ${
+                    isVoiceListening
+                      ? 'bg-danger/15 text-danger-text animate-pulse'
+                      : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
+                  }`}
+                >
+                  {isVoiceListening ? (
+                    <MicOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Mic className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              )}
+            </div>
+          )}
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onSearchChange && statusPills && statusPills.length > 0 && onStatusChange && (
+            <span className="hidden lg:block h-6 w-px bg-line shrink-0" aria-hidden="true" />
+          )}
+
           {/* Status Pills */}
           {statusPills &&
             statusPills.length > 0 &&
             onStatusChange &&
             (statusPillVariant === 'segmented' ? (
-              <div className="inline-flex flex-wrap items-center p-1 rounded-full border border-line bg-elevated gap-0.5 max-w-full">
+              <div className="inline-flex flex-wrap items-center p-1 rounded-full border border-line bg-surface gap-0.5 max-w-full shrink-0">
                 {statusPills.map((pill) => {
                   const active = pill.key === activeStatusKey;
                   return (
@@ -247,7 +256,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                       key={pill.key}
                       type="button"
                       onClick={() => onStatusChange(pill.key)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1 whitespace-nowrap ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1 whitespace-nowrap ${
                         active
                           ? 'bg-accent text-white font-semibold shadow-sm'
                           : 'text-secondary hover:text-heading'
@@ -257,7 +266,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                       {pill.count !== undefined && (
                         <span
                           className={`text-[11px] tabular-nums ${
-                            active ? 'text-white/90' : 'text-muted'
+                            active ? 'text-white/95' : 'text-muted'
                           }`}
                         >
                           ({pill.count})
@@ -268,7 +277,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                 })}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 {statusPills.map((pill) => {
                   const active = pill.key === activeStatusKey;
                   const tone = pill.tone ?? 'dark';
@@ -291,6 +300,18 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                 })}
               </div>
             ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {(onSearchChange || (statusPills && statusPills.length > 0)) &&
+            (quickSelect ||
+              (sortOptions && sortOptions.length > 0) ||
+              hasExpandableFilters ||
+              onExport ||
+              secondaryAction ||
+              primaryAction) && (
+              <span className="hidden xl:block h-6 w-px bg-line mr-0.5 shrink-0" aria-hidden="true" />
+            )}
 
           {/* Quick inline dropdown beside status pills */}
           {quickSelect && (
@@ -358,6 +379,9 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
               <span>{t('Export')}</span>
             </button>
           )}
+
+          {secondaryAction}
+          {primaryAction}
         </div>
       </div>
 

@@ -36,8 +36,6 @@ export const OrganizationsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <CrudPanel<TenantDto>
-        useModuleHeader
-        headerIcon={<Building2 className="w-6 h-6" />}
         title="Organizations"
         addLabel="Add Organization"
         service={tenantsService}

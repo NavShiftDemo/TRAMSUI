@@ -395,6 +395,9 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
               inputMode="decimal"
               min={0}
               step="0.01"
+              enableVoice={false}
+              leftIcon={<span className="text-xs font-semibold text-secondary select-none">₹</span>}
+              className="tabular-nums font-medium"
               placeholder="e.g. 200.00"
               value={form.waitingChargePerHour}
               onChange={(e) => setForm((p) => ({ ...p, waitingChargePerHour: e.target.value }))}
@@ -412,85 +415,101 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
         </div>
 
         {/* Dynamic Rate Items */}
-        <div className="space-y-2.5 pt-2 border-t border-line">
+        <div className="space-y-3 pt-2 border-t border-line">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-ink">{t('Billing Rate Lines')}</h4>
-            <Button type="button" size="sm" variant="outline" onClick={addItem} className="w-full min-[420px]:w-auto">
+            <Button type="button" size="sm" variant="outline" onClick={addItem} className="shrink-0">
               <Plus className="w-3.5 h-3.5" />
               {t('Add Unit Line')}
             </Button>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
             {form.items.map((item, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-xl border border-line bg-elevated grid grid-cols-2 md:grid-cols-12 gap-2.5 items-end"
+                className="p-3.5 rounded-xl border border-line bg-elevated space-y-3"
               >
-                <div className="col-span-2 md:col-span-4 min-w-0">
-                  <Select
-                    compact
-                    clearable={false}
-                    label="Charge Type"
-                    value={item.chargeType}
-                    onChange={(e) => updateItem(idx, { chargeType: e.target.value })}
-                    options={chargeTypeOptions}
-                  />
-                </div>
-                <div className="col-span-1 md:col-span-3 min-w-0">
-                  <Select
-                    compact
-                    clearable={false}
-                    label="Unit"
-                    value={item.unitType}
-                    onChange={(e) => updateItem(idx, { unitType: e.target.value })}
-                    options={unitTypeOptions}
-                  />
-                </div>
-                <div className="col-span-1 md:col-span-2 min-w-0">
-                  <Input
-                    compact
-                    label="Rate"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
-                    required
-                    placeholder="Rate"
-                    value={item.unitRate}
-                    onChange={(e) => updateItem(idx, { unitRate: e.target.value })}
-                  />
-                </div>
-                <div className="col-span-1 md:col-span-2 min-w-0">
-                  <Input
-                    compact
-                    label="Min Units"
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    step="0.01"
-                    placeholder="0"
-                    value={item.minUnits}
-                    onChange={(e) => updateItem(idx, { minUnits: e.target.value })}
-                  />
-                </div>
-                <div className="col-span-1 md:col-span-1 flex items-center justify-end gap-2 pb-1 min-w-0">
-                  <label title={t('Mandatory line')} className="inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={item.isMandatory}
-                      onChange={(e) => updateItem(idx, { isMandatory: e.target.checked })}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-7 min-w-0">
+                    <Select
+                      compact
+                      clearable={false}
+                      label="Charge Type"
+                      value={item.chargeType}
+                      onChange={(e) => updateItem(idx, { chargeType: e.target.value })}
+                      options={chargeTypeOptions}
                     />
-                  </label>
-                  <button
-                    type="button"
-                    disabled={form.items.length <= 1}
-                    onClick={() => removeItem(idx)}
-                    className="p-1.5 rounded-lg text-muted hover:text-danger disabled:opacity-30"
-                    title={t('Remove line')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  </div>
+                  <div className="sm:col-span-5 min-w-0">
+                    <Select
+                      compact
+                      clearable={false}
+                      label="Unit"
+                      value={item.unitType}
+                      onChange={(e) => updateItem(idx, { unitType: e.target.value })}
+                      options={unitTypeOptions}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div className="sm:col-span-5 min-w-0">
+                    <Input
+                      compact
+                      label="Rate"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.01"
+                      required
+                      enableVoice={false}
+                      leftIcon={<span className="text-xs font-semibold text-secondary select-none">₹</span>}
+                      className="tabular-nums font-medium"
+                      placeholder="0.00"
+                      value={item.unitRate}
+                      onChange={(e) => updateItem(idx, { unitRate: e.target.value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-4 min-w-0">
+                    <Input
+                      compact
+                      label="Min Units"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.01"
+                      enableVoice={false}
+                      className="tabular-nums"
+                      placeholder="0"
+                      value={item.minUnits}
+                      onChange={(e) => updateItem(idx, { minUnits: e.target.value })}
+                    />
+                  </div>
+                  <div className="sm:col-span-3 flex items-center justify-between gap-2 pb-1.5 min-w-0">
+                    <label
+                      title={t('Mandatory line')}
+                      className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer select-none"
+                    >
+                      <input
+                        type="checkbox"
+                        className="rounded border-line text-accent focus:ring-accent shrink-0"
+                        checked={item.isMandatory}
+                        onChange={(e) => updateItem(idx, { isMandatory: e.target.checked })}
+                      />
+                      <span>{t('Mandatory')}</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={form.items.length <= 1}
+                      onClick={() => removeItem(idx)}
+                      className="p-1.5 rounded-lg text-muted hover:text-danger-text hover:bg-danger/10 disabled:opacity-30 transition-colors shrink-0"
+                      title={t('Remove line')}
+                      aria-label={t('Remove line')}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -559,7 +578,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
       isOpen={isOpen}
       onClose={handleClose}
       title={isEdit ? 'Edit Multi-Unit Rate Card' : 'Create Multi-Unit Rate Card'}
-      size="lg"
+      size="xl"
       isLoading={saving}
       loadingLabel={isEdit ? 'Updating rate card...' : 'Saving rate card...'}
       footer={
