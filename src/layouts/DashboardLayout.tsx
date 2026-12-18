@@ -282,42 +282,90 @@ export const DashboardLayout: React.FC = () => {
   const renderSidebar = (isCollapsed: boolean) => (
     <div
       className={`trams-sidebar-shell flex flex-col h-full bg-sidebar text-sidebar-text border-r border-sidebar-border transition-all duration-200 ${
-        isCollapsed ? 'w-[68px]' : 'w-56 max-w-[82vw]'
+        isCollapsed ? 'w-[68px]' : 'w-60 max-w-[85vw]'
       }`}
     >
-      {/* Clean Brand Bar (Matching INDEXER Sidebar Header) */}
+      {/* Brand Header */}
       <div
-        className={`h-14 flex items-center shrink-0 border-b border-sidebar-border/70 ${
-          isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        className={`relative h-[72px] flex items-center shrink-0 bg-[#12243B] border-b border-sidebar-border ${
+          isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3.5'
         }`}
       >
-        <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-sidebar-border overflow-hidden shrink-0">
+        <Link
+          to={ROUTES.DASHBOARD}
+          title={isCollapsed ? `${APP_NAME} ERP — Fleet & Accounts Management` : undefined}
+          aria-label={`${APP_NAME} ERP — Fleet & Accounts Management`}
+          className={`group/brand relative flex items-center min-w-0 rounded-lg transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C4F000] ${
+            isCollapsed ? 'justify-center p-1' : 'gap-3 flex-1 py-1 pr-1 hover:bg-white/[0.04]'
+          }`}
+        >
+          <div
+            className={`rounded-full bg-white p-[3px] flex items-center justify-center border border-white/25 transition-colors duration-200 group-hover/brand:border-[#C4F000]/70 overflow-hidden shrink-0 ${
+              isCollapsed ? 'w-9 h-9' : 'w-10 h-10'
+            }`}
+          >
             <img
               src={LOGO_SRC}
               alt={`${APP_NAME} ${t('logo')}`}
               className="w-full h-full object-contain rounded-full"
             />
           </div>
+
           {!isCollapsed && (
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-[17px] font-bold tracking-tight text-white leading-none">
-                {APP_NAME}
-              </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-lime shrink-0" aria-hidden="true" />
+            <div className="min-w-0 flex-1 flex flex-col justify-center">
+              <div className="flex items-center gap-2">
+                <span className="text-[18px] font-bold tracking-[0.06em] leading-none">
+                  <span className="text-[#C4F000]">{APP_NAME.slice(0, 1)}</span>
+                  <span className="text-white">{APP_NAME.slice(1)}</span>
+                </span>
+                <span className="inline-flex items-center px-1.5 py-[2.5px] rounded bg-[#C4F000]/15 border border-[#C4F000]/45 text-[#C4F000] text-[9.5px] font-bold tracking-[0.08em] uppercase leading-none shrink-0">
+                  ERP
+                </span>
+              </div>
+              <p className="mt-1 text-[10.5px] font-medium tracking-[0.01em] text-[#B8C5D6] leading-tight">
+                Fleet &amp; Accounts Management
+              </p>
             </div>
           )}
+
+          {isCollapsed && (
+            <span
+              role="tooltip"
+              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-lg bg-[#12243B] border border-sidebar-border px-3 py-2 text-left shadow-lg opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100 transition-opacity duration-150"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-bold leading-none">
+                <span>
+                  <span className="text-[#C4F000]">{APP_NAME.slice(0, 1)}</span>
+                  <span className="text-white">{APP_NAME.slice(1)}</span>
+                </span>
+                <span className="px-1.5 py-[2px] rounded bg-[#C4F000]/15 border border-[#C4F000]/45 text-[#C4F000] text-[9px] font-bold uppercase">
+                  ERP
+                </span>
+              </span>
+              <span className="mt-1 block text-[10.5px] font-medium text-[#B8C5D6] leading-none">
+                Fleet &amp; Accounts Management
+              </span>
+            </span>
+          )}
         </Link>
+
         {!isCollapsed && (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-sidebar-muted hover:text-white hover:bg-sidebar-hover"
+            className="lg:hidden min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-sidebar-muted hover:text-white hover:bg-sidebar-hover transition-colors shrink-0"
             aria-label={t('Close navigation menu')}
           >
             <X className="w-4 h-4" />
           </button>
         )}
+
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-[#C4F000]/45 ${
+            isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
+          }`}
+        />
       </div>
 
       {/* Accordion Navigation Links */}
