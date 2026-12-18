@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshCw, Trash2, Eye, Building2, ShieldAlert } from 'lucide-react';
-import { DataTable, FilterToolbarCard, ModuleHeaderBar } from '@/components/common';
+import { AlertOctagon, Building2, Database, Eye, HardDrive, History, RefreshCw, Table2, Trash2 } from 'lucide-react';
+import { DataTable, FilterToolbarCard } from '@/components/common';
 import { Badge, Button, Card, Modal, Tabs } from '@/components/ui';
 import { useAuth, usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { systemLogsService } from '@/services/modules.service';
@@ -162,11 +162,11 @@ export const AuditLogsPage: React.FC = () => {
   const pendingCachedCount = cachedErrors.filter((e) => !e.synced).length;
   const tabDefs = useMemo(
     () => [
-      { key: 'audits', label: 'Data Audits', menuKey: 'data_audits', systemOnly: true },
-      { key: 'errors', label: 'Error Logs', menuKey: 'audit_logs' },
-      { key: 'client-cache', label: 'UI Error Cache', menuKey: 'client_error_cache', count: pendingCachedCount },
-      { key: 'logins', label: 'Login History', menuKey: 'login_history' },
-      { key: 'tables', label: 'Table Catalog', menuKey: 'table_catalog' },
+      { key: 'audits', label: 'Data Audits', menuKey: 'data_audits', systemOnly: true, icon: <Database className="w-4 h-4" /> },
+      { key: 'errors', label: 'Error Logs', menuKey: 'audit_logs', icon: <AlertOctagon className="w-4 h-4" /> },
+      { key: 'client-cache', label: 'UI Error Cache', menuKey: 'client_error_cache', count: pendingCachedCount, icon: <HardDrive className="w-4 h-4" /> },
+      { key: 'logins', label: 'Login History', menuKey: 'login_history', icon: <History className="w-4 h-4" /> },
+      { key: 'tables', label: 'Table Catalog', menuKey: 'table_catalog', icon: <Table2 className="w-4 h-4" /> },
     ],
     [pendingCachedCount]
   );
@@ -187,14 +187,7 @@ export const AuditLogsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="System Logs"
-        icon={<ShieldAlert className="w-6 h-6" />}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {canViewDataAudits && tab === 'audits' && (
         <DataAuditsTab onSelectAudit={setSelectedAudit} />

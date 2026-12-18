@@ -76,8 +76,6 @@ export const DriversPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <CrudPanel<DriverOperatorDto>
-        useModuleHeader
-        headerIcon={<UserCheck className="w-6 h-6" />}
         title="Drivers"
         addLabel="Add Driver Profile"
         service={driversService}
