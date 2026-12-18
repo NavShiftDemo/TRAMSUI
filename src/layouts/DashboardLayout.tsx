@@ -237,29 +237,25 @@ export const DashboardLayout: React.FC = () => {
         title={isCollapsed ? t(label) : undefined}
         aria-label={isCollapsed ? t(label) : undefined}
         className={({ isActive }) =>
-          `relative group flex items-center rounded-xl font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${
-            isCollapsed
-              ? 'justify-center w-11 h-10 mx-auto px-0'
-              : nested
-                ? 'gap-2.5 pl-3 pr-3 py-2 text-[13px]'
-                : 'gap-3 px-3 py-2.5 text-[13.5px]'
-          } ${
-            isActive
-              ? 'trams-sidebar-active-item text-sidebar-text font-semibold'
-              : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/80 hover:border-white/[0.07] hover:text-sidebar-text'
+          `relative group flex items-center rounded-xl font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed
+            ? 'justify-center w-11 h-10 mx-auto px-0'
+            : nested
+              ? 'gap-2.5 pl-3 pr-3 py-2 text-[13px]'
+              : 'gap-3 px-3 py-2.5 text-[13.5px]'
+          } ${isActive
+            ? 'trams-sidebar-active-item text-sidebar-text font-semibold'
+            : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/80 hover:border-white/[0.07] hover:text-sidebar-text'
           }`
         }
       >
         {({ isActive }) => (
           <>
             <Icon
-              className={`shrink-0 transition-colors duration-200 ${
-                nested && !isCollapsed ? 'w-[15px] h-[15px]' : 'w-[17px] h-[17px]'
-              } ${
-                isActive
+              className={`shrink-0 transition-colors duration-200 ${nested && !isCollapsed ? 'w-[15px] h-[15px]' : 'w-[17px] h-[17px]'
+                } ${isActive
                   ? 'text-sidebar-active-icon'
                   : 'text-sidebar-muted group-hover:text-sidebar-accent'
-              }`}
+                }`}
             />
             {!isCollapsed && (
               <span className="flex-1 leading-snug truncate">{t(label)}</span>
@@ -285,9 +281,8 @@ export const DashboardLayout: React.FC = () => {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div
-      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${
-        isCollapsed ? 'w-[74px]' : 'w-[244px] max-w-[84vw]'
-      }`}
+      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${isCollapsed ? 'w-[74px]' : 'w-[244px] max-w-[84vw]'
+        }`}
     >
       {/* Theme-Driven Sidebar Surface Backdrop */}
       <div
@@ -297,9 +292,8 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Brand Header */}
       <div
-        className={`trams-sidebar-header relative z-10 h-16 flex items-center shrink-0 border-b ${
-          isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
-        }`}
+        className={`trams-sidebar-header relative z-10 h-16 flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
       >
         <Link
           to={ROUTES.DASHBOARD}
@@ -313,6 +307,7 @@ export const DashboardLayout: React.FC = () => {
               className="w-full h-full object-contain rounded-full"
             />
           </div>
+
           {!isCollapsed && (
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-[18px] font-bold tracking-tight text-sidebar-text leading-none">
@@ -324,7 +319,28 @@ export const DashboardLayout: React.FC = () => {
               />
             </div>
           )}
+
+          {isCollapsed && (
+            <span
+              role="tooltip"
+              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-lg bg-[#12243B] border border-sidebar-border px-3 py-2 text-left shadow-lg opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100 transition-opacity duration-150"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-bold leading-none">
+                <span>
+                  <span className="text-[#C4F000]">{APP_NAME.slice(0, 1)}</span>
+                  <span className="text-white">{APP_NAME.slice(1)}</span>
+                </span>
+                <span className="px-1.5 py-[2px] rounded bg-[#C4F000]/15 border border-[#C4F000]/45 text-[#C4F000] text-[9px] font-bold uppercase">
+                  ERP
+                </span>
+              </span>
+              <span className="mt-1 block text-[10.5px] font-medium text-[#B8C5D6] leading-none">
+                Fleet &amp; Accounts Management
+              </span>
+            </span>
+          )}
         </Link>
+
         {!isCollapsed && (
           <button
             type="button"
@@ -335,15 +351,20 @@ export const DashboardLayout: React.FC = () => {
             <X className="w-4 h-4" />
           </button>
         )}
+
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-[#C4F000]/45 ${isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
+            }`}
+        />
       </div>
 
       {/* Scrollable Navigation */}
       <nav
-        className={`relative z-10 flex-1 py-3.5 ${
-          isCollapsed
+        className={`relative z-10 flex-1 py-3.5 ${isCollapsed
             ? 'px-2 space-y-1 overflow-visible'
             : 'px-3 space-y-1.5 overflow-y-auto trams-sidebar-scroll'
-        }`}
+          }`}
       >
         {visibleDirectItems.map((item) => renderLeafLink(item, isCollapsed, false))}
 
@@ -366,33 +387,29 @@ export const DashboardLayout: React.FC = () => {
                 type="button"
                 onClick={() => toggleGroup(group.id)}
                 aria-expanded={isOpen}
-                className={`group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${
-                  hasActiveChild
+                className={`group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${hasActiveChild
                     ? 'bg-sidebar-hover/75 border-white/[0.08] text-sidebar-text'
                     : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/65 hover:border-white/[0.06] hover:text-sidebar-text'
-                }`}
+                  }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <GroupIcon
-                    className={`w-[17px] h-[17px] shrink-0 transition-colors duration-200 ${
-                      hasActiveChild
+                    className={`w-[17px] h-[17px] shrink-0 transition-colors duration-200 ${hasActiveChild
                         ? 'text-sidebar-active-icon'
                         : 'text-sidebar-muted group-hover:text-sidebar-accent'
-                    }`}
+                      }`}
                   />
                   <span className="truncate">{t(group.title)}</span>
                 </span>
                 <ChevronRight
-                  className={`w-3.5 h-3.5 shrink-0 text-sidebar-muted transition-transform duration-200 ${
-                    isOpen ? 'rotate-90 text-sidebar-accent' : 'group-hover:text-sidebar-text'
-                  }`}
+                  className={`w-3.5 h-3.5 shrink-0 text-sidebar-muted transition-transform duration-200 ${isOpen ? 'rotate-90 text-sidebar-accent' : 'group-hover:text-sidebar-text'
+                    }`}
                 />
               </button>
 
               <div
-                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                  isOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
-                }`}
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                  }`}
               >
                 <div className="overflow-hidden">
                   <div className="ml-5 pl-2.5 py-0.5 space-y-0.5 border-l border-sidebar-accent/25">
@@ -412,9 +429,8 @@ export const DashboardLayout: React.FC = () => {
           onClick={() => void handleLogout()}
           title={isCollapsed ? t('Sign Out') : undefined}
           aria-label={t('Sign Out')}
-          className={`group relative w-full flex items-center rounded-xl text-[13.5px] font-medium border border-transparent text-sidebar-muted hover:bg-danger/20 hover:border-danger/35 hover:text-sidebar-text transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${
-            isCollapsed ? 'justify-center w-11 h-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
-          }`}
+          className={`group relative w-full flex items-center rounded-xl text-[13.5px] font-medium border border-transparent text-sidebar-muted hover:bg-danger/20 hover:border-danger/35 hover:text-sidebar-text transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed ? 'justify-center w-11 h-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
+            }`}
         >
           <LogOut className="w-[17px] h-[17px] shrink-0 text-sidebar-muted group-hover:text-danger-text transition-colors" />
           {!isCollapsed && <span>{t('Sign Out')}</span>}
