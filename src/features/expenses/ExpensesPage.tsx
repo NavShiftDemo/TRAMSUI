@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Calendar,
-  Info,
   Loader2,
   Plus,
   Receipt,
@@ -34,7 +33,6 @@ import {
 import {
   expenseCategoriesService,
   expensesService,
-  implementAssetsService,
   maintenanceRecordsService,
   vehiclesService,
 } from '@/services/modules.service';
@@ -44,7 +42,6 @@ import {
   ExpenseDto,
   ExpenseMutationPayload,
   ExpenseSummaryDto,
-  ImplementAssetDto,
   VehicleDto,
   VehicleMaintenanceRecordDto,
 } from '@/types';
@@ -71,7 +68,6 @@ interface ExpenseFormState {
   isForVehicle: boolean;
   vehicleId: string;
   vehicleMaintenanceRecordId: string;
-  implementAssetId: string;
   vendorName: string;
   billNumber: string;
   description: string;
@@ -92,11 +88,10 @@ function createDefaultExpenseForm(): ExpenseFormState {
     expenseDate: todayInputDate(),
     amount: '',
     paymentMode: 'Cash',
-    // Preserve server default: new expenses default to vehicle-specific
-    isForVehicle: true,
+    // Vehicle association is optional unless the checkbox is ticked
+    isForVehicle: false,
     vehicleId: '',
     vehicleMaintenanceRecordId: '',
-    implementAssetId: '',
     vendorName: '',
     billNumber: '',
     description: '',
@@ -112,7 +107,6 @@ const EXPENSE_DRAFT_KEYS: readonly (keyof ExpenseFormState)[] = [
   'isForVehicle',
   'vehicleId',
   'vehicleMaintenanceRecordId',
-  'implementAssetId',
   'vendorName',
   'billNumber',
   'description',
@@ -130,17 +124,10 @@ function mapExpenseToForm(row: ExpenseDto): ExpenseFormState {
     vehicleId: isForVehicle && row.vehicleId ? String(row.vehicleId) : '',
     vehicleMaintenanceRecordId:
       isForVehicle && row.vehicleMaintenanceRecordId ? String(row.vehicleMaintenanceRecordId) : '',
-    implementAssetId: '',
     vendorName: row.vendorName || '',
     billNumber: row.billNumber || '',
     description: row.description || '',
   };
-}
-
-function formatImplementOptionLabel(item: ImplementAssetDto): string {
-  const namePart = item.name ? ` - ${item.name}` : '';
-  const masterPart = item.implementationName ? ` (${item.implementationName})` : '';
-  return `${item.implementCode}${namePart}${masterPart}`;
 }
 
 export const ExpensesPage: React.FC = () => {
@@ -219,11 +206,6 @@ export const ExpensesPage: React.FC = () => {
   const [maintError, setMaintError] = useState('');
   const maintReqSeqRef = useRef(0);
 
-  // Implement Asset lookup state (for Vehicle Specific Expense = FALSE)
-  const [implementAssets, setImplementAssets] = useState<ImplementAssetDto[]>([]);
-  const [loadingImplements, setLoadingImplements] = useState(false);
-  const [implementsError, setImplementsError] = useState('');
-
   const loadSummaryAndCategories = useCallback(async () => {
     try {
       const [cats, sum, vehs, snap] = await Promise.all([
@@ -259,23 +241,6 @@ export const ExpensesPage: React.FC = () => {
       setVehiclesError(extractErrorMessage(err, 'Could not load active vehicles.'));
     } finally {
       setLoadingVehicles(false);
-    }
-  }, []);
-
-  const fetchActiveImplements = useCallback(async () => {
-    setLoadingImplements(true);
-    setImplementsError('');
-    try {
-      const res = await implementAssetsService.getAllByFilter({ pageNumber: 1, pageSize: 100 });
-      const activeOnly = (res.items || []).filter(
-        (item) => item.status !== AssetStatus.Inactive
-      );
-      setImplementAssets(activeOnly);
-    } catch (err) {
-      setImplementAssets([]);
-      setImplementsError(extractErrorMessage(err, 'Could not load active implement assets.'));
-    } finally {
-      setLoadingImplements(false);
     }
   }, []);
 
@@ -407,12 +372,6 @@ export const ExpensesPage: React.FC = () => {
     void fetchActiveVehicles();
   }, [modalOpen, form.isForVehicle, activeTenantId, fetchActiveVehicles]);
 
-  // Fetch implement assets whenever Implement mode is active inside the modal
-  useEffect(() => {
-    if (!modalOpen || form.isForVehicle) return;
-    void fetchActiveImplements();
-  }, [modalOpen, form.isForVehicle, activeTenantId, fetchActiveImplements]);
-
   // Fetch maintenance records strictly for the selected vehicle
   useEffect(() => {
     if (!modalOpen || !form.isForVehicle || !form.vehicleId) {
@@ -490,13 +449,11 @@ export const ExpensesPage: React.FC = () => {
       isForVehicle: checked,
       vehicleId: checked ? prev.vehicleId : '',
       vehicleMaintenanceRecordId: checked ? prev.vehicleMaintenanceRecordId : '',
-      implementAssetId: checked ? '' : prev.implementAssetId,
     }));
     setFieldErrors((prev) => {
       const next = { ...prev };
       delete next.vehicleId;
       delete next.vehicleMaintenanceRecordId;
-      delete next.implementAssetId;
       return next;
     });
     setFormError('');
@@ -555,15 +512,6 @@ export const ExpensesPage: React.FC = () => {
     return opts;
   }, [maintRecords, editing, form.vehicleId]);
 
-  const implementOptions = useMemo(
-    () =>
-      implementAssets.map((item) => ({
-        value: item.implementAssetId,
-        label: formatImplementOptionLabel(item),
-      })),
-    [implementAssets]
-  );
-
   const validateExpenseForm = (): boolean => {
     const errors: Record<string, string> = {};
 
@@ -605,11 +553,6 @@ export const ExpensesPage: React.FC = () => {
       if (!form.vehicleId || Number.isNaN(vehNum) || vehNum <= 0) {
         errors.vehicleId = 'Select an active vehicle for this expense.';
       }
-    } else {
-      const isEditingExistingGeneral = Boolean(editing && !editing.isForVehicle && !form.implementAssetId);
-      if (!isEditingExistingGeneral && !form.implementAssetId) {
-        errors.implementAssetId = 'Select an implement asset.';
-      }
     }
 
     if (form.vendorName.trim().length > 150) {
@@ -637,20 +580,6 @@ export const ExpensesPage: React.FC = () => {
     setFormError('');
 
     if (!validateExpenseForm()) return;
-
-    // Backend API limitation check:
-    // POST /api/expenses & PUT /api/expenses/{id} only support vehicleId and vehicleMaintenanceRecordId.
-    // Implement-specific expense associations cannot be persisted yet; do not fake success.
-    const isEditingLegacyGeneralExpense = Boolean(
-      editing && !editing.isForVehicle && !form.implementAssetId
-    );
-    if (!form.isForVehicle && !isEditingLegacyGeneralExpense) {
-      const unsupportedMsg =
-        'Cannot save implement-specific expense: the current backend expense API (/api/expenses) does not support Implement Asset or Implement Maintenance associations yet. Enable "Vehicle Specific Expense" to log a vehicle expense.';
-      setFormError(unsupportedMsg);
-      toastError(unsupportedMsg);
-      return;
-    }
 
     const payload: ExpenseMutationPayload = {
       expenseCategoryId: Number(form.expenseCategoryId),
@@ -1094,18 +1023,18 @@ export const ExpensesPage: React.FC = () => {
                             {t('Vehicle Specific Expense')}
                           </span>
                           <Badge color={form.isForVehicle ? 'blue' : 'slate'}>
-                            {form.isForVehicle ? t('Vehicle & Maintenance') : t('Implement Mode')}
+                            {form.isForVehicle ? t('Vehicle & Maintenance') : t('General Expense')}
                           </Badge>
                         </div>
                         <p className="text-[11px] text-secondary mt-0.5 leading-relaxed">
                           {form.isForVehicle
                             ? t('Checked: Link this expense to an active vehicle and an optional maintenance record.')
-                            : t('Unchecked: Switch to implement asset association instead of a vehicle.')}
+                            : t('Optional: Leave unchecked for general expenses without linking a vehicle.')}
                         </p>
                       </div>
                     </label>
 
-                    {form.isForVehicle ? (
+                    {form.isForVehicle && (
                       <div className="space-y-3">
                         <div className="min-w-0 space-y-1.5">
                           <Select
@@ -1207,51 +1136,6 @@ export const ExpensesPage: React.FC = () => {
                                 <span>{t('No maintenance records found for the selected vehicle.')}</span>
                               </p>
                             )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className="min-w-0 space-y-1.5">
-                          <Select
-                            id="expense-implement-asset"
-                            label="Implement Asset"
-                            required={!editing || editing.isForVehicle}
-                            searchable
-                            clearable
-                            disabled={loadingImplements}
-                            placeholder={
-                              loadingImplements
-                                ? t('Loading implement assets...')
-                                : implementOptions.length === 0
-                                  ? t('No active implement assets found')
-                                  : t('Select Implement Asset')
-                            }
-                            error={fieldErrors.implementAssetId}
-                            value={form.implementAssetId}
-                            options={implementOptions}
-                            onChange={(e) => {
-                              setForm((prev) => ({ ...prev, implementAssetId: e.target.value }));
-                              clearFieldError('implementAssetId');
-                            }}
-                          />
-                          {!loadingImplements && implementsError && (
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
-                              <span>{implementsError}</span>
-                              <button
-                                type="button"
-                                onClick={() => void fetchActiveImplements()}
-                                className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                                {t('Retry')}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="rounded-lg border border-line bg-elevated px-3 py-2 text-xs text-secondary flex items-start gap-2">
-                          <Info className="w-3.5 h-3.5 text-accent-text shrink-0 mt-0.5" />
-                          <span>{t('The backend does not expose implement maintenance records yet. No implement maintenance dropdown is available.')}</span>
                         </div>
                       </div>
                     )}
