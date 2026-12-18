@@ -487,6 +487,9 @@ export interface ExpenseDto {
   isForVehicle: boolean;
   vehicleId?: number | null;
   vehicleNumber?: string | null;
+  implementAssetId?: number | null;
+  implementCode?: string | null;
+  implementName?: string | null;
   vehicleMaintenanceRecordId?: number | null;
   expenseDate: string;
   title: string;
@@ -502,6 +505,7 @@ export interface ExpenseMutationPayload {
   expenseCategoryId: number;
   isForVehicle: boolean;
   vehicleId: number | null;
+  implementAssetId: number | null;
   vehicleMaintenanceRecordId: number | null;
   expenseDate: string;
   title: string;
