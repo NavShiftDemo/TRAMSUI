@@ -993,6 +993,13 @@ export interface CachedClientError {
 
 export type AppLanguage = 'en' | 'ta' | 'hi';
 export type AppTheme =
+  | 'corporate-blue'
+  | 'glass-curve'
+  | 'aurora-indigo'
+  | 'industrial-lime'
+  | 'forest-green'
+  | 'minimal-slate'
+  | 'midnight-teal'
   | 'light'
   | 'corporate-slate'
   | 'ocean-teal'

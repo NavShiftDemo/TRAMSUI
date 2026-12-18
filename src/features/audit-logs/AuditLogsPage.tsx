@@ -428,7 +428,7 @@ export const AuditLogsPage: React.FC = () => {
         {selectedError && (
           <div className="space-y-3 text-xs">
             <p className="font-semibold text-danger-text">{selectedError.errorMessage}</p>
-            <pre className="p-3 bg-sidebar text-white border border-sidebar-border rounded-xl overflow-auto max-h-80 font-mono">
+            <pre className="p-3 bg-sidebar text-sidebar-text border border-sidebar-border rounded-xl overflow-auto max-h-80 font-mono">
               {selectedError.stackTrace || t('No stack trace captured.')}
             </pre>
           </div>

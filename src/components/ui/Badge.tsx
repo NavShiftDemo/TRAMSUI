@@ -15,7 +15,7 @@ const colorClasses: Record<BadgeColor, string> = {
   red: 'bg-danger text-white border-transparent',
   amber: 'bg-warning/20 text-warning-text border-warning/35',
   info: 'bg-accent-soft text-accent-text border-accent-border',
-  blue: 'bg-accent text-white border-transparent',
+  blue: 'bg-accent text-accent-ink border-transparent',
   orange: 'bg-orange text-white border-transparent',
   lime: 'bg-accent-soft text-accent-text border-accent-border',
   slate: 'bg-subtle text-ink border-line',

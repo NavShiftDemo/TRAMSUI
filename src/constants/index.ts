@@ -100,3 +100,14 @@ export const IS_NGROK_API =
   (typeof window !== 'undefined' &&
     API_BASE_URL.startsWith('/') &&
     /ngrok/i.test(window.location.hostname));
+
+export {
+  ALL_THEMES,
+  CLASSIC_THEMES,
+  DARK_THEMES,
+  DEFAULT_THEME,
+  SAAS_THEMES,
+  VALID_THEMES,
+  resolveThemeDefinition,
+  type ThemeDefinition,
+} from './themes';

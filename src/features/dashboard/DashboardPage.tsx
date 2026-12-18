@@ -122,7 +122,7 @@ export const DashboardPage: React.FC = () => {
       header: 'Vehicle',
       render: (r) => (
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-accent text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-full bg-accent text-accent-ink text-[11px] font-bold inline-flex items-center justify-center shrink-0">
             {(r.vehicleNumber || 'V').slice(0, 2).toUpperCase()}
           </span>
           <span className="font-mono text-xs font-semibold text-heading">{r.vehicleNumber}</span>
@@ -387,7 +387,7 @@ export const DashboardPage: React.FC = () => {
               </Link>
               <Link
                 to={ROUTES.JOBS}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent text-accent-ink text-xs font-semibold hover:bg-accent-hover transition-colors"
               >
                 <Eye className="w-3 h-3" />
                 {t('View All')}
@@ -547,14 +547,14 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center gap-1.5 shrink-0">
               <Link
                 to={ROUTES.EXPENSES}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent text-accent-ink text-xs font-semibold hover:bg-accent-hover transition-colors"
               >
                 <Eye className="w-3 h-3" />
                 {t('View All')}
               </Link>
               <Link
                 to={ROUTES.EXPENSES}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning text-heading text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning text-obsidian text-xs font-semibold hover:opacity-90 transition-opacity"
               >
                 <Plus className="w-3 h-3" />
                 {t('Add')}
@@ -624,7 +624,7 @@ export const DashboardPage: React.FC = () => {
                   onClick={() => setActivityTab(opt.key)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
                     active
-                      ? 'bg-accent text-white font-semibold'
+                      ? 'bg-accent text-accent-ink font-semibold'
                       : 'text-secondary hover:text-heading hover:bg-surface'
                   }`}
                 >
@@ -632,7 +632,7 @@ export const DashboardPage: React.FC = () => {
                   {opt.count !== undefined && (
                     <span
                       className={`px-1.5 py-0.2 rounded text-[10px] tabular-nums ${
-                        active ? 'bg-white/20 text-white' : 'bg-subtle text-secondary'
+                        active ? 'bg-accent-ink/15 text-accent-ink' : 'bg-subtle text-secondary'
                       }`}
                     >
                       {opt.count}
