@@ -2,7 +2,6 @@ import React from 'react';
 import { CheckCircle2, Copy, X } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useToastStore } from '@/store';
-import { Button } from '../ui';
 
 interface GeneratedCodeBannerProps {
   title: string;
@@ -35,22 +34,22 @@ export const GeneratedCodeBanner: React.FC<GeneratedCodeBannerProps> = ({
   };
 
   return (
-    <div className="bg-emerald-50/90 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-start gap-3 min-w-0">
-        <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">
+    <div className="trams-sidebar-shell bg-sidebar text-white border border-sidebar-border rounded-xl px-4 py-3.5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-start sm:items-center gap-3 min-w-0">
+        <div className="w-9 h-9 rounded-full bg-brand-lime text-obsidian inline-flex items-center justify-center shrink-0">
           <CheckCircle2 className="w-5 h-5" />
         </div>
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
+            <p className="text-sm font-semibold text-white">
               {t(title)}
             </p>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface border border-emerald-300 dark:border-emerald-500/40 font-mono text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 select-all">
+            <span className="inline-flex items-center max-w-full break-all px-2.5 py-0.5 rounded-md bg-sidebar-active border border-brand-lime/40 font-mono text-xs sm:text-sm font-bold text-brand-lime select-all">
               {code}
             </span>
           </div>
           {details && (
-            <p className="text-xs text-emerald-800/90 dark:text-emerald-200/90 break-words">
+            <p className="text-xs text-sidebar-muted break-words">
               {details}
             </p>
           )}
@@ -58,19 +57,18 @@ export const GeneratedCodeBanner: React.FC<GeneratedCodeBannerProps> = ({
       </div>
 
       <div className="flex items-center justify-end gap-2 shrink-0 w-full sm:w-auto">
-        <Button
-          size="sm"
-          variant="outline"
+        <button
+          type="button"
           onClick={() => void handleCopy()}
-          className="border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-sidebar text-xs font-semibold hover:bg-subtle transition-colors"
         >
           <Copy className="w-3.5 h-3.5" />
           {t(copyLabel)}
-        </Button>
+        </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-2 rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors"
+          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center p-1.5 rounded-lg text-sidebar-muted hover:text-white hover:bg-sidebar-hover transition-colors"
           aria-label={t('Dismiss notification')}
         >
           <X className="w-4 h-4" />

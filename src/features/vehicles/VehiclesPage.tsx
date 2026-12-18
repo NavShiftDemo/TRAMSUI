@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar, CheckCircle2, Fuel, Gauge, Layers, Truck, Wrench, X } from 'lucide-react';
+import { CrudPanel, DetailProfileLayout, ModuleHeaderBar, QuickCreateVehicleTypeModal } from '@/components/common';
+import { Badge, Button, StatCard, Tabs } from '@/components/ui';
 import {
   fuelTypesService,
   vehicleBrandsService,
@@ -18,7 +19,7 @@ import {
   VehicleMasterStatus,
   VehicleTypeDto,
 } from '@/types';
-import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -51,7 +52,9 @@ const assetStatusOptions = [
 export const VehiclesPage: React.FC = () => {
   const { hasRole } = useAuth();
   const { canAction } = usePermissions();
+  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
+  const [inspectedVehicle, setInspectedVehicle] = useState<VehicleDto | null>(null);
   const tabDefs = useMemo(
     () => [
       { key: 'vehicles', label: 'Vehicles', menuKey: 'vehicles' },
@@ -72,23 +75,47 @@ export const VehiclesPage: React.FC = () => {
   const [types, setTypes] = useState<VehicleTypeDto[]>([]);
   const [brands, setBrands] = useState<VehicleBrandDto[]>([]);
   const [fuels, setFuels] = useState<FuelTypeDto[]>([]);
+  const [allVehiclesLookup, setAllVehiclesLookup] = useState<VehicleDto[]>([]);
+  const [vehicleStatusFilterKey, setVehicleStatusFilterKey] = useState('all');
 
   const loadLookups = useCallback(async () => {
     try {
-      const [cats, typs, brds, fls] = await Promise.all([
+      const [cats, typs, brds, fls, vehs] = await Promise.all([
         getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-brands', () => vehicleBrandsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:fuel-types', () => fuelTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleDto[]),
       ]);
       setCategories(cats);
       setTypes(typs);
       setBrands(brds);
       setFuels(fls);
+      setAllVehiclesLookup(vehs);
     } catch (err) {
       toastError(extractErrorMessage(err, 'Could not load vehicle master options.'));
     }
   }, [getOrFetch, toastError]);
+
+  const vehicleStats = useMemo(() => {
+    const readyCount = allVehiclesLookup.filter(
+      (v) => v.vehicleStatus === AssetStatus.Active || v.vehicleStatus === AssetStatus.Available
+    ).length;
+    const assignedCount = allVehiclesLookup.filter(
+      (v) => v.vehicleStatus === AssetStatus.Assigned
+    ).length;
+    const maintCount = allVehiclesLookup.filter(
+      (v) => v.vehicleStatus === AssetStatus.Maintenance || v.vehicleStatus === AssetStatus.Inactive
+    ).length;
+    const implementCapableCount = allVehiclesLookup.filter((v) => v.isImplement).length;
+    return {
+      total: allVehiclesLookup.length,
+      readyCount,
+      assignedCount,
+      maintCount,
+      implementCapableCount,
+    };
+  }, [allVehiclesLookup]);
 
   useEffect(() => {
     void loadLookups();
@@ -109,40 +136,18 @@ export const VehiclesPage: React.FC = () => {
     }
   };
 
-  const handleQuickCreateType = async (typeName: string): Promise<number | undefined> => {
-    try {
-      let categoryId = categories[0]?.vehicleCategoryId;
-      if (!categoryId) {
-        const catRes = await vehicleCategoriesService.create({
-          categoryName: 'General',
-          description: 'Default category',
-        });
-        if (catRes.data) {
-          categoryId = catRes.data.vehicleCategoryId;
-          invalidate('lookup:vehicle-categories');
-          setCategories((prev) => [...prev, catRes.data!]);
-        }
-      }
-      if (!categoryId) {
-        toastError('Please create a vehicle category first.');
-        return undefined;
-      }
+  const typePromptResolveRef = useRef<((id: number | undefined) => void) | null>(null);
+  const [quickTypePrompt, setQuickTypePrompt] = useState<{ open: boolean; initialName: string }>({
+    open: false,
+    initialName: '',
+  });
 
-      const res = await vehicleTypesService.create({
-        typeName,
-        vehicleCategoryId: categoryId,
-      });
-      const created = res.data;
-      if (!created) return undefined;
-      invalidate('lookup:vehicle-types');
-      setTypes((prev) => [...prev, created]);
-      toastSuccess(`Vehicle type "${created.typeName}" added.`);
-      return created.vehicleTypeId;
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not create vehicle type.'));
-      return undefined;
-    }
-  };
+  const handleQuickCreateType = (typeName: string): Promise<number | undefined> =>
+    new Promise((resolve) => {
+      typePromptResolveRef.current?.(undefined);
+      typePromptResolveRef.current = resolve;
+      setQuickTypePrompt({ open: true, initialName: typeName });
+    });
 
   const handleQuickCreateBrand = async (brandName: string): Promise<number | undefined> => {
     try {
@@ -181,7 +186,7 @@ export const VehiclesPage: React.FC = () => {
   );
 
   const scopeBadge = (tenantId?: number) => (
-    <Badge color={tenantId === 0 ? 'lime' : 'slate'}>
+    <Badge color={tenantId === 0 ? 'blue' : 'slate'}>
       {tenantId === 0 ? 'All Tenants' : 'Organization'}
     </Badge>
   );
@@ -189,26 +194,194 @@ export const VehiclesPage: React.FC = () => {
   const canModifyRow = (tenantId?: number) => isDeveloper || tenantId !== 0;
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Vehicles"
+        icon={<Truck className="w-6 h-6" />}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'vehicles' && (
-        <CrudPanel<VehicleDto>
-          title="Vehicles"
-          addLabel="Add Vehicle"
-          service={vehiclesService}
-          rowKey={(r) => r.vehicleId}
-          canCreate={canAction('vehicles', 'Create')}
-          canEdit={canAction('vehicles', 'Edit')}
-          canDelete={canAction('vehicles', 'Delete')}
-          cacheInvalidatePrefix="lookup:vehicles"
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <StatCard
+              label="Total Vehicles"
+              value={vehicleStats.total}
+              accent="slate"
+              icon={<Truck className="w-4 h-4" />}
+              subtext={`${vehicleStats.assignedCount} ${t('Assigned')}`}
+              active={vehicleStatusFilterKey === 'all'}
+              onClick={() => setVehicleStatusFilterKey('all')}
+            />
+            <StatCard
+              label="Active Fleet"
+              value={vehicleStats.readyCount}
+              accent="emerald"
+              icon={<CheckCircle2 className="w-4 h-4" />}
+              subtext={t('Active & Available')}
+              active={vehicleStatusFilterKey === String(AssetStatus.Active)}
+              onClick={() =>
+                setVehicleStatusFilterKey((prev) =>
+                  prev === String(AssetStatus.Active) ? 'all' : String(AssetStatus.Active)
+                )
+              }
+            />
+            <StatCard
+              label="Maintenance / Inactive"
+              value={vehicleStats.maintCount}
+              accent="warning"
+              icon={<Wrench className="w-4 h-4" />}
+              subtext={t('Out of dispatch')}
+              active={vehicleStatusFilterKey === String(AssetStatus.Maintenance)}
+              onClick={() =>
+                setVehicleStatusFilterKey((prev) =>
+                  prev === String(AssetStatus.Maintenance)
+                    ? 'all'
+                    : String(AssetStatus.Maintenance)
+                )
+              }
+            />
+            <StatCard
+              label="Supports Implements"
+              value={vehicleStats.implementCapableCount}
+              accent="blue"
+              icon={<Layers className="w-4 h-4" />}
+              subtext={t('Attachment capable')}
+            />
+          </div>
+
+          {inspectedVehicle && (
+            <DetailProfileLayout
+              initials={(inspectedVehicle.vehicleNumber || 'VH').slice(0, 2).toUpperCase()}
+              title={inspectedVehicle.vehicleNumber}
+              subtitle={[inspectedVehicle.brandName, inspectedVehicle.modelName, inspectedVehicle.typeName].filter(Boolean).join(' • ') || t('Registered Asset')}
+              statusText={inspectedVehicle.vehicleStatusLabel || AssetStatus[inspectedVehicle.vehicleStatus]}
+              statusColor={
+                inspectedVehicle.vehicleStatus === AssetStatus.Active || inspectedVehicle.vehicleStatus === AssetStatus.Available
+                  ? 'green'
+                  : inspectedVehicle.vehicleStatus === AssetStatus.Maintenance
+                    ? 'amber'
+                    : 'red'
+              }
+              metaChips={[
+                { label: inspectedVehicle.ownershipTypeLabel || OwnerShipType[inspectedVehicle.ownershipType], icon: <Truck className="w-3 h-3 text-secondary" /> },
+                ...(inspectedVehicle.fuelName ? [{ label: inspectedVehicle.fuelName, icon: <Fuel className="w-3 h-3 text-secondary" /> }] : []),
+                ...(inspectedVehicle.currentKilometers != null ? [{ label: `${inspectedVehicle.currentKilometers.toLocaleString()} ${t('km/hr')}`, icon: <Gauge className="w-3 h-3 text-secondary" /> }] : []),
+              ]}
+              action={
+                <Button size="sm" variant="outline" onClick={() => setInspectedVehicle(null)}>
+                  <X className="w-3.5 h-3.5" />
+                  {t('Close modal')}
+                </Button>
+              }
+              sections={[
+                {
+                  title: 'Asset Specification',
+                  icon: <Truck className="w-4 h-4" />,
+                  fields: [
+                    { label: 'Vehicle Number', value: <span className="font-mono">{inspectedVehicle.vehicleNumber}</span> },
+                    { label: 'Vehicle Type', value: inspectedVehicle.typeName || '-' },
+                    { label: 'Brand', value: inspectedVehicle.brandName || '-' },
+                    { label: 'Model Name', value: inspectedVehicle.modelName || '-' },
+                    { label: 'Fuel Type', value: inspectedVehicle.fuelName || '-' },
+                    { label: 'Supports Implements', value: inspectedVehicle.isImplement ? 'Yes' : 'No' },
+                  ],
+                },
+                {
+                  title: 'Telemetry & Purchase',
+                  icon: <Calendar className="w-4 h-4" />,
+                  fields: [
+                    { label: 'Current KM / Hours', value: inspectedVehicle.currentKilometers != null ? `${inspectedVehicle.currentKilometers}` : '-' },
+                    { label: 'Top Speed', value: inspectedVehicle.topSpeed != null ? `${inspectedVehicle.topSpeed}` : '-' },
+                    { label: 'Manufacturing Year', value: inspectedVehicle.manufacturingYear ?? '-' },
+                    { label: 'Purchase Date', value: inspectedVehicle.purchaseDate || '-' },
+                    { label: 'Purchase Price', value: inspectedVehicle.purchasePrice != null ? formatCurrency(inspectedVehicle.purchasePrice) : '-' },
+                  ],
+                  note: inspectedVehicle.description || undefined,
+                },
+              ]}
+            />
+          )}
+
+          <CrudPanel<VehicleDto>
+            title="Vehicles"
+            addLabel="Add Vehicle"
+            service={vehiclesService}
+            rowKey={(r) => r.vehicleId}
+            canCreate={canAction('vehicles', 'Create')}
+            canEdit={canAction('vehicles', 'Edit')}
+            canDelete={canAction('vehicles', 'Delete')}
+            cacheInvalidatePrefix="lookup:vehicles"
+            selectedRowKey={inspectedVehicle?.vehicleId ?? null}
+            onRowClick={(row) => setInspectedVehicle(row)}
+            importantNotes={[
+              'Enter valid Indian RC formats (e.g. TN01AB1234 or Bharat Series 22BH1234AA).',
+              'Enable Supports Implements when this vehicle attaches implements during dispatch jobs.',
+            ]}
+            procedureSteps={[
+              'Fill Vehicle Number, Type, Brand, Fuel, Ownership, and Status.',
+              'Click Submit to save, or click any row in the table to inspect full asset details.',
+            ]}
+            onSaved={(saved) => {
+              invalidate('lookup:vehicles');
+              void loadLookups();
+              if (saved && inspectedVehicle?.vehicleId === saved.vehicleId) {
+                setInspectedVehicle(saved);
+              }
+            }}
+            statusFilter={{
+              variant: 'badges',
+              includeCounts: true,
+              activeKey: vehicleStatusFilterKey,
+              onChange: setVehicleStatusFilterKey,
+              getKey: (r) => String(r.vehicleStatus),
+              pills: [
+                { key: 'all', label: 'All', tone: 'dark' },
+                { key: String(AssetStatus.Active), label: 'Active', tone: 'green' },
+                { key: String(AssetStatus.Available), label: 'Available', tone: 'blue' },
+                { key: String(AssetStatus.Assigned), label: 'Assigned', tone: 'amber' },
+                { key: String(AssetStatus.Maintenance), label: 'Maintenance', tone: 'red' },
+              ],
+            }}
+            sortOptions={[
+              {
+                value: 'numAsc',
+                label: 'Vehicle No. (A–Z)',
+                compare: (a, b) => (a.vehicleNumber || '').localeCompare(b.vehicleNumber || ''),
+              },
+              {
+                value: 'kmDesc',
+                label: 'KM / Hours: High to Low',
+                compare: (a, b) => Number(b.currentKilometers || 0) - Number(a.currentKilometers || 0),
+              },
+              {
+                value: 'newest',
+                label: 'Date (Newest)',
+                compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+              },
+            ]}
+            csvFilename="trams-vehicles"
+            csvColumns={[
+              { header: 'Vehicle No.', value: (r) => r.vehicleNumber },
+              { header: 'Model', value: (r) => r.modelName || '' },
+              { header: 'Type', value: (r) => r.typeName || '' },
+              { header: 'Brand', value: (r) => r.brandName || '' },
+              { header: 'Fuel', value: (r) => r.fuelName || '' },
+              { header: 'Ownership', value: (r) => r.ownershipTypeLabel || OwnerShipType[r.ownershipType] },
+              { header: 'Status', value: (r) => r.vehicleStatusLabel || AssetStatus[r.vehicleStatus] },
+              { header: 'Current KM / Hours', value: (r) => r.currentKilometers ?? '' },
+              { header: 'Purchase Price', value: (r) => r.purchasePrice ?? '' },
+            ]}
           columns={[
             { key: 'num', header: 'Vehicle No.', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber}</span> },
             { key: 'model', header: 'Model', render: (r) => r.modelName || '-' },
             { key: 'type', header: 'Type', render: (r) => r.typeName || '-' },
             { key: 'brand', header: 'Brand', render: (r) => r.brandName || '-' },
             { key: 'fuel', header: 'Fuel', render: (r) => r.fuelName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="lime">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
             {
               key: 'st',
               header: 'Status',
@@ -292,6 +465,7 @@ export const VehiclesPage: React.FC = () => {
             { name: 'description', label: 'Notes', type: 'textarea', maxLength: 500, placeholder: 'e.g. 4WD backhoe loader with AC cabin' },
           ]}
         />
+        </div>
       )}
 
       {tab === 'categories' && (
@@ -308,6 +482,26 @@ export const VehiclesPage: React.FC = () => {
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => String(r.status),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: String(VehicleMasterStatus.Active), label: 'Active' },
+              { key: String(VehicleMasterStatus.Inactive), label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Name (A–Z)', compare: (a, b) => a.categoryName.localeCompare(b.categoryName) },
+          ]}
+          csvFilename="trams-vehicle-categories"
+          csvColumns={[
+            { header: 'Category Name', value: (r) => r.categoryName },
+            { header: 'Scope', value: (r) => (r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Description', value: (r) => r.description || '' },
+            { header: 'Status', value: (r) => VehicleMasterStatus[r.status] || '' },
+          ]}
           columns={[
             { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-ink">{r.categoryName}</span> },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
@@ -336,6 +530,26 @@ export const VehiclesPage: React.FC = () => {
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => String(r.status),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: String(VehicleMasterStatus.Active), label: 'Active' },
+              { key: String(VehicleMasterStatus.Inactive), label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Name (A–Z)', compare: (a, b) => a.typeName.localeCompare(b.typeName) },
+          ]}
+          csvFilename="trams-vehicle-types"
+          csvColumns={[
+            { header: 'Type Name', value: (r) => r.typeName },
+            { header: 'Category', value: (r) => r.categoryName || `#${r.vehicleCategoryId}` },
+            { header: 'Scope', value: (r) => (r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Status', value: (r) => VehicleMasterStatus[r.status] || '' },
+          ]}
           columns={[
             { key: 'name', header: 'Type Name', render: (r) => <span className="font-medium text-ink">{r.typeName}</span> },
             { key: 'cat', header: 'Category', render: (r) => r.categoryName || `#${r.vehicleCategoryId}` },
@@ -375,6 +589,25 @@ export const VehiclesPage: React.FC = () => {
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => String(r.status),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: String(VehicleMasterStatus.Active), label: 'Active' },
+              { key: String(VehicleMasterStatus.Inactive), label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Name (A–Z)', compare: (a, b) => a.brandName.localeCompare(b.brandName) },
+          ]}
+          csvFilename="trams-vehicle-brands"
+          csvColumns={[
+            { header: 'Brand Name', value: (r) => r.brandName },
+            { header: 'Scope', value: (r) => (r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Status', value: (r) => VehicleMasterStatus[r.status] || '' },
+          ]}
           columns={[
             { key: 'name', header: 'Brand Name', render: (r) => <span className="font-medium text-ink">{r.brandName}</span> },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
@@ -403,6 +636,25 @@ export const VehiclesPage: React.FC = () => {
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => String(r.status),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: String(VehicleMasterStatus.Active), label: 'Active' },
+              { key: String(VehicleMasterStatus.Inactive), label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Name (A–Z)', compare: (a, b) => a.fuelName.localeCompare(b.fuelName) },
+          ]}
+          csvFilename="trams-fuel-types"
+          csvColumns={[
+            { header: 'Fuel Name', value: (r) => r.fuelName },
+            { header: 'Scope', value: (r) => (r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Status', value: (r) => VehicleMasterStatus[r.status] || '' },
+          ]}
           columns={[
             { key: 'name', header: 'Fuel Name', render: (r) => <span className="font-medium text-ink">{r.fuelName}</span> },
             { key: 'scope', header: 'Scope', render: (r) => scopeBadge(r.tenantId) },
@@ -414,6 +666,24 @@ export const VehiclesPage: React.FC = () => {
           ]}
         />
       )}
+
+      <QuickCreateVehicleTypeModal
+        isOpen={quickTypePrompt.open}
+        initialTypeName={quickTypePrompt.initialName}
+        categories={categories}
+        onCategoryCreated={(cat) => setCategories((prev) => [...prev, cat])}
+        onSuccess={(created) => {
+          setTypes((prev) => [...prev, created]);
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(created.vehicleTypeId);
+          typePromptResolveRef.current = null;
+        }}
+        onCancel={() => {
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(undefined);
+          typePromptResolveRef.current = null;
+        }}
+      />
     </div>
   );
 };

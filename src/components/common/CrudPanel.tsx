@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { CheckCircle2, ListFilter, PanelLeftClose, Pencil, Plus, PlusCircle } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { CrudService } from '@/services/crud.service';
 import { PaginationQuery } from '@/types';
@@ -8,6 +8,7 @@ import { usePaginatedResource } from '@/hooks/usePaginatedResource';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useCacheStore, useToastStore } from '@/store';
 import {
+  exportRowsToCsv,
   extractErrorMessage,
   formatIndianMobileInput,
   toApiDateOnly,
@@ -15,11 +16,20 @@ import {
   toInputDateTimeLocal,
   validateHttpUrl,
   validateIndianMobile,
+  type CsvColumnSpec,
 } from '@/utils';
 import { Alert } from '../feedback';
 import { Button, ConfirmDialog, DatePicker, Input, Modal, MultiSelect, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
 import { DraftNoticeBanner } from './DraftNoticeBanner';
+import {
+  FilterToolbarCard,
+  ModuleHeaderBar,
+  type FilterToolbarCardProps,
+  type StatusPillOption,
+  type ToolbarFilterSlot,
+} from './FilterToolbar';
+import { InfoCalloutPair } from './WorkspaceLayout';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -116,6 +126,38 @@ interface CrudPanelProps<T> {
   filters?: React.ReactNode;
   extraQuery?: Partial<PaginationQuery>;
   headerExtra?: React.ReactNode;
+  /** 'split' displays INDEXER Screen 2 side-by-side inline form + live table; 'modal' uses a dialog fallback. */
+  layout?: 'split' | 'modal';
+  formColumns?: 1 | 2;
+  importantNotes?: string[];
+  procedureSteps?: string[];
+  selectedRowKey?: string | number | null;
+  onRowClick?: (row: T) => void;
+  renderActions?: (row: T) => React.ReactNode;
+  kpiStrip?: React.ReactNode;
+  headerIcon?: React.ReactNode;
+  useModuleHeader?: boolean;
+  hideHeaderBar?: boolean;
+  statusFilter?: {
+    variant?: 'segmented' | 'badges';
+    pills: StatusPillOption[];
+    getKey?: (row: T) => string;
+    activeKey?: string;
+    onChange?: (key: string) => void;
+    includeCounts?: boolean;
+  };
+  sortOptions?: {
+    value: string;
+    label: string;
+    compare: (a: T, b: T) => number;
+  }[];
+  filterSlots?: ToolbarFilterSlot[];
+  filtersAlwaysOpen?: boolean;
+  activeFilterCount?: number;
+  onClearFilters?: () => void;
+  quickSelect?: FilterToolbarCardProps['quickSelect'];
+  csvFilename?: string;
+  csvColumns?: CsvColumnSpec<T>[];
 }
 
 export function CrudPanel<T>({
@@ -142,8 +184,30 @@ export function CrudPanel<T>({
   filters,
   extraQuery,
   headerExtra,
+  layout = 'modal',
+  formColumns = 1,
+  importantNotes,
+  procedureSteps,
+  selectedRowKey,
+  onRowClick,
+  renderActions,
+  kpiStrip,
+  headerIcon,
+  useModuleHeader = false,
+  hideHeaderBar = false,
+  statusFilter,
+  sortOptions,
+  filterSlots,
+  filtersAlwaysOpen,
+  activeFilterCount,
+  onClearFilters,
+  quickSelect,
+  csvFilename,
+  csvColumns,
 }: CrudPanelProps<T>) {
   const { pathname } = useLocation();
+  const formId = useId();
+  const formCardRef = useRef<HTMLDivElement>(null);
   const toastSuccess = useToastStore((s) => s.success);
   const toastError = useToastStore((s) => s.error);
   const invalidateCache = useCacheStore((s) => s.invalidate);
@@ -151,17 +215,15 @@ export function CrudPanel<T>({
 
   const resource = usePaginatedResource<T>(service.getAll, extraQuery);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<T | null>(null);
-  const [formState, setFormState] = useState<Record<string, unknown>>({});
-  const formStateRef = useRef(formState);
-  formStateRef.current = formState;
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const allowCreate = canCreate ?? canWrite;
+  const allowEdit = canEdit ?? canWrite;
+  const allowDelete = canDelete ?? canWrite;
+  const isSplitMode = layout === 'split';
+  const hasAnyWriteAction = allowCreate || allowEdit;
 
-  const [deleting, setDeleting] = useState<T | null>(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [formVisible, setFormVisible] = useState(false);
+  const [editing, setEditing] = useState<T | null>(null);
 
   const buildDefaultFormState = useCallback((): Record<string, unknown> => {
     const defaults: Record<string, unknown> = {};
@@ -175,6 +237,77 @@ export function CrudPanel<T>({
     }
     return defaults;
   }, [fields, allowGlobalTenantToggle]);
+
+  const [formState, setFormState] = useState<Record<string, unknown>>(() => buildDefaultFormState());
+  const formStateRef = useRef(formState);
+  formStateRef.current = formState;
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [deleting, setDeleting] = useState<T | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [internalStatusKey, setInternalStatusKey] = useState<string>(
+    () => statusFilter?.pills[0]?.key ?? 'all'
+  );
+  const [internalSortValue, setInternalSortValue] = useState<string>(
+    () => sortOptions?.[0]?.value ?? ''
+  );
+
+  const effectiveStatusKey = statusFilter?.activeKey ?? internalStatusKey;
+
+  const computedStatusPills = useMemo<StatusPillOption[] | undefined>(() => {
+    if (!statusFilter) return undefined;
+    const baseItems = resource.data?.items ?? [];
+    if (!statusFilter.includeCounts || !statusFilter.getKey) {
+      return statusFilter.pills;
+    }
+    const getter = statusFilter.getKey;
+    return statusFilter.pills.map((pill) => {
+      if (pill.count !== undefined) return pill;
+      const count =
+        pill.key === 'all'
+          ? baseItems.length
+          : baseItems.filter((item) => getter(item) === pill.key).length;
+      return { ...pill, count };
+    });
+  }, [statusFilter, resource.data]);
+
+  const processedTableData = useMemo(() => {
+    if (!resource.data) return null;
+    let items = resource.data.items;
+
+    if (
+      statusFilter?.getKey &&
+      effectiveStatusKey &&
+      effectiveStatusKey !== 'all'
+    ) {
+      const getter = statusFilter.getKey;
+      items = items.filter((row) => getter(row) === effectiveStatusKey);
+    }
+
+    if (sortOptions && sortOptions.length > 0 && internalSortValue) {
+      const sorter = sortOptions.find((s) => s.value === internalSortValue);
+      if (sorter) {
+        items = [...items].sort(sorter.compare);
+      }
+    }
+
+    const baseLen = resource.data.items.length;
+    const isSinglePageClientRefined =
+      resource.data.totalCount === baseLen && items.length !== baseLen;
+
+    return {
+      ...resource.data,
+      items,
+      totalCount: isSinglePageClientRefined ? items.length : resource.data.totalCount,
+    };
+  }, [resource.data, statusFilter, effectiveStatusKey, sortOptions, internalSortValue]);
+
+  const handleExportCsv = useCallback(() => {
+    if (!csvFilename || !csvColumns || csvColumns.length === 0) return;
+    exportRowsToCsv(csvFilename, processedTableData?.items ?? [], csvColumns);
+  }, [csvFilename, csvColumns, processedTableData]);
 
   const draftAllowedKeys = useMemo(() => {
     const names = fields
@@ -190,6 +323,8 @@ export function CrudPanel<T>({
     draftKey ??
     `${pathname}:${title || 'record'}:${addLabel}:${fields.map((f) => f.name).join('_')}`;
 
+  const activeFormOpen = isSplitMode ? formVisible : modalOpen;
+
   const {
     hasSavedDraft,
     draftRestored,
@@ -201,7 +336,7 @@ export function CrudPanel<T>({
   } = useCreateDraft<Record<string, unknown>>({
     scope: resolvedDraftScope,
     enabled: enableDraft,
-    isOpen: modalOpen,
+    isOpen: activeFormOpen,
     isEdit: Boolean(editing),
     formState,
     getDefaultState: buildDefaultFormState,
@@ -250,14 +385,26 @@ export function CrudPanel<T>({
     setFieldErrors({});
     setFormError('');
     setFormState(getInitialCreateState());
-    setModalOpen(true);
+    if (isSplitMode) {
+      setFormVisible(true);
+      formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      setModalOpen(true);
+    }
   };
 
   const openEdit = (row: T) => {
     notifyEditOpen();
     setEditing(row);
     initForm(row);
-    setModalOpen(true);
+    if (isSplitMode) {
+      setFormVisible(true);
+      setTimeout(() => {
+        formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 40);
+    } else {
+      setModalOpen(true);
+    }
   };
 
   const closeModal = () => {
@@ -266,6 +413,18 @@ export function CrudPanel<T>({
     setModalOpen(false);
     setFieldErrors({});
     setFormError('');
+  };
+
+  const handleInlineCancel = () => {
+    if (saving) return;
+    if (!editing) {
+      flushOnClose(formState);
+    }
+    setEditing(null);
+    setFieldErrors({});
+    setFormError('');
+    setFormState(buildDefaultFormState());
+    setFormVisible(false);
   };
 
   const handleDiscardDraft = () => {
@@ -486,7 +645,13 @@ export function CrudPanel<T>({
         const res = await service.update(rowKey(editing), payload);
         toastSuccess(res.message || 'Updated successfully.');
         if (cacheInvalidatePrefix) invalidateCache(cacheInvalidatePrefix);
-        setModalOpen(false);
+        setEditing(null);
+        setFormState(buildDefaultFormState());
+        if (isSplitMode) {
+          setFormVisible(false);
+        } else {
+          setModalOpen(false);
+        }
         resource.refresh();
         onSaved?.(res.data, true, res.message);
       } else {
@@ -495,7 +660,11 @@ export function CrudPanel<T>({
         if (cacheInvalidatePrefix) invalidateCache(cacheInvalidatePrefix);
         clearDraft();
         setFormState(buildDefaultFormState());
-        setModalOpen(false);
+        if (isSplitMode) {
+          setFormVisible(false);
+        } else {
+          setModalOpen(false);
+        }
         resource.refresh();
         onSaved?.(res.data, false, res.message);
       }
@@ -515,6 +684,10 @@ export function CrudPanel<T>({
       const res = await service.remove(rowKey(deleting));
       toastSuccess(res.message || 'Deleted successfully.');
       if (cacheInvalidatePrefix) invalidateCache(cacheInvalidatePrefix);
+      if (editing && rowKey(editing) === rowKey(deleting)) {
+        setEditing(null);
+        setFormState(allowCreate ? buildDefaultFormState() : {});
+      }
       setDeleting(null);
       resource.refresh();
       onSaved?.();
@@ -526,9 +699,6 @@ export function CrudPanel<T>({
   };
 
   const isEditMode = Boolean(editing);
-  const allowCreate = canCreate ?? canWrite;
-  const allowEdit = canEdit ?? canWrite;
-  const allowDelete = canDelete ?? canWrite;
   const visibleFields = fields.filter(
     (f) => (isEditMode ? !f.hideOnEdit : !f.hideOnCreate) && !f.hiddenWhen?.(formState, isEditMode)
   );
@@ -540,8 +710,13 @@ export function CrudPanel<T>({
     const required = Boolean(field.required || field.requiredWhen?.(formState, isEditMode));
     const resolvedPlaceholder =
       typeof field.placeholder === 'function' ? field.placeholder(formState, isEditMode) : field.placeholder;
-    const spanClass = field.fullWidth || field.type === 'textarea' ? 'sm:col-span-2' : '';
-    const fieldId = `crud-field-${field.name}`;
+    const spanClass =
+      formColumns === 1
+        ? ''
+        : field.fullWidth || field.type === 'textarea'
+          ? 'sm:col-span-2'
+          : '';
+    const fieldId = `${formId}-${field.name}`;
     const err = fieldErrors[field.name];
 
     if (field.type === 'toggle') {
@@ -551,10 +726,10 @@ export function CrudPanel<T>({
         <div key={field.name} className={`min-w-0 ${spanClass}`}>
           <div className="w-full flex flex-col gap-1.5">
             {field.label && (
-              <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
+              <span className="text-[13px] font-medium text-ink leading-snug">
                 <span>{t(field.label)}</span>
                 {required && (
-                  <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+                  <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
                     *
                   </span>
                 )}
@@ -564,7 +739,7 @@ export function CrudPanel<T>({
               id={fieldId}
               role="radiogroup"
               aria-label={t(field.label)}
-              className="grid grid-flow-col auto-cols-fr gap-1.5 p-1 bg-subtle rounded-xl border border-line"
+              className="grid grid-cols-1 min-[420px]:grid-flow-col min-[420px]:auto-cols-fr gap-1.5 p-1 bg-subtle rounded-lg border border-line"
             >
               {resolvedOptions.map((opt) => {
                 const active = String(val ?? '') === String(opt.value);
@@ -576,10 +751,10 @@ export function CrudPanel<T>({
                     aria-checked={active}
                     disabled={disabled}
                     onClick={() => updateFormField(field, opt.value)}
-                    className={`min-h-[38px] px-3 py-2 text-xs rounded-lg transition-all flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
+                    className={`min-h-[36px] px-3 py-1.5 text-[13px] rounded-md transition-colors flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50 ${
                       active
-                        ? 'bg-accent text-accent-ink font-semibold shadow-sm'
-                        : 'text-secondary hover:text-ink hover:bg-surface/50 font-medium'
+                        ? 'bg-accent text-accent-ink font-semibold'
+                        : 'text-secondary hover:text-ink hover:bg-surface/70 font-medium'
                     }`}
                   >
                     {t(opt.label)}
@@ -587,8 +762,8 @@ export function CrudPanel<T>({
                 );
               })}
             </div>
-            {err && <p className="text-xs text-rose-600">{t(err)}</p>}
-            {!err && field.hint && <p className="text-[11px] text-secondary">{t(field.hint)}</p>}
+            {err && <p className="text-xs text-danger-text">{t(err)}</p>}
+            {!err && field.hint && <p className="text-xs text-secondary">{t(field.hint)}</p>}
           </div>
         </div>
       );
@@ -596,19 +771,19 @@ export function CrudPanel<T>({
 
     if (field.type === 'checkbox') {
       return (
-        <div key={field.name} className={spanClass}>
-          <label className="flex items-center gap-2.5 py-2 cursor-pointer">
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <label className="flex items-center gap-2.5 py-1.5 cursor-pointer">
             <input
               id={fieldId}
               type="checkbox"
               checked={Boolean(val)}
               disabled={disabled}
               onChange={(e) => updateFormField(field, e.target.checked)}
-              className="w-4 h-4 shrink-0 rounded border-line-strong bg-surface accent-accent focus:ring-accent/40"
+              className="w-4 h-4 shrink-0 rounded border-line-strong bg-surface accent-accent focus:ring-accent/30"
             />
-            <span className="text-sm font-medium text-ink">{t(field.label)}</span>
+            <span className="text-[13px] font-medium text-ink">{t(field.label)}</span>
           </label>
-          {field.hint && <p className="text-[11px] text-secondary pl-6">{t(field.hint)}</p>}
+          {field.hint && <p className="text-xs text-secondary pl-6">{t(field.hint)}</p>}
         </div>
       );
     }
@@ -626,12 +801,13 @@ export function CrudPanel<T>({
             error={err}
             searchable={field.searchable ?? true}
             clearable={field.clearable ?? !required}
-            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={val === undefined || val === null ? '' : String(val)}
             options={resolvedOptions}
             onCreateOption={field.onCreateOption}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
+          {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }
@@ -651,12 +827,12 @@ export function CrudPanel<T>({
             error={err}
             searchable={field.searchable ?? true}
             clearable={field.clearable ?? true}
-            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={selectedValues}
             options={resolvedOptions}
             onChange={(nextValues) => updateFormField(field, nextValues)}
           />
-          {!err && field.hint && <p className="text-[11px] text-secondary mt-1">{t(field.hint)}</p>}
+          {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }
@@ -670,15 +846,17 @@ export function CrudPanel<T>({
             required={required}
             disabled={disabled}
             error={err}
-            placeholder={resolvedPlaceholder ? t(resolvedPlaceholder) : `${t('Select')} ${t(field.label)}`}
+            placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={String(val ?? '')}
             onChange={(nextIso) => updateFormField(field, nextIso)}
           />
+          {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}
         </div>
       );
     }
 
     if (field.type === 'textarea') {
+      const strVal = String(val ?? '');
       return (
         <div key={field.name} className={`min-w-0 ${spanClass}`}>
           <Textarea
@@ -690,9 +868,21 @@ export function CrudPanel<T>({
             minLength={field.minLength}
             maxLength={field.maxLength}
             placeholder={resolvedPlaceholder}
-            value={String(val ?? '')}
+            value={strVal}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
+          <div className="flex items-center justify-between gap-2 mt-1">
+            {!err && field.hint ? (
+              <p className="text-xs text-secondary">{t(field.hint)}</p>
+            ) : (
+              <span />
+            )}
+            {field.maxLength && (
+              <span className="text-[11px] text-muted tabular-nums">
+                {strVal.length}/{field.maxLength}
+              </span>
+            )}
+          </div>
         </div>
       );
     }
@@ -726,30 +916,251 @@ export function CrudPanel<T>({
     );
   };
 
-  return (
-    <div className="space-y-4">
-      {(title || allowCreate || headerExtra) && (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-          {title ? <h2 className="text-base font-semibold text-ink">{t(title)}</h2> : <div />}
-          <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
-            {headerExtra}
-            {allowCreate && (
-              <Button size="sm" onClick={openCreate} className="w-full sm:w-auto">
-                <Plus className="w-4 h-4" />
-                {t(addLabel)}
-                {hasSavedDraft && (
-                  <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded-full border border-current opacity-90">
-                    Draft
+  const renderFormBody = (columnsCount: 1 | 2) => (
+    <form id={formId} noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+      {!editing && (
+        <DraftNoticeBanner
+          visible={draftRestored}
+          onDiscard={handleDiscardDraft}
+          disabled={saving}
+        />
+      )}
+      {formError && <Alert type="error" message={formError} />}
+
+      <div className={`grid grid-cols-1 ${columnsCount === 2 ? 'sm:grid-cols-2' : ''} gap-3.5`}>
+        {visibleFields.map(renderField)}
+      </div>
+
+      {!editing && allowGlobalTenantToggle && (
+        <label className="flex items-start sm:items-center gap-2.5 px-3 py-2.5 rounded-lg bg-accent-soft border border-accent-border cursor-pointer">
+          <input
+            type="checkbox"
+            checked={Boolean(formState.__shareGlobal)}
+            onChange={(e) => setFormState((s) => ({ ...s, __shareGlobal: e.target.checked }))}
+            className="mt-0.5 sm:mt-0 w-4 h-4 shrink-0 rounded border-accent-border accent-accent focus:ring-accent/40"
+          />
+          <div className="min-w-0">
+            <span className="text-xs font-semibold text-ink block">
+              {t('Share Globally with All Tenants (Tenant ID: 0)')}
+            </span>
+            <span className="text-[11px] text-accent-text block">
+              {t('Leave unchecked to save exclusively for your current organization.')}
+            </span>
+          </div>
+        </label>
+      )}
+    </form>
+  );
+
+  const resolvedNotes = importantNotes ?? (hasRequiredFields ? ['Fields marked with * are compulsory.'] : []);
+  const resolvedProcedures = procedureSteps ?? [];
+
+  const effectiveSelectedRowKey =
+    selectedRowKey ?? (editing ? rowKey(editing) : null);
+
+  if (isSplitMode) {
+    const showLeftForm = hasAnyWriteAction && formVisible;
+    return (
+      <div className="space-y-5">
+        <div className={`grid grid-cols-1 ${showLeftForm ? 'lg:grid-cols-12' : ''} gap-5 items-start`}>
+          {showLeftForm && (
+            <div
+              ref={formCardRef}
+              className="lg:col-span-5 xl:col-span-4 bg-surface border border-line rounded-xl shadow-card overflow-hidden"
+            >
+              <div className="px-4 sm:px-5 py-3.5 border-b border-line bg-surface flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  {editing ? (
+                    <Pencil className="w-4 h-4 text-accent-text shrink-0" />
+                  ) : (
+                    <PlusCircle className="w-4 h-4 text-accent-text shrink-0" />
+                  )}
+                  <h3 className="text-[15px] font-semibold text-heading truncate">
+                    {editing ? `${t('Edit')} ${t(title || 'Record')}` : t(addLabel)}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleInlineCancel}
+                  className="p-1.5 rounded-md text-secondary hover:text-heading hover:bg-elevated transition-colors"
+                  title={t('Hide Form')}
+                  aria-label={t('Hide Form')}
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 space-y-4">
+                {renderFormBody(formColumns)}
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleInlineCancel}
+                    disabled={saving}
+                    className="w-full"
+                  >
+                    {t('Cancel')}
+                  </Button>
+                  <Button
+                    type="submit"
+                    form={formId}
+                    isLoading={saving}
+                    className="w-full"
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    {editing ? t('Save Changes') : t('Submit')}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div
+            className={`${
+              showLeftForm ? 'lg:col-span-7 xl:col-span-8' : ''
+            } bg-surface border border-line rounded-xl shadow-card overflow-hidden min-w-0`}
+          >
+            <div className="px-4 sm:px-5 py-3.5 border-b border-line bg-surface flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <ListFilter className="w-4 h-4 text-secondary shrink-0" />
+                <h3 className="text-[15px] font-semibold text-heading truncate">
+                  {title ? t(title) : t('Records')}
+                </h3>
+                {resource.data?.totalCount !== undefined && (
+                  <span className="px-2 py-0.5 rounded bg-elevated border border-line text-[11px] font-semibold text-secondary tabular-nums">
+                    {resource.data.totalCount}
                   </span>
                 )}
-              </Button>
-            )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {headerExtra}
+                {hasAnyWriteAction && !formVisible && allowCreate && (
+                  <Button size="sm" onClick={openCreate}>
+                    <Plus className="w-4 h-4" />
+                    {t(addLabel)}
+                    {hasSavedDraft && (
+                      <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
+                        Draft
+                      </span>
+                    )}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <DataTable
+              flat
+              variant={showLeftForm ? 'embedded' : 'standalone'}
+              data={resource.data}
+              columns={columns}
+              rowKey={rowKey}
+              loading={resource.loading}
+              pageNumber={resource.pageNumber}
+              pageSize={resource.pageSize}
+              search={resource.search}
+              searchPlaceholder={searchPlaceholder}
+              onSearchChange={resource.handleSearchChange}
+              onPageChange={resource.setPageNumber}
+              onPageSizeChange={resource.handlePageSizeChange}
+              filters={filters}
+              onEdit={allowEdit ? openEdit : undefined}
+              onDelete={allowDelete ? (row) => setDeleting(row) : undefined}
+              canEditRow={canEditRow}
+              canDeleteRow={canDeleteRow}
+              renderActions={renderActions}
+              selectedRowKey={effectiveSelectedRowKey}
+              onRowClick={onRowClick}
+            />
           </div>
         </div>
+
+        {(resolvedNotes.length > 0 || resolvedProcedures.length > 0) && showLeftForm && (
+          <InfoCalloutPair
+            importantItems={resolvedNotes}
+            procedureSteps={resolvedProcedures}
+          />
+        )}
+
+        <ConfirmDialog
+          isOpen={Boolean(deleting)}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => void handleConfirmDelete()}
+          isLoading={deleteLoading}
+          message="Are you sure you want to delete this record? This action performs a soft-delete and logs an audit entry."
+        />
+      </div>
+    );
+  }
+
+  const createActionButton = allowCreate ? (
+    <Button size="sm" pill onClick={openCreate} className="w-full sm:w-auto">
+      <Plus className="w-4 h-4" />
+      {t(addLabel)}
+      {hasSavedDraft && (
+        <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
+          Draft
+        </span>
+      )}
+    </Button>
+  ) : null;
+
+  return (
+    <div className="space-y-4">
+      {!hideHeaderBar && (title || allowCreate || headerExtra) && (
+        useModuleHeader ? (
+          <ModuleHeaderBar
+            title={title || ''}
+            icon={headerIcon}
+            extra={headerExtra}
+            action={createActionButton}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            {title ? <h2 className="trams-section-title">{t(title)}</h2> : <div />}
+            <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
+              {headerExtra}
+              {createActionButton}
+            </div>
+          </div>
+        )
       )}
 
+      {kpiStrip}
+
+      <FilterToolbarCard
+        search={resource.search}
+        searchPlaceholder={searchPlaceholder}
+        onSearchChange={resource.handleSearchChange}
+        statusPillVariant={statusFilter?.variant}
+        statusPills={computedStatusPills}
+        activeStatusKey={effectiveStatusKey}
+        onStatusChange={(key) => {
+          setInternalStatusKey(key);
+          statusFilter?.onChange?.(key);
+        }}
+        filterSlots={filterSlots}
+        filtersAlwaysOpen={filtersAlwaysOpen}
+        activeFilterCount={activeFilterCount}
+        onClearFilters={onClearFilters}
+        quickSelect={quickSelect}
+        sortOptions={
+          sortOptions
+            ? sortOptions.map((s) => ({ value: s.value, label: s.label }))
+            : undefined
+        }
+        sortValue={internalSortValue}
+        onSortChange={sortOptions ? setInternalSortValue : undefined}
+        onExport={csvFilename && csvColumns && csvColumns.length > 0 ? handleExportCsv : undefined}
+        exportDisabled={(processedTableData?.items?.length ?? 0) === 0}
+      />
+
       <DataTable
-        data={resource.data}
+        variant="standalone"
+        hideToolbar={!filters}
+        data={processedTableData}
         columns={columns}
         rowKey={rowKey}
         loading={resource.loading}
@@ -765,6 +1176,9 @@ export function CrudPanel<T>({
         onDelete={allowDelete ? (row) => setDeleting(row) : undefined}
         canEditRow={canEditRow}
         canDeleteRow={canDeleteRow}
+        renderActions={renderActions}
+        selectedRowKey={effectiveSelectedRowKey}
+        onRowClick={onRowClick}
       />
 
       <Modal
@@ -778,48 +1192,16 @@ export function CrudPanel<T>({
         loadingLabel={editing ? t('Saving changes...') : t('Creating record...')}
         footer={
           <>
-            <Button variant="outline" onClick={closeModal} disabled={saving} className="w-full sm:w-auto">
+            <Button variant="secondary" onClick={closeModal} disabled={saving} className="w-full sm:w-auto">
               {t('Cancel')}
             </Button>
-            <Button type="submit" form="crud-panel-form" isLoading={saving} className="w-full sm:w-auto">
-              {editing ? t('Save Changes') : t('Create')}
+            <Button type="submit" form={formId} isLoading={saving} className="w-full sm:w-auto">
+              {editing ? t('Save Changes') : t('Submit')}
             </Button>
           </>
         }
       >
-        <form id="crud-panel-form" noValidate onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          {!editing && (
-            <DraftNoticeBanner
-              visible={draftRestored}
-              onDiscard={handleDiscardDraft}
-              disabled={saving}
-            />
-          )}
-          {formError && <Alert type="error" message={formError} />}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {visibleFields.map(renderField)}
-          </div>
-
-          {!editing && allowGlobalTenantToggle && (
-            <label className="flex items-start sm:items-center gap-2.5 px-3 py-2.5 rounded-xl bg-accent-soft border border-accent-border cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(formState.__shareGlobal)}
-                onChange={(e) => setFormState((s) => ({ ...s, __shareGlobal: e.target.checked }))}
-                className="mt-0.5 sm:mt-0 w-4 h-4 shrink-0 rounded border-accent-border accent-accent focus:ring-accent/40"
-              />
-              <div className="min-w-0">
-                <span className="text-xs font-semibold text-ink block">
-                  {t('Share Globally with All Tenants (Tenant ID: 0)')}
-                </span>
-                <span className="text-[11px] text-accent-text block">
-                  {t('Leave unchecked to save exclusively for your current organization.')}
-                </span>
-              </div>
-            </label>
-          )}
-        </form>
+        {renderFormBody(formColumns === 1 ? 2 : formColumns)}
       </Modal>
 
       <ConfirmDialog

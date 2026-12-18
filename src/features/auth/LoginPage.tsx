@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SmokeLogin } from '@/components/ui/smoke-login';
 import { APP_FULL_NAME, APP_NAME, ROUTES } from '@/constants';
+import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { getLandingRouteForUser } from '@/hooks/usePermissions';
 import { useAuthStore, useToastStore } from '@/store';
@@ -10,6 +11,7 @@ import { extractErrorMessage } from '@/utils';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
   const toastSuccess = useToastStore((s) => s.success);
@@ -41,7 +43,7 @@ export const LoginPage: React.FC = () => {
 
       const { token, ...userProfile } = res.data;
       setSession(token, userProfile);
-      toastSuccess(`Welcome back, ${userProfile.name}!`);
+      toastSuccess(`${t('Welcome back')}, ${userProfile.name}!`);
 
       navigate(getLandingRouteForUser(userProfile), { replace: true });
     } catch (err) {
@@ -53,7 +55,7 @@ export const LoginPage: React.FC = () => {
     <SmokeLogin
       brand={APP_NAME}
       brandSubtitle={APP_FULL_NAME}
-      headline="Operate every asset. Scale with "
+      headline="Operate every asset. Scale with"
       headlineAccent="precision."
       heroDescription="Manage your fleet, machinery, drivers, maintenance and financial operations from one unified platform."
       title="Welcome back"
@@ -62,7 +64,6 @@ export const LoginPage: React.FC = () => {
       onSubmit={handleLogin}
       forgotPasswordHref={ROUTES.FORGOT_PASSWORD}
       signUpHref={ROUTES.REGISTER}
-      defaultTheme="dark"
       footer={<span>Secured with JWT Bearer Auth &amp; Role-Based Access Control</span>}
     />
   );

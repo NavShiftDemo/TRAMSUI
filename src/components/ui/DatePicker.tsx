@@ -15,6 +15,7 @@ export interface DatePickerProps {
   disabled?: boolean;
   clearable?: boolean;
   compact?: boolean;
+  pill?: boolean;
   className?: string;
 }
 
@@ -50,10 +51,10 @@ function toIso(y: number, m: number, d: number): string {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-function formatReadableDate(iso?: string): string {
+function formatReadableDate(iso: string | undefined, translate: (s: string) => string): string {
   const parsed = parseIsoDate(iso);
   if (!parsed) return '';
-  return `${String(parsed.d).padStart(2, '0')} ${SHORT_MONTHS[parsed.m]} ${parsed.y}`;
+  return `${String(parsed.d).padStart(2, '0')} ${translate(SHORT_MONTHS[parsed.m])} ${parsed.y}`;
 }
 
 export const DatePicker: React.FC<DatePickerProps> = ({
@@ -68,6 +69,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   disabled = false,
   clearable = !required,
   compact = false,
+  pill = false,
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -182,15 +184,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     return list;
   }, [today]);
 
-  const displayValue = formatReadableDate(value);
+  const displayValue = formatReadableDate(value, t);
 
   return (
-    <div className="w-full flex flex-col gap-1.5 relative">
+    <div className="w-full min-w-0 flex flex-col gap-1.5 relative">
       {label && (
-        <label htmlFor={fieldId} className="text-xs font-semibold text-secondary uppercase tracking-wider">
+        <label htmlFor={fieldId} className="text-[13px] font-medium text-ink leading-snug">
           <span>{t(label)}</span>
           {required && (
-            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+            <span className="text-danger-text font-semibold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
               *
             </span>
           )}
@@ -215,18 +217,19 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
-        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border rounded-xl outline-none transition ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2.5 text-sm'
-          } ${disabled
-            ? 'bg-subtle text-muted cursor-not-allowed border-line'
+        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border ${
+          pill ? 'rounded-full px-3.5 py-1.5 text-[13px]' : `rounded-lg ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2 text-sm'}`
+        } outline-none transition ${disabled
+            ? 'bg-canvas text-disabled cursor-not-allowed border-line'
             : error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20'
+              ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
               : open
-                ? 'border-accent-border ring-2 ring-accent/40'
-                : 'border-input-border hover:border-line-strong focus:border-accent-border focus:ring-2 focus:ring-accent/40'
+                ? 'border-accent ring-2 ring-accent/20'
+                : 'border-input-border hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20'
           } ${className}`}
       >
         <span className={`truncate tabular-nums ${displayValue ? 'text-ink font-medium' : 'text-muted'}`}>
-          {displayValue || placeholder}
+          {displayValue || t(placeholder)}
         </span>
 
         <span className="flex items-center gap-1 shrink-0">
@@ -239,7 +242,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 onChange?.('');
               }}
               className="p-0.5 rounded-md text-muted hover:text-ink hover:bg-subtle"
-              title="Clear date"
+              title={t('Clear date')}
             >
               <X className="w-3.5 h-3.5" />
             </span>
@@ -248,7 +251,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </span>
       </button>
 
-      {error && <span className="text-xs text-rose-600 dark:text-rose-400">{t(error)}</span>}
+      {error && <span className="text-xs text-danger-text">{t(error)}</span>}
 
       {open &&
         pos &&
@@ -263,25 +266,25 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               width: pos.width,
               maxHeight: pos.maxHeight,
             }}
-            className="z-[70] bg-surface border border-line rounded-2xl shadow-xl ring-1 ring-obsidian/10 p-3.5 select-none overflow-y-auto"
+            className="z-[70] bg-surface border border-line rounded-xl shadow-lg p-3.5 select-none overflow-y-auto"
           >
             {/* Header Navigation */}
             <div className="flex items-center justify-between gap-1.5 pb-3 border-b border-line">
               <button
                 type="button"
                 onClick={prevMonth}
-                className="p-1.5 rounded-lg text-secondary hover:bg-subtle hover:text-ink transition-colors"
-                aria-label="Previous month"
+                className="p-1.5 rounded-lg text-secondary hover:bg-subtle hover:text-ink transition-colors shrink-0"
+                aria-label={t('Previous month')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-center">
                 <select
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
-                  aria-label="Month"
-                  className="px-2 py-1 text-xs font-semibold text-ink bg-elevated border border-line rounded-lg focus:outline-none focus:border-accent-border"
+                  aria-label={t('Month')}
+                  className="min-w-0 flex-1 max-w-[130px] px-2 py-1 text-xs font-semibold text-ink bg-elevated border border-line rounded-lg focus:outline-none focus:border-accent-border"
                 >
                   {MONTH_NAMES.map((mName, idx) => (
                     <option key={mName} value={idx}>
@@ -293,8 +296,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <select
                   value={viewYear}
                   onChange={(e) => setViewYear(Number(e.target.value))}
-                  aria-label="Year"
-                  className="px-2 py-1 text-xs font-semibold text-ink bg-elevated border border-line rounded-lg tabular-nums focus:outline-none focus:border-accent-border"
+                  aria-label={t('Year')}
+                  className="shrink-0 px-2 py-1 text-xs font-semibold text-ink bg-elevated border border-line rounded-lg tabular-nums focus:outline-none focus:border-accent-border"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -307,8 +310,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
               <button
                 type="button"
                 onClick={nextMonth}
-                className="p-1.5 rounded-lg text-secondary hover:bg-subtle hover:text-ink transition-colors"
-                aria-label="Next month"
+                className="p-1.5 rounded-lg text-secondary hover:bg-subtle hover:text-ink transition-colors shrink-0"
+                aria-label={t('Next month')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -318,7 +321,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             <div className="grid grid-cols-7 gap-1 pt-2.5 pb-1 text-center">
               {WEEKDAYS.map((wd) => (
                 <div key={wd} className="text-[11px] font-semibold text-muted uppercase">
-                  {wd}
+                  {t(wd)}
                 </div>
               ))}
             </div>

@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel } from '@/components/common';
-import { Badge, Tabs } from '@/components/ui';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Hammer, Layers, Wrench } from 'lucide-react';
+import { CrudPanel, ModuleHeaderBar, QuickCreateVehicleTypeModal } from '@/components/common';
+import { Badge, Select, StatCard, Tabs } from '@/components/ui';
 import {
   implementAssetsService,
   implementationMastersService,
@@ -15,13 +16,28 @@ import {
   VehicleCategoryDto,
   VehicleTypeDto,
 } from '@/types';
-import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, formatUpperCodeInput } from '@/utils';
+import { extractErrorMessage } from '@/utils';
+
+function computeNextImplementCode(items: ImplementAssetDto[]): string {
+  let max = 0;
+  for (const item of items) {
+    const code = item.implementCode || '';
+    if (!code.toUpperCase().startsWith('IMP-')) continue;
+    const tail = code.slice(4);
+    if (/^\d+$/.test(tail)) {
+      const num = Number(tail);
+      if (Number.isFinite(num) && num > max) max = num;
+    }
+  }
+  return `IMP-${String(max + 1).padStart(4, '0')}`;
+}
 
 export const ImplementsPage: React.FC = () => {
   const { hasRole } = useAuth();
   const { canAction } = usePermissions();
+  const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
@@ -38,21 +54,64 @@ export const ImplementsPage: React.FC = () => {
   const [masters, setMasters] = useState<ImplementationMasterDto[]>([]);
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [categories, setCategories] = useState<VehicleCategoryDto[]>([]);
+  const [nextImplementCode, setNextImplementCode] = useState('IMP-0001');
+  const [allAssets, setAllAssets] = useState<ImplementAssetDto[]>([]);
+
+  // Implement asset server filters
+  const [filterMasterId, setFilterMasterId] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterOwnership, setFilterOwnership] = useState('');
 
   const loadLookups = useCallback(async () => {
     try {
-      const [m, vt, c] = await Promise.all([
+      const [m, vt, c, assetsRes, nextCode] = await Promise.all([
         getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
+        implementAssetsService
+          .getNextCode()
+          .catch(() =>
+            implementAssetsService
+              .getAll({ pageNumber: 1, pageSize: 100 })
+              .then((r) => computeNextImplementCode(r.items))
+              .catch(() => 'IMP-0001')
+          ),
       ]);
       setMasters(m);
       setVehicleTypes(vt);
       setCategories(c);
+      setAllAssets(assetsRes);
+      if (nextCode) setNextImplementCode(nextCode);
     } catch (err) {
       toastError(extractErrorMessage(err, 'Could not load implement lookup options.'));
     }
   }, [getOrFetch, toastError]);
+
+  const assetStats = useMemo(() => {
+    const available = allAssets.filter(
+      (a) => a.status === AssetStatus.Available || a.status === AssetStatus.Active
+    ).length;
+    const assigned = allAssets.filter((a) => a.status === AssetStatus.Assigned).length;
+    const maint = allAssets.filter(
+      (a) => a.status === AssetStatus.Maintenance || a.status === AssetStatus.Inactive
+    ).length;
+    return {
+      total: allAssets.length,
+      available,
+      assigned,
+      maint,
+    };
+  }, [allAssets]);
+
+  const assetExtraQuery = useMemo(
+    () => ({
+      ImplementMasterId: filterMasterId ? Number(filterMasterId) : undefined,
+      Status: filterStatus ? (Number(filterStatus) as AssetStatus) : undefined,
+      OwnershipType: filterOwnership ? (Number(filterOwnership) as OwnerShipType) : undefined,
+    }),
+    [filterMasterId, filterStatus, filterOwnership]
+  );
 
   const handleQuickCreateMaster = async (implementationName: string): Promise<number | undefined> => {
     try {
@@ -69,48 +128,33 @@ export const ImplementsPage: React.FC = () => {
     }
   };
 
-  const handleQuickCreateVehicleType = async (typeName: string): Promise<number | undefined> => {
-    try {
-      let categoryId = categories[0]?.vehicleCategoryId;
-      if (!categoryId) {
-        const catRes = await vehicleCategoriesService.create({
-          categoryName: 'General',
-          description: 'Default category',
-        });
-        if (catRes.data) {
-          categoryId = catRes.data.vehicleCategoryId;
-          invalidate('lookup:vehicle-categories');
-          setCategories((prev) => [...prev, catRes.data!]);
-        }
-      }
-      if (!categoryId) {
-        toastError('Please create a vehicle category first.');
-        return undefined;
-      }
+  const typePromptResolveRef = useRef<((id: number | undefined) => void) | null>(null);
+  const [quickTypePrompt, setQuickTypePrompt] = useState<{ open: boolean; initialName: string }>({
+    open: false,
+    initialName: '',
+  });
 
-      const res = await vehicleTypesService.create({
-        typeName,
-        vehicleCategoryId: categoryId,
-      });
-      const created = res.data;
-      if (!created) return undefined;
-      invalidate('lookup:vehicle-types');
-      setVehicleTypes((prev) => [...prev, created]);
-      toastSuccess(`Vehicle type "${created.typeName}" added.`);
-      return created.vehicleTypeId;
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not create vehicle type.'));
-      return undefined;
-    }
-  };
+  const handleQuickCreateVehicleType = (typeName: string): Promise<number | undefined> =>
+    new Promise((resolve) => {
+      typePromptResolveRef.current?.(undefined);
+      typePromptResolveRef.current = resolve;
+      setQuickTypePrompt({ open: true, initialName: typeName });
+    });
 
   useEffect(() => {
     void loadLookups();
   }, [loadLookups, tab]);
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Implements"
+        icon={<Hammer className="w-6 h-6" />}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'assets' && (
         <CrudPanel<ImplementAssetDto>
@@ -122,11 +166,140 @@ export const ImplementsPage: React.FC = () => {
           canEdit={canAction('implements', 'Edit')}
           canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
+          extraQuery={assetExtraQuery}
+          onSaved={() => {
+            invalidate('lookup:impl-assets');
+            void loadLookups();
+          }}
+          kpiStrip={
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <StatCard
+                label="Total Implements"
+                value={assetStats.total}
+                accent="slate"
+                icon={<Hammer className="w-4 h-4" />}
+                subtext={`${masters.length} ${t('Master Types')}`}
+                active={filterStatus === ''}
+                onClick={() => setFilterStatus('')}
+              />
+              <StatCard
+                label="Available"
+                value={assetStats.available}
+                accent="emerald"
+                icon={<CheckCircle2 className="w-4 h-4" />}
+                subtext={t('Ready to attach')}
+                active={filterStatus === String(AssetStatus.Available)}
+                onClick={() =>
+                  setFilterStatus((prev) =>
+                    prev === String(AssetStatus.Available)
+                      ? ''
+                      : String(AssetStatus.Available)
+                  )
+                }
+              />
+              <StatCard
+                label="Assigned"
+                value={assetStats.assigned}
+                accent="blue"
+                icon={<Layers className="w-4 h-4" />}
+                subtext={t('In field duty')}
+                active={filterStatus === String(AssetStatus.Assigned)}
+                onClick={() =>
+                  setFilterStatus((prev) =>
+                    prev === String(AssetStatus.Assigned) ? '' : String(AssetStatus.Assigned)
+                  )
+                }
+              />
+              <StatCard
+                label="Maintenance / Inactive"
+                value={assetStats.maint}
+                accent="warning"
+                icon={<Wrench className="w-4 h-4" />}
+                subtext={t('Needs servicing')}
+                active={filterStatus === String(AssetStatus.Maintenance)}
+                onClick={() =>
+                  setFilterStatus((prev) =>
+                    prev === String(AssetStatus.Maintenance)
+                      ? ''
+                      : String(AssetStatus.Maintenance)
+                  )
+                }
+              />
+            </div>
+          }
+          statusFilter={{
+            variant: 'badges',
+            activeKey: filterStatus,
+            onChange: setFilterStatus,
+            pills: [
+              { key: '', label: 'All', count: assetStats.total, tone: 'dark' },
+              { key: String(AssetStatus.Available), label: 'Available', tone: 'green' },
+              { key: String(AssetStatus.Assigned), label: 'Assigned', tone: 'blue' },
+              { key: String(AssetStatus.Maintenance), label: 'Maintenance', tone: 'amber' },
+              { key: String(AssetStatus.Inactive), label: 'Inactive', tone: 'red' },
+            ],
+          }}
+          filterSlots={[
+            {
+              key: 'master',
+              label: 'Master Type',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Master Types"
+                  value={filterMasterId}
+                  onChange={(e) => setFilterMasterId(e.target.value)}
+                  options={masters.map((m) => ({
+                    value: m.implementationMasterId,
+                    label: m.implementationName,
+                  }))}
+                />
+              ),
+            },
+            {
+              key: 'ownership',
+              label: 'Ownership',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Ownerships"
+                  value={filterOwnership}
+                  onChange={(e) => setFilterOwnership(e.target.value)}
+                  options={[
+                    { value: OwnerShipType.Own, label: 'Own' },
+                    { value: OwnerShipType.Rental, label: 'Rental' },
+                    { value: OwnerShipType.Lease, label: 'Lease' },
+                  ]}
+                />
+              ),
+            },
+          ]}
+          activeFilterCount={[filterMasterId, filterOwnership].filter(Boolean).length}
+          onClearFilters={() => {
+            setFilterMasterId('');
+            setFilterOwnership('');
+          }}
+          sortOptions={[
+            { value: 'codeAsc', label: 'Code (A–Z)', compare: (a, b) => a.implementCode.localeCompare(b.implementCode) },
+            { value: 'newest', label: 'Date (Newest)', compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() },
+          ]}
+          csvFilename="trams-implements"
+          csvColumns={[
+            { header: 'Implement Code', value: (r) => r.implementCode },
+            { header: 'Name', value: (r) => r.name || '' },
+            { header: 'Master Type', value: (r) => r.implementationName || '' },
+            { header: 'Ownership', value: (r) => r.ownershipTypeLabel || OwnerShipType[r.ownershipType] },
+            { header: 'Status', value: (r) => r.statusLabel || AssetStatus[r.status] },
+          ]}
           columns={[
             { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
             { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="lime">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
             { key: 'status', header: 'Status', render: (r) => <Badge color={r.status === AssetStatus.Active || r.status === AssetStatus.Available ? 'green' : 'slate'}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
@@ -134,11 +307,11 @@ export const ImplementsPage: React.FC = () => {
               name: 'implementCode',
               label: 'Implement Code',
               type: 'text',
-              required: true,
-              maxLength: 50,
-              autoCapitalize: 'characters',
-              placeholder: 'e.g. IMP-01',
-              formatOnChange: (v) => formatUpperCodeInput(v, false),
+              defaultValue: nextImplementCode,
+              disabledWhen: () => true,
+              excludeFromPayload: true,
+              excludeFromDraft: true,
+              hint: 'Auto-generated sequentially when saved.',
             },
             { name: 'name', label: 'Display Name', type: 'text', maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },
             {
@@ -200,10 +373,30 @@ export const ImplementsPage: React.FC = () => {
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
           onSaved={() => void loadLookups()}
+          statusFilter={{
+            variant: 'segmented',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All' },
+              { key: 'active', label: 'Active' },
+              { key: 'inactive', label: 'Inactive' },
+            ],
+          }}
+          sortOptions={[
+            { value: 'nameAsc', label: 'Name (A–Z)', compare: (a, b) => a.implementationName.localeCompare(b.implementationName) },
+          ]}
+          csvFilename="trams-implementation-masters"
+          csvColumns={[
+            { header: 'Implementation Name', value: (r) => r.implementationName },
+            { header: 'Vehicle Type', value: (r) => r.typeName || '' },
+            { header: 'Scope', value: (r) => (r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+          ]}
           columns={[
             { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.implementationName}</span> },
             { key: 'type', header: 'Vehicle Type', render: (r) => r.typeName || '-' },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'lime' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
             { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
@@ -223,6 +416,24 @@ export const ImplementsPage: React.FC = () => {
           ]}
         />
       )}
+
+      <QuickCreateVehicleTypeModal
+        isOpen={quickTypePrompt.open}
+        initialTypeName={quickTypePrompt.initialName}
+        categories={categories}
+        onCategoryCreated={(cat) => setCategories((prev) => [...prev, cat])}
+        onSuccess={(created) => {
+          setVehicleTypes((prev) => [...prev, created]);
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(created.vehicleTypeId);
+          typePromptResolveRef.current = null;
+        }}
+        onCancel={() => {
+          setQuickTypePrompt({ open: false, initialName: '' });
+          typePromptResolveRef.current?.(undefined);
+          typePromptResolveRef.current = null;
+        }}
+      />
     </div>
   );
 };

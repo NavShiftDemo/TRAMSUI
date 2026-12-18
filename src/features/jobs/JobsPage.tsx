@@ -1,58 +1,70 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CrudPanel, GeneratedCodeBanner } from '@/components/common';
-import { Badge, Button, DatePicker, Select, Tabs } from '@/components/ui';
+import {
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  Plus,
+  XCircle,
+} from 'lucide-react';
+import {
+  CrudPanel,
+  ColumnDef,
+  DataTable,
+  FilterToolbarCard,
+  GeneratedCodeBanner,
+  ModuleHeaderBar,
+} from '@/components/common';
+import { Badge, Button, ConfirmDialog, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import {
   additionalJobsService,
-  driversService,
   implementAssetsService,
   jobPaymentsService,
   jobsService,
   rateCardsService,
   usersService,
   vehiclesService,
+  vehicleTypesService,
 } from '@/services/modules.service';
 import {
   AdditionalJobDto,
-  AssetStatus,
+  CrewCandidateDropdownDto,
   CustomerDropdownDto,
-  DriverOperatorDto,
   ImplementAssetDto,
   JobDto,
   JobPaymentDto,
+  JobStatusType,
   RateCardDto,
   SettlementType,
-  UnitsType,
-  UserDto,
   VehicleDto,
+  VehicleTypeDto,
 } from '@/types';
 import { useCacheStore, useToastStore } from '@/store';
-import { useTranslation, usePermissions, usePermittedTabs } from '@/hooks';
+import { usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import {
+  exportRowsToCsv,
   extractErrorMessage,
   formatCurrency,
   formatDateTime,
   formatVehicleOptionLabel,
   toIsoDateBoundary,
   validateCurrencyAmount,
-  validateWholeNumber,
 } from '@/utils';
-
-const unitOptions = [
-  { value: UnitsType.Hours, label: 'Hours' },
-  { value: UnitsType.Kilometers, label: 'Kilometers' },
-  { value: UnitsType.Days, label: 'Days' },
-  { value: UnitsType.Feet, label: 'Feet' },
-  { value: UnitsType.Back, label: 'Back / Trips' },
-];
-
-const settlementOptions = [
-  { value: SettlementType.Fully_Paid, label: 'Fully Paid' },
-  { value: SettlementType.Partially_Paid, label: 'Partially Paid' },
-];
+import {
+  formatEnumLabel,
+  getJobStatusBadgeColor,
+  settlementOptions,
+} from './jobOptions';
+import { JobFormModal } from './JobFormModal';
+import { RateCardFormModal } from './RateCardFormModal';
 
 export const JobsPage: React.FC = () => {
   const { t } = useTranslation();
   const { canAction } = usePermissions();
+  const invalidateCache = useCacheStore((s) => s.invalidate);
+  const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const toastSuccess = useToastStore((s) => s.success);
+  const toastError = useToastStore((s) => s.error);
+
   const tabDefs = useMemo(
     () => [
       { key: 'jobs', label: 'Jobs', menuKey: 'jobs' },
@@ -63,556 +75,704 @@ export const JobsPage: React.FC = () => {
     []
   );
   const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
-  const getOrFetch = useCacheStore((s) => s.getOrFetch);
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
-  const [users, setUsers] = useState<UserDto[]>([]);
+  const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [customers, setCustomers] = useState<CustomerDropdownDto[]>([]);
-  const [drivers, setDrivers] = useState<DriverOperatorDto[]>([]);
+  const [crewCandidates, setCrewCandidates] = useState<CrewCandidateDropdownDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [jobsList, setJobsList] = useState<JobDto[]>([]);
-  const [rateCards, setRateCards] = useState<RateCardDto[]>([]);
+  const [rateCardsList, setRateCardsList] = useState<RateCardDto[]>([]);
   const [lastCreatedJob, setLastCreatedJob] = useState<JobDto | null>(null);
 
-  // Table filters
+  // Jobs filters & modal state
   const [jobFilterVehicle, setJobFilterVehicle] = useState('');
+  const [jobFilterImplement, setJobFilterImplement] = useState('');
   const [jobFilterDriver, setJobFilterDriver] = useState('');
   const [jobFilterCustomer, setJobFilterCustomer] = useState('');
+  const [jobFilterStatus, setJobFilterStatus] = useState('');
   const [jobFilterFromDate, setJobFilterFromDate] = useState('');
   const [jobFilterToDate, setJobFilterToDate] = useState('');
-  const [waitingFilterJobId, setWaitingFilterJobId] = useState('');
+  const [jobSortBy, setJobSortBy] = useState('newest');
+  const [jobModalOpen, setJobModalOpen] = useState(false);
+  const [editingJob, setEditingJob] = useState<JobDto | null>(null);
+  const [deletingJob, setDeletingJob] = useState<JobDto | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+
+  // Rate card filters & modal state
+  const [rateFilterVehicleTypeId, setRateFilterVehicleTypeId] = useState('');
   const [rateFilterVehicleId, setRateFilterVehicleId] = useState('');
   const [rateFilterImplementId, setRateFilterImplementId] = useState('');
+  const [rateSortBy, setRateSortBy] = useState('nameAsc');
+  const [rateModalOpen, setRateModalOpen] = useState(false);
+  const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
+  const [deletingRateCard, setDeletingRateCard] = useState<RateCardDto | null>(null);
+
+  // Waiting & Payment filters
+  const [waitingFilterJobId, setWaitingFilterJobId] = useState('');
   const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
+
+  const jobsResource = usePaginatedResource<JobDto>(jobsService.getAll);
+  const rateCardsResource = usePaginatedResource<RateCardDto>(rateCardsService.getAll);
 
   const loadLookups = useCallback(async () => {
     try {
-      const [v, u, c, d, i, j, rc] = await Promise.all([
-        getOrFetch('lookup:vehicles', () =>
-          vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ),
-        getOrFetch('lookup:users', () =>
-          usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ).catch(() => [] as UserDto[]),
-        getOrFetch('lookup:users:customers', () =>
-          jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ).catch(() => [] as CustomerDropdownDto[]),
-        getOrFetch('lookup:drivers', () =>
-          driversService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ).catch(() => [] as DriverOperatorDto[]),
-        getOrFetch('lookup:impl-assets', () =>
-          implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ).catch(() => [] as ImplementAssetDto[]),
-        getOrFetch('lookup:jobs', () =>
-          jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ),
-        getOrFetch('lookup:rate-cards', () =>
-          rateCardsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)
-        ).catch(() => [] as RateCardDto[]),
+      const [v, vt, c, crew, impl, j, rc] = await Promise.all([
+        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleTypeDto[]),
+        getOrFetch('lookup:users:customers', () => jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as CustomerDropdownDto[]),
+        getOrFetch('lookup:crew-candidates', () => jobsService.getCrewCandidates()).catch(() => [] as CrewCandidateDropdownDto[]),
+        getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
+        getOrFetch('lookup:jobs', () => jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as JobDto[]),
+        getOrFetch('lookup:rate-cards', () => rateCardsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as RateCardDto[]),
       ]);
+      // Ensure non-empty fallback for user list cache warm
+      void getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => []);
       setVehicles(v);
-      setUsers(u);
+      setVehicleTypes(vt);
       setCustomers(c);
-      setDrivers(d);
-      setImplementsList(i);
+      setCrewCandidates(crew);
+      setImplementsList(impl);
       setJobsList(j);
-      setRateCards(rc);
+      setRateCardsList(rc);
     } catch (err) {
-      useToastStore.getState().error(extractErrorMessage(err, 'Could not load job lookup data.'));
+      toastError(extractErrorMessage(err, 'Could not load job lookup data.'));
     }
-  }, [getOrFetch]);
+  }, [getOrFetch, toastError]);
 
   useEffect(() => {
     void loadLookups();
   }, [loadLookups, tab]);
 
-  const activeDriverOptions = useMemo(() => {
-    const userById = new Map<number, UserDto>(users.map((u) => [u.userId, u]));
-    const inactiveDriverUserIds = new Set(drivers.filter((d) => !d.isActive).map((d) => d.userId));
-    const optionsMap = new Map<number, { value: number; label: string }>();
+  // Sync Jobs filters into jobsResource
+  useEffect(() => {
+    jobsResource.updateFilter({
+      vehicleId: jobFilterVehicle ? Number(jobFilterVehicle) : undefined,
+      implementAssetId: jobFilterImplement ? Number(jobFilterImplement) : undefined,
+      driverId: jobFilterDriver ? Number(jobFilterDriver) : undefined,
+      customerId: jobFilterCustomer ? Number(jobFilterCustomer) : undefined,
+      jobStatus: jobFilterStatus ? Number(jobFilterStatus) : undefined,
+      fromDate: toIsoDateBoundary(jobFilterFromDate, false),
+      toDate: toIsoDateBoundary(jobFilterToDate, true),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    jobFilterVehicle,
+    jobFilterImplement,
+    jobFilterDriver,
+    jobFilterCustomer,
+    jobFilterStatus,
+    jobFilterFromDate,
+    jobFilterToDate,
+  ]);
 
-    drivers
-      .filter((d) => d.isActive)
-      .forEach((d) => {
-        const linkedUser = userById.get(d.userId);
-        const name = d.driverName || linkedUser?.name || `Driver #${d.userId}`;
-        const phone = d.driverPhone || linkedUser?.phoneNo;
-        const spec = d.specialization ? ` — ${d.specialization}` : '';
-        optionsMap.set(d.userId, {
-          value: d.userId,
-          label: `${name}${phone ? ` (${phone})` : ''}${spec}`,
-        });
-      });
+  // Sync RateCard filters into rateCardsResource
+  useEffect(() => {
+    rateCardsResource.updateFilter({
+      vehicleTypeId: rateFilterVehicleTypeId ? Number(rateFilterVehicleTypeId) : undefined,
+      vehicleId: rateFilterVehicleId ? Number(rateFilterVehicleId) : undefined,
+      implementAssetId: rateFilterImplementId ? Number(rateFilterImplementId) : undefined,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rateFilterVehicleTypeId, rateFilterVehicleId, rateFilterImplementId]);
 
-    users
-      .filter(
-        (u) =>
-          u.isActive &&
-          !inactiveDriverUserIds.has(u.userId) &&
-          !optionsMap.has(u.userId) &&
-          u.roles.some((r) => /driver|operator/i.test(r.roleName))
-      )
-      .forEach((u) => {
-        optionsMap.set(u.userId, {
-          value: u.userId,
-          label: `${u.name}${u.phoneNo ? ` (${u.phoneNo})` : ''}`,
-        });
-      });
-
-    return Array.from(optionsMap.values());
-  }, [drivers, users]);
-
-  const driverFilterOptions = useMemo(() => {
-    const optionsMap = new Map<number, { value: number; label: string }>(
-      activeDriverOptions.map((opt) => [opt.value, opt])
-    );
-    drivers
-      .filter((d) => !d.isActive && !optionsMap.has(d.userId))
-      .forEach((d) => {
-        optionsMap.set(d.userId, {
-          value: d.userId,
-          label: `${d.driverName || `Driver #${d.userId}`} (${t('Inactive')})`,
-        });
-      });
-    return Array.from(optionsMap.values());
-  }, [activeDriverOptions, drivers, t]);
-
-  const getDriverFieldOptions = useCallback(
-    (form: Record<string, unknown>, isEdit: boolean) => {
-      if (!isEdit || form.driverId === undefined || form.driverId === null || form.driverId === '') {
-        return activeDriverOptions;
-      }
-      const currentId = Number(form.driverId);
-      if (Number.isNaN(currentId) || activeDriverOptions.some((o) => o.value === currentId)) {
-        return activeDriverOptions;
-      }
-      const dMatch = drivers.find((d) => d.userId === currentId);
-      const uMatch = users.find((u) => u.userId === currentId);
-      const jMatch = jobsList.find((j) => j.driverId === currentId);
-      const fallbackName =
-        dMatch?.driverName || uMatch?.name || jMatch?.driverName || `Driver #${currentId}`;
-      return [
-        ...activeDriverOptions,
-        { value: currentId, label: `${fallbackName} (${t('Inactive')})` },
-      ];
-    },
-    [activeDriverOptions, drivers, users, jobsList, t]
+  const waitingExtraQuery = useMemo(
+    () => ({ jobId: waitingFilterJobId ? Number(waitingFilterJobId) : undefined }),
+    [waitingFilterJobId]
   );
 
-  const activeVehicleOptions = useMemo(
-    () =>
-      vehicles
-        .filter((v) => v.vehicleStatus !== AssetStatus.Inactive)
-        .map((v) => ({
-          value: v.vehicleId,
-          label:
-            v.vehicleStatus === AssetStatus.Maintenance
-              ? `${formatVehicleOptionLabel(v)} (${t('Maintenance')})`
-              : formatVehicleOptionLabel(v),
-        })),
-    [vehicles, t]
+  const paymentExtraQuery = useMemo(
+    () => ({ settlementStatus: paymentFilterSettlement ? Number(paymentFilterSettlement) : undefined }),
+    [paymentFilterSettlement]
   );
+
+  const activeJobFilterCount = [
+    jobFilterVehicle,
+    jobFilterImplement,
+    jobFilterDriver,
+    jobFilterCustomer,
+    jobFilterFromDate,
+    jobFilterToDate,
+  ].filter(Boolean).length;
+
+  const clearJobFilters = () => {
+    setJobFilterVehicle('');
+    setJobFilterImplement('');
+    setJobFilterDriver('');
+    setJobFilterCustomer('');
+    setJobFilterStatus('');
+    setJobFilterFromDate('');
+    setJobFilterToDate('');
+  };
+
+  const activeRateFilterCount = [
+    rateFilterVehicleTypeId,
+    rateFilterVehicleId,
+    rateFilterImplementId,
+  ].filter(Boolean).length;
+
+  const clearRateFilters = () => {
+    setRateFilterVehicleTypeId('');
+    setRateFilterVehicleId('');
+    setRateFilterImplementId('');
+  };
+
+  const jobStats = useMemo(() => {
+    const scheduled = jobsList.filter((j) => j.jobStatus === JobStatusType.Scheduled);
+    const inProgress = jobsList.filter((j) => j.jobStatus === JobStatusType.In_Progress);
+    const completed = jobsList.filter((j) => j.jobStatus === JobStatusType.Completed);
+    const cancelled = jobsList.filter((j) => j.jobStatus === JobStatusType.Cancelled);
+    const inProgressSum = inProgress.reduce((acc, j) => acc + Number(j.totalAmount || 0), 0);
+    const completedSum = completed.reduce((acc, j) => acc + Number(j.totalAmount || 0), 0);
+    return {
+      total: jobsList.length,
+      scheduledCount: scheduled.length,
+      inProgressCount: inProgress.length,
+      inProgressSum,
+      completedCount: completed.length,
+      completedSum,
+      cancelledCount: cancelled.length,
+    };
+  }, [jobsList]);
+
+  const sortedJobsData = useMemo(() => {
+    if (!jobsResource.data) return null;
+    const items = [...jobsResource.data.items].sort((a, b) => {
+      if (jobSortBy === 'oldest') {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      if (jobSortBy === 'amountDesc') {
+        return Number(b.totalAmount || 0) - Number(a.totalAmount || 0);
+      }
+      if (jobSortBy === 'amountAsc') {
+        return Number(a.totalAmount || 0) - Number(b.totalAmount || 0);
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+    return { ...jobsResource.data, items };
+  }, [jobsResource.data, jobSortBy]);
+
+  const sortedRateCardsData = useMemo(() => {
+    if (!rateCardsResource.data) return null;
+    const items = [...rateCardsResource.data.items].sort((a, b) => {
+      if (rateSortBy === 'waitDesc') {
+        return Number(b.waitingChargePerHour || 0) - Number(a.waitingChargePerHour || 0);
+      }
+      if (rateSortBy === 'newest') {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      return (a.rateCardName || '').localeCompare(b.rateCardName || '');
+    });
+    return { ...rateCardsResource.data, items };
+  }, [rateCardsResource.data, rateSortBy]);
 
   const allVehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
     [vehicles]
   );
 
-  const getVehicleFieldOptions = useCallback(
-    (form: Record<string, unknown>, isEdit: boolean) => {
-      if (!isEdit || form.vehicleId === undefined || form.vehicleId === null || form.vehicleId === '') {
-        return activeVehicleOptions;
-      }
-      const currentId = Number(form.vehicleId);
-      if (Number.isNaN(currentId) || activeVehicleOptions.some((o) => o.value === currentId)) {
-        return activeVehicleOptions;
-      }
-      const match = vehicles.find((v) => v.vehicleId === currentId);
-      const jMatch = jobsList.find((j) => j.vehicleId === currentId);
-      const fallbackLabel = match
-        ? formatVehicleOptionLabel(match)
-        : jMatch?.vehicleNumber || `#${currentId}`;
-      return [
-        ...activeVehicleOptions,
-        { value: currentId, label: `${fallbackLabel} (${t('Inactive')})` },
-      ];
-    },
-    [activeVehicleOptions, vehicles, jobsList, t]
-  );
-
-  const activeImplementOptions = useMemo(
-    () =>
-      implementsList
-        .filter((i) => i.status !== AssetStatus.Inactive)
-        .map((i) => ({
-          value: i.implementAssetId,
-          label: `${i.implementCode} ${i.name || ''}`.trim(),
-        })),
-    [implementsList]
-  );
-
   const allImplementOptions = useMemo(
     () =>
       implementsList.map((i) => ({
         value: i.implementAssetId,
-        label: `${i.implementCode} ${i.name || ''}`.trim(),
+        label: `${i.implementCode}${i.name ? ` — ${i.name}` : ''}`,
       })),
     [implementsList]
   );
 
-  const getImplementFieldOptions = useCallback(
-    (form: Record<string, unknown>, isEdit: boolean) => {
-      if (
-        !isEdit ||
-        form.implementAssetId === undefined ||
-        form.implementAssetId === null ||
-        form.implementAssetId === ''
-      ) {
-        return activeImplementOptions;
-      }
-      const currentId = Number(form.implementAssetId);
-      if (Number.isNaN(currentId) || activeImplementOptions.some((o) => o.value === currentId)) {
-        return activeImplementOptions;
-      }
-      const match = implementsList.find((i) => i.implementAssetId === currentId);
-      const fallbackLabel = match ? `${match.implementCode} ${match.name || ''}`.trim() : `#${currentId}`;
-      return [
-        ...activeImplementOptions,
-        { value: currentId, label: `${fallbackLabel} (${t('Inactive')})` },
-      ];
-    },
-    [activeImplementOptions, implementsList, t]
-  );
-
-  const applyRateSuggestion = useCallback(
-    (nextForm: Record<string, unknown>, isEdit: boolean): Record<string, unknown> => {
-      if (isEdit) return {};
-      const vId = Number(nextForm.vehicleId);
-      if (!vId) return {};
-      const card =
-        rateCards.find((rc) => rc.vehicleId === vId && !rc.implementAssetId) ||
-        rateCards.find((rc) => rc.vehicleId === vId);
-      if (!card) return {};
-
-      if (nextForm.to === '' || nextForm.to === null || nextForm.to === undefined) return {};
-      const fromNum = Number(nextForm.from);
-      const toNum = Number(nextForm.to);
-      if (Number.isNaN(fromNum) || Number.isNaN(toNum) || toNum <= fromNum) return {};
-
-      const suggested = Number(((toNum - fromNum) * card.amount).toFixed(2));
-      const prevTotal = nextForm.totalAmount;
-      const prevAuto = nextForm.__autoTotalAmount;
-      if (
-        prevTotal === '' ||
-        prevTotal === undefined ||
-        prevTotal === null ||
-        String(prevTotal) === String(prevAuto)
-      ) {
-        return { totalAmount: suggested, __autoTotalAmount: suggested };
-      }
-      return {};
-    },
-    [rateCards]
-  );
-
-  const customerNameMap = useMemo(() => {
-    const map = new Map<number, string>();
-    users.forEach((u) => map.set(u.userId, u.name));
-    customers.forEach((c) => map.set(c.userId, c.name));
-    return map;
-  }, [users, customers]);
-
-  const activeCustomerOptions = useMemo(
-    () =>
-      customers.map((c) => ({
-        value: c.userId,
-        label: c.phoneNo ? `${c.name} (${c.phoneNo})` : c.name,
-      })),
+  const allCustomerOptions = useMemo(
+    () => customers.map((c) => ({ value: c.userId, label: `${c.name} (${c.phoneNo})` })),
     [customers]
   );
 
-  const customerFilterOptions = useMemo(() => {
-    const optionsMap = new Map<number, { value: number; label: string }>(
-      activeCustomerOptions.map((opt) => [opt.value, opt])
-    );
-    jobsList.forEach((j) => {
-      if (j.customerId && !optionsMap.has(j.customerId)) {
-        const labelName = j.customerName || customerNameMap.get(j.customerId);
-        if (labelName) {
-          optionsMap.set(j.customerId, {
-            value: j.customerId,
-            label: `${labelName} (${t('Inactive')})`,
-          });
-        }
-      }
-    });
-    return Array.from(optionsMap.values());
-  }, [activeCustomerOptions, jobsList, customerNameMap, t]);
+  const allCrewOptions = useMemo(
+    () => crewCandidates.map((c) => ({ value: c.userId, label: `${c.name} (${c.phoneNo})` })),
+    [crewCandidates]
+  );
 
-  const getCustomerFieldOptions = useCallback(
-    (form: Record<string, unknown>, isEdit: boolean) => {
-      if (!isEdit || form.customerId === undefined || form.customerId === null || form.customerId === '') {
-        return activeCustomerOptions;
-      }
-      const currentId = Number(form.customerId);
-      if (Number.isNaN(currentId) || activeCustomerOptions.some((o) => o.value === currentId)) {
-        return activeCustomerOptions;
-      }
-      const jMatch = jobsList.find((j) => j.customerId === currentId);
-      const fallbackName = jMatch?.customerName || customerNameMap.get(currentId) || `Client #${currentId}`;
-      return [
-        ...activeCustomerOptions,
-        { value: currentId, label: `${fallbackName} (${t('Inactive')})` },
-      ];
+  const handleConfirmDeleteJob = async () => {
+    if (!deletingJob) return;
+    setDeletingBusy(true);
+    try {
+      await jobsService.remove(deletingJob.jobId);
+      toastSuccess('Job deleted.');
+      invalidateCache('lookup:jobs');
+      invalidateCache('reports:');
+      setDeletingJob(null);
+      jobsResource.refresh();
+      void loadLookups();
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Failed to delete job.'));
+    } finally {
+      setDeletingBusy(false);
+    }
+  };
+
+  const handleConfirmDeleteRateCard = async () => {
+    if (!deletingRateCard) return;
+    setDeletingBusy(true);
+    try {
+      await rateCardsService.remove(deletingRateCard.rateCardId);
+      toastSuccess('Rate card deleted.');
+      invalidateCache('lookup:rate-cards');
+      setDeletingRateCard(null);
+      rateCardsResource.refresh();
+      void loadLookups();
+    } catch (err) {
+      toastError(extractErrorMessage(err, 'Failed to delete rate card.'));
+    } finally {
+      setDeletingBusy(false);
+    }
+  };
+
+  const jobColumns: ColumnDef<JobDto>[] = [
+    {
+      key: 'key',
+      header: 'Job Key',
+      render: (r) => (
+        <div className="space-y-0.5">
+          <span className="font-mono font-semibold text-ink">{r.jobKey}</span>
+          {r.workLocation && <p className="text-[11px] text-secondary truncate md:max-w-[180px]">{r.workLocation}</p>}
+        </div>
+      ),
     },
-    [activeCustomerOptions, jobsList, customerNameMap, t]
-  );
+    {
+      key: 'status',
+      header: 'Status',
+      render: (r) => (
+        <Badge color={getJobStatusBadgeColor(r.jobStatus)}>
+          {formatEnumLabel(r.jobStatusLabel, 'Scheduled')}
+        </Badge>
+      ),
+    },
+    {
+      key: 'dates',
+      header: 'Schedule',
+      render: (r) => (
+        <span className="font-mono text-xs text-secondary">
+          {r.jobStartDate}
+          {r.jobEndDate && r.jobEndDate !== r.jobStartDate ? ` → ${r.jobEndDate}` : ''}
+        </span>
+      ),
+    },
+    {
+      key: 'vehCrew',
+      header: 'Vehicles & Crew',
+      render: (r) => (
+        <div className="space-y-0.5 md:max-w-[240px]">
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge color="blue">
+              {r.vehicleSummary ? r.vehicleSummary : `${r.vehicleLogs?.length || 0} ${t('log(s)')}`}
+            </Badge>
+          </div>
+          <p className="text-xs text-secondary truncate">{r.crewSummary || t('Unassigned Crew')}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'cust',
+      header: 'Client',
+      render: (r) => r.customerName || `#${r.customerId}`,
+    },
+    {
+      key: 'sub',
+      header: 'Work Subtotal',
+      render: (r) => <span className="tabular-nums text-ink">{formatCurrency(r.subtotalAmount)}</span>,
+    },
+    {
+      key: 'wait',
+      header: 'Waiting',
+      render: (r) =>
+        r.additionalAmount > 0 ? <Badge color="amber">{formatCurrency(r.additionalAmount)}</Badge> : '-',
+    },
+    {
+      key: 'tot',
+      header: 'Total Amount',
+      render: (r) => <span className="font-semibold text-ink tabular-nums">{formatCurrency(r.totalAmount)}</span>,
+    },
+  ];
 
-  const jobExtraQuery = useMemo(
-    () => ({
-      vehicleId: jobFilterVehicle || '',
-      driverId: jobFilterDriver || '',
-      customerId: jobFilterCustomer || '',
-      fromDate: toIsoDateBoundary(jobFilterFromDate, false) || '',
-      toDate: toIsoDateBoundary(jobFilterToDate, true) || '',
-    }),
-    [jobFilterVehicle, jobFilterDriver, jobFilterCustomer, jobFilterFromDate, jobFilterToDate]
-  );
+  const rateCardColumns: ColumnDef<RateCardDto>[] = [
+    {
+      key: 'name',
+      header: 'Rate Card',
+      render: (r) => (
+        <div className="space-y-0.5">
+          <p className="font-medium text-ink">{r.rateCardName}</p>
+          {r.customerName && <p className="text-[11px] text-secondary">{t('Client')}: {r.customerName}</p>}
+        </div>
+      ),
+    },
+    {
+      key: 'scope',
+      header: 'Applies To',
+      render: (r) => (
+        <div className="flex flex-wrap gap-1">
+          {r.vehicleNumber && <Badge color="blue">{r.vehicleNumber}</Badge>}
+          {r.vehicleTypeName && <Badge color="info">{r.vehicleTypeName}</Badge>}
+          {r.implementCode && <Badge color="slate">{r.implementCode}</Badge>}
+        </div>
+      ),
+    },
+    {
+      key: 'items',
+      header: 'Multi-Unit Rates',
+      render: (r) => (
+        <div className="flex flex-wrap gap-1.5">
+          {r.items && r.items.length > 0 ? (
+            r.items.map((it) => (
+              <span
+                key={it.rateCardItemId}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-xs tabular-nums"
+              >
+                <span className="text-secondary">{formatEnumLabel(it.unitTypeLabel)}:</span>
+                <span className="font-semibold text-success-text tabular-nums">
+                  {formatCurrency(it.unitRate)}
+                </span>
+              </span>
+            ))
+          ) : (
+            <span className="text-xs text-muted">-</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'wait',
+      header: 'Waiting / Hr',
+      render: (r) => (r.waitingChargePerHour != null ? formatCurrency(r.waitingChargePerHour) : '-'),
+    },
+    {
+      key: 'act',
+      header: 'Status',
+      render: (r) => <Badge color={r.isActive ? 'green' : 'slate'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+    },
+  ];
 
-  const waitingExtraQuery = useMemo(
-    () => ({ jobId: waitingFilterJobId || '' }),
-    [waitingFilterJobId]
-  );
-
-  const rateExtraQuery = useMemo(
-    () => ({
-      vehicleId: rateFilterVehicleId || '',
-      implementAssetId: rateFilterImplementId || '',
-    }),
-    [rateFilterVehicleId, rateFilterImplementId]
-  );
-
-  const paymentExtraQuery = useMemo(
-    () => ({ settlementStatus: paymentFilterSettlement || '' }),
-    [paymentFilterSettlement]
-  );
-
-  const hasJobFilters = Boolean(
-    jobFilterVehicle || jobFilterDriver || jobFilterCustomer || jobFilterFromDate || jobFilterToDate
-  );
+  const headerAction =
+    tab === 'jobs' && canAction('jobs', 'Create') ? (
+      <Button
+        type="button"
+        size="sm"
+        pill
+        onClick={() => {
+          setEditingJob(null);
+          setJobModalOpen(true);
+        }}
+      >
+        <Plus className="w-4 h-4" />
+        {t('Create Job')}
+      </Button>
+    ) : tab === 'rate-cards' && canAction('rate_cards', 'Create') ? (
+      <Button
+        type="button"
+        size="sm"
+        pill
+        onClick={() => {
+          setEditingRateCard(null);
+          setRateModalOpen(true);
+        }}
+      >
+        <Plus className="w-4 h-4" />
+        {t('Add Rate Card')}
+      </Button>
+    ) : null;
 
   return (
-    <div className="space-y-6">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+    <div className="space-y-4">
+      <ModuleHeaderBar
+        title="Jobs & Billing"
+        icon={<ClipboardList className="w-6 h-6" />}
+        action={headerAction}
+      />
+
+      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
+        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      </div>
 
       {tab === 'jobs' && (
         <div className="space-y-4">
           {lastCreatedJob && (
             <GeneratedCodeBanner
-              title="Job created — share this Job Key for Client / Trip reference:"
+              title="New Job Scheduled"
               code={lastCreatedJob.jobKey}
               copyLabel="Copy Job Key"
-              copiedToastPrefix="Copied Job Key"
+              copiedToastPrefix="Job Key copied:"
               details={
                 <>
-                  Trip #{lastCreatedJob.jobId} • {t('Client')}:{' '}
-                  <span className="font-semibold">
-                    {lastCreatedJob.customerName ||
-                      customerNameMap.get(lastCreatedJob.customerId) ||
-                      `#${lastCreatedJob.customerId}`}
-                  </span>{' '}
-                  • Vehicle:{' '}
-                  <span className="font-semibold">
-                    {lastCreatedJob.vehicleNumber || `#${lastCreatedJob.vehicleId}`}
-                  </span>{' '}
-                  • {t('Driver')}:{' '}
-                  <span className="font-semibold">
-                    {lastCreatedJob.driverName ? t(lastCreatedJob.driverName) : `#${lastCreatedJob.driverId}`}
-                  </span>{' '}
-                  • {t('Amount')}: <span className="font-semibold tabular-nums">{formatCurrency(lastCreatedJob.totalAmount)}</span>
+                  {t('Vehicles')}: {lastCreatedJob.vehicleSummary || '-'} • {t('Crew')}:{' '}
+                  {lastCreatedJob.crewSummary || t('Unassigned')} • {t('Client')}:{' '}
+                  {lastCreatedJob.customerName || `#${lastCreatedJob.customerId}`} • {t('Amount')}:{' '}
+                  {formatCurrency(lastCreatedJob.totalAmount)}
                 </>
               }
               onDismiss={() => setLastCreatedJob(null)}
             />
           )}
 
-          <CrudPanel<JobDto>
-            title="Jobs"
-            addLabel="Create Job"
-            service={jobsService}
-            rowKey={(r) => r.jobId}
-            canCreate={canAction('jobs', 'Create')}
-            canEdit={canAction('jobs', 'Edit')}
-            canDelete={canAction('jobs', 'Delete')}
-            searchPlaceholder="Search job key, vehicle, driver, or customer..."
-            cacheInvalidatePrefix="lookup:jobs"
-            extraQuery={jobExtraQuery}
-            filters={
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                <div className="w-full sm:w-44">
+          {/* 4-Card KPI Strip (Jobs Screenshot Pattern) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <StatCard
+              label="Total Jobs"
+              value={jobStats.total}
+              accent="slate"
+              icon={<ClipboardList className="w-4 h-4" />}
+              subtext={t('All scheduled & completed')}
+              active={jobFilterStatus === ''}
+              onClick={() => setJobFilterStatus('')}
+            />
+            <StatCard
+              label="In Progress"
+              value={jobStats.inProgressCount}
+              accent="warning"
+              icon={<Clock className="w-4 h-4" />}
+              subtext={
+                jobStats.inProgressSum > 0
+                  ? `≈ ${formatCurrency(jobStats.inProgressSum)}`
+                  : `${jobStats.scheduledCount} ${t('Scheduled')}`
+              }
+              active={jobFilterStatus === String(JobStatusType.In_Progress)}
+              onClick={() =>
+                setJobFilterStatus((prev) =>
+                  prev === String(JobStatusType.In_Progress)
+                    ? ''
+                    : String(JobStatusType.In_Progress)
+                )
+              }
+            />
+            <StatCard
+              label="Completed"
+              value={jobStats.completedCount}
+              accent="emerald"
+              icon={<CheckCircle2 className="w-4 h-4" />}
+              subtext={formatCurrency(jobStats.completedSum)}
+              active={jobFilterStatus === String(JobStatusType.Completed)}
+              onClick={() =>
+                setJobFilterStatus((prev) =>
+                  prev === String(JobStatusType.Completed)
+                    ? ''
+                    : String(JobStatusType.Completed)
+                )
+              }
+            />
+            <StatCard
+              label="Cancelled"
+              value={jobStats.cancelledCount}
+              accent="danger"
+              icon={<XCircle className="w-4 h-4" />}
+              subtext={t('Excluded')}
+              active={jobFilterStatus === String(JobStatusType.Cancelled)}
+              onClick={() =>
+                setJobFilterStatus((prev) =>
+                  prev === String(JobStatusType.Cancelled)
+                    ? ''
+                    : String(JobStatusType.Cancelled)
+                )
+              }
+            />
+          </div>
+
+          <FilterToolbarCard
+            search={jobsResource.search}
+            searchPlaceholder="Search job key, location, customer, or vehicle..."
+            onSearchChange={jobsResource.handleSearchChange}
+            statusPillVariant="badges"
+            activeStatusKey={jobFilterStatus}
+            onStatusChange={setJobFilterStatus}
+            statusPills={[
+              { key: '', label: 'All', count: jobStats.total, tone: 'dark' },
+              {
+                key: String(JobStatusType.Scheduled),
+                label: 'Scheduled',
+                count: jobStats.scheduledCount,
+                tone: 'blue',
+              },
+              {
+                key: String(JobStatusType.In_Progress),
+                label: 'In Progress',
+                count: jobStats.inProgressCount,
+                tone: 'amber',
+              },
+              {
+                key: String(JobStatusType.Completed),
+                label: 'Completed',
+                count: jobStats.completedCount,
+                tone: 'green',
+              },
+              {
+                key: String(JobStatusType.Cancelled),
+                label: 'Cancelled',
+                count: jobStats.cancelledCount,
+                tone: 'red',
+              },
+            ]}
+            sortValue={jobSortBy}
+            onSortChange={setJobSortBy}
+            sortOptions={[
+              { value: 'newest', label: 'Date (Newest)' },
+              { value: 'oldest', label: 'Date (Oldest)' },
+              { value: 'amountDesc', label: 'Amount: High to Low' },
+              { value: 'amountAsc', label: 'Amount: Low to High' },
+            ]}
+            filtersAlwaysOpen
+            activeFilterCount={activeJobFilterCount}
+            onClearFilters={clearJobFilters}
+            filterSlots={[
+              {
+                key: 'fromDate',
+                label: 'From Date',
+                node: (
+                  <DatePicker
+                    compact
+                    pill
+                    clearable
+                    placeholder="From Date"
+                    value={jobFilterFromDate}
+                    onChange={setJobFilterFromDate}
+                  />
+                ),
+              },
+              {
+                key: 'toDate',
+                label: 'To Date',
+                node: (
+                  <DatePicker
+                    compact
+                    pill
+                    clearable
+                    placeholder="To Date"
+                    value={jobFilterToDate}
+                    onChange={setJobFilterToDate}
+                  />
+                ),
+              },
+              {
+                key: 'customer',
+                label: 'Customer',
+                node: (
                   <Select
                     compact
+                    pill
+                    clearable
+                    placeholder="All Customers"
+                    value={jobFilterCustomer}
+                    onChange={(e) => setJobFilterCustomer(e.target.value)}
+                    options={allCustomerOptions}
+                  />
+                ),
+              },
+              {
+                key: 'vehicle',
+                label: 'Vehicle',
+                node: (
+                  <Select
+                    compact
+                    pill
                     clearable
                     placeholder="All Vehicles"
                     value={jobFilterVehicle}
                     onChange={(e) => setJobFilterVehicle(e.target.value)}
                     options={allVehicleOptions}
                   />
-                </div>
-                <div className="w-full sm:w-44">
+                ),
+              },
+              {
+                key: 'implement',
+                label: 'Implement',
+                node: (
                   <Select
                     compact
+                    pill
                     clearable
-                    placeholder="All Drivers"
+                    placeholder="All Implements"
+                    value={jobFilterImplement}
+                    onChange={(e) => setJobFilterImplement(e.target.value)}
+                    options={allImplementOptions}
+                  />
+                ),
+              },
+              {
+                key: 'crew',
+                label: 'Crew',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Crew"
                     value={jobFilterDriver}
                     onChange={(e) => setJobFilterDriver(e.target.value)}
-                    options={driverFilterOptions}
+                    options={allCrewOptions}
                   />
-                </div>
-                <div className="w-full sm:w-44">
-                  <Select
-                    compact
-                    clearable
-                    placeholder="All Customers"
-                    value={jobFilterCustomer}
-                    onChange={(e) => setJobFilterCustomer(e.target.value)}
-                    options={customerFilterOptions}
-                  />
-                </div>
-                <div className="w-full sm:w-36">
-                  <DatePicker
-                    compact
-                    clearable
-                    placeholder="From date"
-                    value={jobFilterFromDate}
-                    onChange={setJobFilterFromDate}
-                  />
-                </div>
-                <div className="w-full sm:w-36">
-                  <DatePicker
-                    compact
-                    clearable
-                    placeholder="To date"
-                    value={jobFilterToDate}
-                    onChange={setJobFilterToDate}
-                  />
-                </div>
-                {hasJobFilters && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setJobFilterVehicle('');
-                      setJobFilterDriver('');
-                      setJobFilterCustomer('');
-                      setJobFilterFromDate('');
-                      setJobFilterToDate('');
-                    }}
-                    className="w-full sm:w-auto"
-                  >
-                    Clear Filters
-                  </Button>
-                )}
-              </div>
+                ),
+              },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-jobs', sortedJobsData?.items ?? [], [
+                { header: 'Job Key', value: (r) => r.jobKey },
+                { header: 'Status', value: (r) => formatEnumLabel(r.jobStatusLabel, 'Scheduled') },
+                { header: 'Start Date', value: (r) => r.jobStartDate },
+                { header: 'End Date', value: (r) => r.jobEndDate || '' },
+                { header: 'Location', value: (r) => r.workLocation || '' },
+                { header: 'Vehicles', value: (r) => r.vehicleSummary || '' },
+                { header: 'Crew', value: (r) => r.crewSummary || '' },
+                { header: 'Client', value: (r) => r.customerName || `#${r.customerId}` },
+                { header: 'Work Subtotal', value: (r) => r.subtotalAmount },
+                { header: 'Waiting', value: (r) => r.additionalAmount },
+                { header: 'Total Amount', value: (r) => r.totalAmount },
+              ])
             }
+            exportDisabled={(sortedJobsData?.items?.length ?? 0) === 0}
+          />
+
+          <DataTable
+            variant="standalone"
+            hideToolbar
+            data={sortedJobsData}
+            loading={jobsResource.loading}
+            pageNumber={jobsResource.pageNumber}
+            pageSize={jobsResource.pageSize}
+            search={jobsResource.search}
+            searchPlaceholder="Search job key, location, customer, or vehicle..."
+            onSearchChange={jobsResource.handleSearchChange}
+            onPageChange={jobsResource.setPageNumber}
+            onPageSizeChange={jobsResource.handlePageSizeChange}
+            rowKey={(r) => r.jobId}
+            columns={jobColumns}
+            onEdit={
+              canAction('jobs', 'Edit')
+                ? (row) => {
+                  setEditingJob(row);
+                  setJobModalOpen(true);
+                }
+                : undefined
+            }
+            onDelete={canAction('jobs', 'Delete') ? (row) => setDeletingJob(row) : undefined}
+          />
+
+          <JobFormModal
+            isOpen={jobModalOpen}
+            editing={editingJob}
+            vehicles={vehicles}
+            implementsList={implementsList}
+            rateCards={rateCardsList}
+            customers={customers}
+            crewCandidates={crewCandidates}
+            onClose={() => setJobModalOpen(false)}
             onSaved={(saved, isEdit) => {
-              if (!isEdit && saved) {
-                setLastCreatedJob(saved);
-              }
+              if (!isEdit) setLastCreatedJob(saved);
+              jobsResource.refresh();
               void loadLookups();
             }}
-            columns={[
-              { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
-              { key: 'veh', header: 'Vehicle', render: (r) => <Badge color="lime">{r.vehicleNumber || `#${r.vehicleId}`}</Badge> },
-              { key: 'drv', header: 'Driver', render: (r) => r.driverName || `#${r.driverId}` },
-              { key: 'cust', header: 'Client', render: (r) => r.customerName || customerNameMap.get(r.customerId) || `#${r.customerId}` },
-              { key: 'rdg', header: 'Reading (From -> To)', render: (r) => `${r.from} → ${r.to ?? '-'}` },
-              { key: 'amt', header: 'Job Amount', render: (r) => <span className="font-semibold text-ink">{formatCurrency(r.totalAmount)}</span> },
-              { key: 'wait', header: 'Waiting', render: (r) => (r.waitingTotalAmount > 0 ? <Badge color="amber">{formatCurrency(r.waitingTotalAmount)}</Badge> : '-') },
-            ]}
-            fields={[
-              { name: 'jobKey', label: 'Job Key', type: 'text', hideOnCreate: true, disabledOnEdit: true, omitOnEdit: true },
-              {
-                name: 'vehicleId',
-                label: 'Vehicle',
-                type: 'select',
-                numericSelect: true,
-                required: true,
-                onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
-                options: getVehicleFieldOptions,
-              },
-              {
-                name: 'driverId',
-                label: 'Driver / Operator',
-                type: 'select',
-                numericSelect: true,
-                required: true,
-                placeholder:
-                  activeDriverOptions.length === 0
-                    ? 'No active drivers — add in Drivers page'
-                    : 'Select Driver / Operator',
-                options: getDriverFieldOptions,
-              },
-              {
-                name: 'customerId',
-                label: 'Customer / Client',
-                type: 'select',
-                numericSelect: true,
-                required: true,
-                placeholder:
-                  activeCustomerOptions.length === 0
-                    ? 'No active customers — assign Customer/Client role in Users'
-                    : 'Select Customer / Client',
-                options: getCustomerFieldOptions,
-              },
-              {
-                name: 'from',
-                label: 'Start Reading (From)',
-                type: 'number',
-                inputMode: 'numeric',
-                required: true,
-                defaultValue: 0,
-                min: 0,
-                placeholder: 'e.g. 1200',
-                validate: validateWholeNumber,
-                onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
-              },
-              {
-                name: 'to',
-                label: 'End Reading (To)',
-                type: 'number',
-                inputMode: 'numeric',
-                min: 0,
-                placeholder: 'e.g. 1250',
-                onChangeEffect: (_val, nextForm, isEdit) => applyRateSuggestion(nextForm, isEdit),
-                validate: (value, form) => {
-                  const intErr = validateWholeNumber(value);
-                  if (intErr) return intErr;
-                  if (value === '' || value === null || value === undefined) return null;
-                  const fromVal = form.from;
-                  if (fromVal === '' || fromVal === null || fromVal === undefined) return null;
-                  const toNum = Number(value);
-                  const fromNum = Number(fromVal);
-                  if (!Number.isNaN(toNum) && !Number.isNaN(fromNum) && toNum < fromNum) {
-                    return 'End reading must be greater than or equal to start reading.';
-                  }
-                  return null;
-                },
-              },
-              { name: 'additionalDetails', label: 'Extra Units / Hours', type: 'number', inputMode: 'numeric', min: 0, placeholder: 'e.g. 2', validate: validateWholeNumber },
-              {
-                name: 'totalAmount',
-                label: 'Total Amount',
-                type: 'number',
-                inputMode: 'decimal',
-                required: true,
-                min: 0,
-                max: 999999999999.99,
-                placeholder: 'e.g. 2500.00',
-                hint: 'Auto-suggested from matching vehicle Rate Card when readings are entered (editable).',
-                validate: validateCurrencyAmount,
-              },
-            ]}
+          />
+
+          <ConfirmDialog
+            isOpen={Boolean(deletingJob)}
+            onClose={() => setDeletingJob(null)}
+            onConfirm={() => void handleConfirmDeleteJob()}
+            isLoading={deletingBusy}
+            title="Delete Job Order"
+            message={`${t('Are you sure you want to remove Job')} ${deletingJob?.jobKey || ''}?`}
           />
         </div>
       )}
@@ -628,27 +788,81 @@ export const JobsPage: React.FC = () => {
           canDelete={canAction('waiting_charges', 'Delete')}
           cacheInvalidatePrefix="lookup:jobs"
           extraQuery={waitingExtraQuery}
-          onSaved={() => void loadLookups()}
-          filters={
-            <div className="w-full sm:w-56">
-              <Select
-                compact
-                clearable
-                placeholder="All Jobs"
-                value={waitingFilterJobId}
-                onChange={(e) => setWaitingFilterJobId(e.target.value)}
-                options={jobsList.map((j) => ({
-                  value: j.jobId,
-                  label: `${j.jobKey} (${j.vehicleNumber || j.vehicleId})`,
-                }))}
-              />
-            </div>
-          }
+          importantNotes={[
+            'Waiting end time must be on or after waiting start time.',
+            'Attach an optional Vehicle Log entry when a job involves multiple vehicles or dates.',
+          ]}
+          procedureSteps={[
+            'Select the scheduled Job Key and enter start/end timestamps.',
+            'Enter the waiting charge amount and brief operational reason.',
+            'Submit to update job waiting totals automatically.',
+          ]}
+          onSaved={() => {
+            jobsResource.refresh();
+            void loadLookups();
+          }}
+          filterSlots={[
+            {
+              key: 'jobId',
+              label: 'Job Order',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Jobs"
+                  value={waitingFilterJobId}
+                  onChange={(e) => setWaitingFilterJobId(e.target.value)}
+                  options={jobsList.map((j) => ({
+                    value: j.jobId,
+                    label: `${j.jobKey}${j.vehicleSummary ? ` (${j.vehicleSummary})` : ''}`,
+                  }))}
+                />
+              ),
+            },
+          ]}
+          activeFilterCount={waitingFilterJobId ? 1 : 0}
+          onClearFilters={() => setWaitingFilterJobId('')}
+          sortOptions={[
+            {
+              value: 'newest',
+              label: 'Date (Newest)',
+              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            },
+            {
+              value: 'amountDesc',
+              label: 'Amount: High to Low',
+              compare: (a, b) => Number(b.amount || 0) - Number(a.amount || 0),
+            },
+          ]}
+          csvFilename="trams-waiting-charges"
+          csvColumns={[
+            { header: 'Job Key', value: (r) => r.jobKey || `Job #${r.jobId}` },
+            { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+            { header: 'Work Date', value: (r) => r.workDate || '' },
+            { header: 'Start Time', value: (r) => formatDateTime(r.waitingStartTime) },
+            { header: 'End Time', value: (r) => formatDateTime(r.waitingEndTime) },
+            { header: 'Amount', value: (r) => r.amount },
+            { header: 'Reason', value: (r) => r.reason || '' },
+          ]}
           columns={[
             { key: 'job', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey || `Job #${r.jobId}`}</span> },
+            {
+              key: 'log',
+              header: 'Vehicle / Date',
+              render: (r) =>
+                r.vehicleNumber ? (
+                  <span className="text-xs text-ink">
+                    {r.vehicleNumber}
+                    {r.workDate ? ` • ${r.workDate}` : ''}
+                  </span>
+                ) : (
+                  '-'
+                ),
+            },
             { key: 'start', header: 'Start Time', render: (r) => formatDateTime(r.waitingStartTime) },
             { key: 'end', header: 'End Time', render: (r) => formatDateTime(r.waitingEndTime) },
-            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-amber-700 dark:text-amber-400">{formatCurrency(r.amount)}</span> },
+            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-warning-text tabular-nums">{formatCurrency(r.amount)}</span> },
             { key: 'reason', header: 'Reason', render: (r) => r.reason || '-' },
           ]}
           fields={[
@@ -660,7 +874,26 @@ export const JobsPage: React.FC = () => {
               required: true,
               disabledOnEdit: true,
               omitOnEdit: true,
-              options: jobsList.map((j) => ({ value: j.jobId, label: `${j.jobKey} (${j.vehicleNumber || j.vehicleId})` })),
+              onChangeEffect: () => ({ jobVehicleLogId: '' }),
+              options: jobsList.map((j) => ({
+                value: j.jobId,
+                label: `${j.jobKey}${j.vehicleSummary ? ` (${j.vehicleSummary})` : ''}`,
+              })),
+            },
+            {
+              name: 'jobVehicleLogId',
+              label: 'Vehicle Log (Optional)',
+              type: 'select',
+              numericSelect: true,
+              clearable: true,
+              placeholder: 'Specific Vehicle / Date Log',
+              options: (form) => {
+                const job = jobsList.find((j) => j.jobId === Number(form.jobId));
+                return (job?.vehicleLogs || []).map((vl) => ({
+                  value: vl.jobVehicleLogId,
+                  label: `${vl.workDate} — ${vl.vehicleNumber || `#${vl.vehicleId}`}`,
+                }));
+              },
             },
             {
               name: 'amount',
@@ -695,138 +928,143 @@ export const JobsPage: React.FC = () => {
       )}
 
       {tab === 'rate-cards' && (
-        <CrudPanel<RateCardDto>
-          title="Rate Cards"
-          addLabel="Add Rate Card"
-          service={rateCardsService}
-          rowKey={(r) => r.rateCardId}
-          canCreate={canAction('rate_cards', 'Create')}
-          canEdit={canAction('rate_cards', 'Edit')}
-          canDelete={canAction('rate_cards', 'Delete')}
-          cacheInvalidatePrefix="lookup:rate-cards"
-          extraQuery={rateExtraQuery}
-          onSaved={() => void loadLookups()}
-          mapRowToForm={(row) => ({
-            rateCardFor: row.implementAssetId && !row.vehicleId ? 'implement' : 'vehicle',
-            vehicleId: row.vehicleId ?? '',
-            implementAssetId: row.implementAssetId ?? '',
-            calculationType_1: row.calculationType_1 ?? UnitsType.Hours,
-            calculationType_2: row.calculationType_2 ?? '',
-            amount: row.amount ?? '',
-            waitingTimeCharge: row.waitingTimeCharge ?? '',
-            description: row.description ?? '',
-          })}
-          filters={
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-              <div className="w-full sm:w-52">
-                <Select
-                  compact
-                  clearable
-                  placeholder="All Vehicles"
-                  value={rateFilterVehicleId}
-                  onChange={(e) => setRateFilterVehicleId(e.target.value)}
-                  options={allVehicleOptions}
-                />
-              </div>
-              <div className="w-full sm:w-52">
-                <Select
-                  compact
-                  clearable
-                  placeholder="All Implements"
-                  value={rateFilterImplementId}
-                  onChange={(e) => setRateFilterImplementId(e.target.value)}
-                  options={allImplementOptions}
-                />
-              </div>
-            </div>
-          }
-          columns={[
-            {
-              key: 'veh',
-              header: 'Vehicle',
-              render: (r) =>
-                r.vehicleId ? (
-                  <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span>
-                ) : (
-                  '-'
+        <div className="space-y-4">
+          <FilterToolbarCard
+            search={rateCardsResource.search}
+            searchPlaceholder="Search rate card name, vehicle, or implement..."
+            onSearchChange={rateCardsResource.handleSearchChange}
+            statusPillVariant="badges"
+            sortValue={rateSortBy}
+            onSortChange={setRateSortBy}
+            sortOptions={[
+              { value: 'nameAsc', label: 'Name (A–Z)' },
+              { value: 'waitDesc', label: 'Waiting Charge: High to Low' },
+              { value: 'newest', label: 'Date (Newest)' },
+            ]}
+            filtersAlwaysOpen
+            activeFilterCount={activeRateFilterCount}
+            onClearFilters={clearRateFilters}
+            filterSlots={[
+              {
+                key: 'vehicleType',
+                label: 'Vehicle Type',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Vehicle Types"
+                    value={rateFilterVehicleTypeId}
+                    onChange={(e) => setRateFilterVehicleTypeId(e.target.value)}
+                    options={vehicleTypes.map((vt) => ({ value: vt.vehicleTypeId, label: vt.typeName }))}
+                  />
                 ),
-            },
-            {
-              key: 'imp',
-              header: 'Implement',
-              render: (r) =>
-                r.implementCode || r.implementAssetId ? (
-                  <span className="font-mono font-semibold text-ink">{r.implementCode || `#${r.implementAssetId}`}</span>
-                ) : (
-                  '-'
+              },
+              {
+                key: 'vehicle',
+                label: 'Vehicle',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Vehicles"
+                    value={rateFilterVehicleId}
+                    onChange={(e) => setRateFilterVehicleId(e.target.value)}
+                    options={allVehicleOptions}
+                  />
                 ),
-            },
-            { key: 'u1', header: 'Primary Unit', render: (r) => <Badge color="lime">{r.calculationType1Label || UnitsType[r.calculationType_1]}</Badge> },
-            { key: 'u2', header: 'Secondary Unit', render: (r) => r.calculationType2Label || '-' },
-            { key: 'amt', header: 'Rate Amount', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.amount)}</span> },
-            { key: 'wait', header: 'Waiting Charge', render: (r) => (r.waitingTimeCharge != null ? formatCurrency(r.waitingTimeCharge) : '-') },
-          ]}
-          fields={[
-            {
-              name: 'rateCardFor',
-              label: 'Rate Card For',
-              type: 'toggle',
-              fullWidth: true,
-              excludeFromPayload: true,
-              defaultValue: 'vehicle',
-              options: [
-                { value: 'vehicle', label: 'Vehicle' },
-                { value: 'implement', label: 'Implements' },
-              ],
-              onChangeEffect: (nextValue) =>
-                nextValue === 'implement' ? { vehicleId: '' } : { implementAssetId: '' },
-            },
-            {
-              name: 'vehicleId',
-              label: 'Vehicle',
-              type: 'select',
-              numericSelect: true,
-              required: true,
-              fullWidth: true,
-              hiddenWhen: (form) => form.rateCardFor === 'implement',
-              options: getVehicleFieldOptions,
-            },
-            {
-              name: 'implementAssetId',
-              label: 'Implement Asset',
-              type: 'select',
-              numericSelect: true,
-              required: true,
-              fullWidth: true,
-              hiddenWhen: (form) => form.rateCardFor !== 'implement',
-              options: getImplementFieldOptions,
-            },
-            { name: 'calculationType_1', label: 'Primary Unit', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: UnitsType.Hours, options: unitOptions },
-            { name: 'calculationType_2', label: 'Secondary Unit', type: 'select', numericSelect: true, options: unitOptions },
-            {
-              name: 'amount',
-              label: 'Standard Rate Amount',
-              type: 'number',
-              inputMode: 'decimal',
-              required: true,
-              min: 0,
-              max: 999999999999.99,
-              placeholder: 'e.g. 1200.00',
-              validate: validateCurrencyAmount,
-            },
-            {
-              name: 'waitingTimeCharge',
-              label: 'Waiting Time Charge',
-              type: 'number',
-              inputMode: 'decimal',
-              min: 0,
-              max: 999999999999.99,
-              placeholder: 'e.g. 200.00',
-              validate: validateCurrencyAmount,
-            },
-            { name: 'description', label: 'Description', type: 'textarea', maxLength: 500, placeholder: 'e.g. Standard hourly operating rate' },
-          ]}
-        />
+              },
+              {
+                key: 'implement',
+                label: 'Implement',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Implements"
+                    value={rateFilterImplementId}
+                    onChange={(e) => setRateFilterImplementId(e.target.value)}
+                    options={allImplementOptions}
+                  />
+                ),
+              },
+            ]}
+            onExport={() =>
+              exportRowsToCsv('trams-rate-cards', sortedRateCardsData?.items ?? [], [
+                { header: 'Rate Card', value: (r) => r.rateCardName },
+                { header: 'Client', value: (r) => r.customerName || '' },
+                { header: 'Vehicle Type', value: (r) => r.vehicleTypeName || '' },
+                { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+                { header: 'Implement', value: (r) => r.implementCode || '' },
+                {
+                  header: 'Rates',
+                  value: (r) =>
+                    (r.items || [])
+                      .map((it) => `${formatEnumLabel(it.unitTypeLabel)}: ${it.unitRate}`)
+                      .join('; '),
+                },
+                { header: 'Waiting / Hr', value: (r) => r.waitingChargePerHour ?? '' },
+                { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+              ])
+            }
+            exportDisabled={(sortedRateCardsData?.items?.length ?? 0) === 0}
+          />
+
+          <DataTable
+            variant="standalone"
+            hideToolbar
+            selectedRowKey={editingRateCard?.rateCardId ?? null}
+            data={sortedRateCardsData}
+            loading={rateCardsResource.loading}
+            pageNumber={rateCardsResource.pageNumber}
+            pageSize={rateCardsResource.pageSize}
+            search={rateCardsResource.search}
+            searchPlaceholder="Search rate card name, vehicle, or implement..."
+            onSearchChange={rateCardsResource.handleSearchChange}
+            onPageChange={rateCardsResource.setPageNumber}
+            onPageSizeChange={rateCardsResource.handlePageSizeChange}
+            rowKey={(r) => r.rateCardId}
+            columns={rateCardColumns}
+            onEdit={
+              canAction('rate_cards', 'Edit')
+                ? (row) => {
+                  setEditingRateCard(row);
+                  setRateModalOpen(true);
+                }
+                : undefined
+            }
+            onDelete={canAction('rate_cards', 'Delete') ? (row) => setDeletingRateCard(row) : undefined}
+          />
+
+          <RateCardFormModal
+            isOpen={rateModalOpen}
+            editing={editingRateCard}
+            vehicleTypes={vehicleTypes}
+            vehicles={vehicles}
+            implementsList={implementsList}
+            customers={customers}
+            onClose={() => {
+              setEditingRateCard(null);
+              setRateModalOpen(false);
+            }}
+            onSaved={() => {
+              setEditingRateCard(null);
+              rateCardsResource.refresh();
+              void loadLookups();
+            }}
+          />
+
+          <ConfirmDialog
+            isOpen={Boolean(deletingRateCard)}
+            onClose={() => setDeletingRateCard(null)}
+            onConfirm={() => void handleConfirmDeleteRateCard()}
+            isLoading={deletingBusy}
+            title="Delete Rate Card"
+            message={`${t('Are you sure you want to remove rate card')} "${deletingRateCard?.rateCardName || ''}"?`}
+          />
+        </div>
       )}
 
       {tab === 'payments' && (
@@ -839,21 +1077,49 @@ export const JobsPage: React.FC = () => {
           canEdit={canAction('job_payments', 'Edit')}
           canDelete={canAction('job_payments', 'Delete')}
           extraQuery={paymentExtraQuery}
-          filters={
-            <div className="w-full sm:w-48">
-              <Select
-                compact
-                clearable
-                placeholder="All Settlements"
-                value={paymentFilterSettlement}
-                onChange={(e) => setPaymentFilterSettlement(e.target.value)}
-                options={settlementOptions}
-              />
-            </div>
-          }
+          statusFilter={{
+            variant: 'badges',
+            activeKey: paymentFilterSettlement,
+            onChange: setPaymentFilterSettlement,
+            pills: [
+              { key: '', label: 'All', tone: 'dark' },
+              { key: String(SettlementType.Fully_Paid), label: 'Fully Paid', tone: 'green' },
+              { key: String(SettlementType.Partially_Paid), label: 'Partially Paid', tone: 'amber' },
+            ],
+          }}
+          sortOptions={[
+            {
+              value: 'newest',
+              label: 'Date (Newest)',
+              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            },
+            {
+              value: 'collectedDesc',
+              label: 'Collected: High to Low',
+              compare: (a, b) => Number(b.collectedAmount || 0) - Number(a.collectedAmount || 0),
+            },
+          ]}
+          csvFilename="trams-job-payments"
+          csvColumns={[
+            { header: 'Job Key', value: (r) => r.jobKey },
+            { header: 'Job Total', value: (r) => r.jobTotalAmount ?? '' },
+            { header: 'Collected', value: (r) => r.collectedAmount },
+            { header: 'Discount', value: (r) => r.discount ?? 0 },
+            {
+              header: 'Settlement',
+              value: (r) =>
+                r.settlementStatus === SettlementType.Fully_Paid
+                  ? 'Fully Paid'
+                  : r.settlementStatus === SettlementType.Partially_Paid
+                    ? 'Partially Paid'
+                    : '',
+            },
+            { header: 'Payment Method', value: (r) => r.paymentType || '' },
+          ]}
           columns={[
             { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
-            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-emerald-700 dark:text-emerald-400">{formatCurrency(r.collectedAmount)}</span> },
+            { key: 'tot', header: 'Job Total', render: (r) => (r.jobTotalAmount != null ? formatCurrency(r.jobTotalAmount) : '-') },
+            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-success-text tabular-nums">{formatCurrency(r.collectedAmount)}</span> },
             { key: 'disc', header: 'Discount', render: (r) => (r.discount ? formatCurrency(r.discount) : '-') },
             {
               key: 'st',
@@ -872,11 +1138,15 @@ export const JobsPage: React.FC = () => {
           ]}
           fields={[
             {
-              name: 'jobKey',
-              label: 'Job Key',
+              name: 'jobId',
+              label: 'Job Order',
               type: 'select',
+              numericSelect: true,
               required: true,
-              options: jobsList.map((j) => ({ value: j.jobKey, label: `${j.jobKey} (${formatCurrency(j.totalAmount)})` })),
+              options: jobsList.map((j) => ({
+                value: j.jobId,
+                label: `${j.jobKey}${j.vehicleSummary ? ` • ${j.vehicleSummary}` : ''} (${formatCurrency(j.totalAmount)})`,
+              })),
             },
             {
               name: 'collectedAmount',

@@ -67,7 +67,49 @@ export enum UnitsType {
   Kilometers = 2,
   Days = 3,
   Feet = 4,
-  Back = 5,
+  Bag = 5,
+  Acre = 6,
+  Ton = 7,
+  Trip = 8,
+  Load = 9,
+  Fixed = 10,
+}
+
+export enum CrewRoleType {
+  Driver = 1,
+  Operator = 2,
+  Helper = 3,
+  Conductor = 4,
+  Loader_Unloader = 5,
+}
+
+export enum ChargeType {
+  Base_Vehicle_Charge = 1,
+  Extra_Unit_Charge = 2,
+  Implement_Charge = 3,
+  Crew_Manpower_Charge = 4,
+  Waiting_Charge = 5,
+  Bata_Toll_Other = 6,
+}
+
+export enum SalaryBasisType {
+  Monthly_Fixed = 1,
+  Daily_Wage = 2,
+  Per_Hour = 3,
+  Per_Km = 4,
+  Per_Trip = 5,
+  Per_Ton = 6,
+  Per_Bag = 7,
+  Per_Acre = 8,
+  Percentage_Of_Job_Amount = 9,
+  Fixed_Per_Job = 10,
+}
+
+export enum JobStatusType {
+  Scheduled = 1,
+  In_Progress = 2,
+  Completed = 3,
+  Cancelled = 4,
 }
 
 export enum AuditActionType {
@@ -481,22 +523,59 @@ export interface ExpenseSummaryDto {
   }[];
 }
 
+export interface RateCardItemDto {
+  rateCardItemId: number;
+  tenantId: number;
+  rateCardId: number;
+  chargeType: ChargeType;
+  chargeTypeLabel?: string;
+  unitType: UnitsType;
+  unitTypeLabel?: string;
+  unitRate: number;
+  minUnits?: number | null;
+  isMandatory: boolean;
+}
+
+export interface UpsertRateCardItemRequest {
+  rateCardItemId?: number | null;
+  chargeType: ChargeType;
+  unitType: UnitsType;
+  unitRate: number;
+  minUnits?: number | null;
+  isMandatory: boolean;
+}
+
 export interface RateCardDto {
   rateCardId: number;
   tenantId: number;
+  rateCardName: string;
+  vehicleTypeId?: number | null;
+  vehicleTypeName?: string | null;
   vehicleId?: number | null;
   vehicleNumber?: string | null;
   implementAssetId?: number | null;
   implementCode?: string | null;
-  calculationType_1: UnitsType;
-  calculationType1Label?: string;
-  calculationType_2?: UnitsType | null;
-  calculationType2Label?: string | null;
-  amount: number;
+  implementName?: string | null;
+  customerId?: number | null;
+  customerName?: string | null;
+  waitingChargePerHour?: number | null;
+  isActive: boolean;
   description?: string | null;
-  waitingTimeCharge?: number | null;
+  items: RateCardItemDto[];
   createdAt: string;
   updatedAt?: string | null;
+}
+
+export interface RateCardMutationPayload {
+  rateCardName: string;
+  vehicleTypeId?: number | null;
+  vehicleId?: number | null;
+  implementAssetId?: number | null;
+  customerId?: number | null;
+  waitingChargePerHour?: number | null;
+  isActive: boolean;
+  description?: string | null;
+  items: UpsertRateCardItemRequest[];
 }
 
 export interface CustomerDropdownDto {
@@ -506,23 +585,152 @@ export interface CustomerDropdownDto {
   phoneNo: string;
 }
 
+export interface CrewCandidateDropdownDto {
+  userId: number;
+  name: string;
+  phoneNo: string;
+  roles: string[];
+  hasDriverProfile: boolean;
+  suggestedCrewRole: CrewRoleType;
+}
+
+export interface JobBillingItemDto {
+  jobBillingItemId: number;
+  tenantId: number;
+  jobVehicleLogId: number;
+  chargeType: ChargeType;
+  chargeTypeLabel?: string;
+  unitType: UnitsType;
+  unitTypeLabel?: string;
+  quantity: number;
+  ratePerUnit: number;
+  amount: number;
+  description?: string | null;
+}
+
+export interface UpsertJobBillingItemRequest {
+  jobBillingItemId?: number | null;
+  chargeType: ChargeType;
+  unitType: UnitsType;
+  quantity: number;
+  ratePerUnit: number;
+  description?: string | null;
+}
+
+export interface JobCrewAssignmentDto {
+  jobCrewId: number;
+  tenantId: number;
+  jobVehicleLogId: number;
+  userId: number;
+  userName?: string | null;
+  crewRoleType: CrewRoleType;
+  crewRoleTypeLabel?: string;
+  salaryConfigId?: number | null;
+  earnedAmount: number;
+  bataAllowance?: number | null;
+  isSettled: boolean;
+  createdAt: string;
+}
+
+export interface UpsertJobCrewAssignmentRequest {
+  jobCrewId?: number | null;
+  userId: number;
+  crewRoleType: CrewRoleType;
+  salaryConfigId?: number | null;
+  earnedAmount?: number | null;
+  bataAllowance?: number | null;
+}
+
+export interface JobVehicleLogDto {
+  jobVehicleLogId: number;
+  tenantId: number;
+  jobId: number;
+  workDate: string;
+  vehicleId: number;
+  vehicleNumber?: string | null;
+  implementAssetId?: number | null;
+  implementCode?: string | null;
+  implementName?: string | null;
+  rateCardId?: number | null;
+  rateCardName?: string | null;
+  startReading?: number | null;
+  endReading?: number | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  lineTotalAmount: number;
+  remarks?: string | null;
+  billingItems: JobBillingItemDto[];
+  crewAssignments: JobCrewAssignmentDto[];
+  createdAt: string;
+}
+
+export interface UpsertJobVehicleLogRequest {
+  jobVehicleLogId?: number | null;
+  workDate: string;
+  vehicleId: number;
+  implementAssetId?: number | null;
+  rateCardId?: number | null;
+  startReading?: number | null;
+  endReading?: number | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  remarks?: string | null;
+  billingItems: UpsertJobBillingItemRequest[];
+  crewAssignments: UpsertJobCrewAssignmentRequest[];
+}
+
 export interface JobDto {
   jobId: number;
   tenantId: number;
-  vehicleId: number;
-  vehicleNumber?: string | null;
-  driverId: number;
-  driverName?: string | null;
+  jobKey: string;
   customerId: number;
   customerName?: string | null;
-  from: number;
-  to?: number | null;
-  additionalDetails?: number | null;
+  jobStartDate: string;
+  jobEndDate?: string | null;
+  workLocation?: string | null;
+  jobStatus: JobStatusType;
+  jobStatusLabel?: string;
+  subtotalAmount: number;
+  additionalAmount: number;
   totalAmount: number;
-  waitingTotalAmount: number;
-  jobKey: string;
+  notes?: string | null;
+  vehicleSummary?: string | null;
+  crewSummary?: string | null;
+  vehicleLogs: JobVehicleLogDto[];
   createdAt: string;
   updatedAt?: string | null;
+}
+
+export interface JobMutationPayload {
+  customerId: number;
+  jobStartDate: string;
+  jobEndDate?: string | null;
+  workLocation?: string | null;
+  jobStatus: JobStatusType;
+  notes?: string | null;
+  vehicleLogs: UpsertJobVehicleLogRequest[];
+}
+
+export interface JobImplementOptionDto {
+  implementAssetId: number;
+  implementCode: string;
+  name?: string | null;
+  implementMasterId?: number | null;
+  implementationName?: string | null;
+  status: AssetStatus;
+  statusLabel?: string;
+}
+
+export interface JobVehicleSetupDto {
+  vehicleId: number;
+  vehicleNumber: string;
+  vehicleTypeId: number;
+  isImplement: boolean;
+  currentKilometers?: number | null;
+  lastEndReading?: number | null;
+  selectedImplementAssetId?: number | null;
+  implements: JobImplementOptionDto[];
+  rateCards: RateCardDto[];
 }
 
 export interface AdditionalJobDto {
@@ -530,6 +738,9 @@ export interface AdditionalJobDto {
   tenantId: number;
   jobId: number;
   jobKey?: string | null;
+  jobVehicleLogId?: number | null;
+  vehicleNumber?: string | null;
+  workDate?: string | null;
   waitingStartTime: string;
   waitingEndTime: string;
   amount: number;
@@ -540,7 +751,9 @@ export interface AdditionalJobDto {
 export interface JobPaymentDto {
   jobPaymentId: number;
   tenantId: number;
+  jobId: number;
   jobKey: string;
+  jobTotalAmount?: number | null;
   collectedAmount: number;
   discount?: number | null;
   settlementStatus?: SettlementType | null;
@@ -579,6 +792,11 @@ export interface AmountTallyDto {
   tenantId: number;
   userId: number;
   userName?: string | null;
+  jobCrewId?: number | null;
+  jobKey?: string | null;
+  workDate?: string | null;
+  vehicleNumber?: string | null;
+  crewRoleLabel?: string | null;
   amount: number;
   transactionType: TransactionType;
   transactionTypeLabel?: string;
@@ -586,15 +804,77 @@ export interface AmountTallyDto {
   createdAt: string;
 }
 
+export interface UnsettledCrewAssignmentDto {
+  jobCrewId: number;
+  jobId: number;
+  jobKey: string;
+  jobVehicleLogId: number;
+  workDate: string;
+  vehicleNumber?: string | null;
+  userId: number;
+  userName?: string | null;
+  crewRoleType: CrewRoleType;
+  crewRoleTypeLabel?: string;
+  salaryConfigId?: number | null;
+  earnedAmount: number;
+  bataAllowance: number;
+  totalPayable: number;
+}
+
 export interface SalaryConfigDto {
   salaryConfigId: number;
   tenantId: number;
-  userId: number;
+  userId?: number | null;
   userName?: string | null;
+  crewRoleType: CrewRoleType;
+  crewRoleTypeLabel?: string;
+  vehicleTypeId?: number | null;
+  vehicleTypeName?: string | null;
+  vehicleId?: number | null;
+  vehicleNumber?: string | null;
+  implementAssetId?: number | null;
+  implementCode?: string | null;
+  salaryBasis: SalaryBasisType;
+  salaryBasisLabel?: string;
   salaryAmount: number;
-  salaryType: UnitsType;
-  salaryTypeLabel?: string;
+  defaultBata?: number | null;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  isTemporaryOverride: boolean;
+  notes?: string | null;
+  isActive: boolean;
   createdAt: string;
+}
+
+export interface ResolveSalaryRuleDto {
+  matched: boolean;
+  salaryConfigId?: number | null;
+  matchTier: string;
+  salaryBasis: SalaryBasisType;
+  salaryBasisLabel?: string;
+  rateApplied: number;
+  defaultBata: number;
+  isTemporaryOverride: boolean;
+  effectiveFrom?: string | null;
+  effectiveTo?: string | null;
+  notes?: string | null;
+}
+
+export interface MonthlyPayrollSummaryDto {
+  userId: number;
+  userName: string;
+  year: number;
+  month: number;
+  daysInMonth: number;
+  monthlyFixedBase: number;
+  dailyWageOverrideDays: number;
+  proratedMonthlyPay: number;
+  dailyWageEarned: number;
+  otherJobWagesEarned: number;
+  bataTotal: number;
+  grossCalculatedPay: number;
+  paidSoFar: number;
+  netBalanceDue: number;
 }
 
 export interface DashboardSummaryDto {
@@ -640,6 +920,7 @@ export interface DriverPayrollReportRowDto {
   configuredSalary?: number | null;
   salaryType?: string | null;
   completedJobs: number;
+  totalEarnedWages: number;
   totalPaidSalaryAndBonuses: number;
   totalIncentives: number;
   totalDeductions: number;

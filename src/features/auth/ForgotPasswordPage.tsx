@@ -8,13 +8,14 @@ import { CarLoader } from '@/components/CarLoader';
 import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
-import { useToastStore } from '@/store';
+import { isDarkTheme, usePreferencesStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
 
 export const ForgotPasswordPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const toastSuccess = useToastStore((s) => s.success);
+  const isDark = usePreferencesStore((s) => isDarkTheme(s.theme));
 
   const [step, setStep] = useState<'email' | 'otp' | 'reset'>('email');
   const [email, setEmail] = useState('');
@@ -97,12 +98,12 @@ export const ForgotPasswordPage: React.FC = () => {
     >
       <div className="flex items-start sm:items-center justify-between gap-2.5 pb-4 mb-4 border-b border-line">
         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-          <div className="w-9 h-9 rounded-xl bg-accent text-accent-ink flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-accent text-accent-ink flex items-center justify-center shrink-0">
             {step === 'reset' ? <ShieldCheck className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-white leading-snug">{t('Reset Password')}</h2>
-            <p className="text-xs text-[#A5AAA0] leading-relaxed break-words mt-0.5">
+            <h2 className="text-lg font-semibold text-heading leading-snug">{t('Reset Password')}</h2>
+            <p className="text-xs text-secondary leading-relaxed break-words mt-0.5">
               {step === 'email'
                 ? t('Request email verification OTP')
                 : step === 'otp'
@@ -111,7 +112,7 @@ export const ForgotPasswordPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-subtle text-ink border border-line text-[11px] font-semibold whitespace-nowrap shrink-0 tabular-nums">
+        <span className="px-2.5 py-1 rounded-md bg-subtle text-ink border border-line text-xs font-medium whitespace-nowrap shrink-0 tabular-nums">
           {stepIndex}
         </span>
       </div>
@@ -121,10 +122,10 @@ export const ForgotPasswordPage: React.FC = () => {
 
       <div className="relative">
         {loading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-[#0D0D0B]/88 backdrop-blur-[2px] p-4">
+          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-surface/90 p-4">
             <CarLoader
-              dark
-              accentColor="#C4F000"
+              dark={isDark}
+              accentColor="rgb(var(--trams-accent))"
               speed={1.2}
               label={
                 step === 'email'
@@ -160,6 +161,7 @@ export const ForgotPasswordPage: React.FC = () => {
             inputMode="numeric"
             maxLength={6}
             required
+            enableVoice={false}
             value={otpCode}
             onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
             placeholder="000000"
@@ -177,7 +179,7 @@ export const ForgotPasswordPage: React.FC = () => {
                 setError('');
                 setInfo('');
               }}
-              className="inline-flex items-center py-1.5 text-xs font-medium text-[#A5AAA0] hover:text-white"
+              className="inline-flex items-center py-1.5 text-xs font-medium text-secondary hover:text-ink"
             >
               {t('← Change email')}
             </button>
@@ -212,9 +214,9 @@ export const ForgotPasswordPage: React.FC = () => {
       )}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-[#30342C] text-center">
-        <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 text-xs font-medium text-[#A5AAA0] hover:text-white">
-          ← Back to Sign In
+      <div className="mt-4 pt-3 border-t border-line text-center">
+        <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 text-xs font-medium text-secondary hover:text-ink">
+          {t('← Back to Sign In')}
         </Link>
       </div>
     </AuthShell>

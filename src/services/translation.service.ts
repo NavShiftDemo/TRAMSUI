@@ -1,13 +1,15 @@
 import api from './api';
 import { ApiResponse, AppLanguage, TranslateBatchResponse } from '../types';
 
-const STORAGE_CACHE_KEY = 'trams_i18n_dynamic_cache_v1';
-const MAX_CACHE_ENTRIES = 1200;
+const STORAGE_CACHE_KEY = 'trams_i18n_dynamic_cache_v2';
+const MAX_CACHE_ENTRIES = 1600;
+const RETRY_COOLDOWN_MS = 60_000;
 
 type Listener = () => void;
 
 const memoryCache = new Map<string, string>();
 const inFlight = new Set<string>();
+const failedRetryAfter = new Map<string, number>();
 const pendingByLang = new Map<AppLanguage, Set<string>>();
 const listeners = new Set<Listener>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -53,7 +55,7 @@ function notifyListeners(): void {
 
 export function needsDynamicTranslation(text: string, targetLanguage: AppLanguage): boolean {
   const trimmed = text.trim();
-  if (!trimmed || trimmed.length > 260) return false;
+  if (!trimmed || trimmed.length > 600) return false;
   if (/^[\d\s.,:%₹$+\-/()[\]#*]+$/.test(trimmed)) return false;
   if (/^[A-Z0-9_-]{3,24}$/i.test(trimmed) && /\d/.test(trimmed) && !/\s/.test(trimmed)) return false;
   if (trimmed.includes('@') && !trimmed.includes(' ')) return false;
@@ -62,6 +64,14 @@ export function needsDynamicTranslation(text: string, targetLanguage: AppLanguag
   // If targeting English, only translate text that contains non-ASCII characters (e.g., Tamil or Hindi entered values)
   if (targetLanguage === 'en') {
     return /[^\u0000-\u007F]/.test(trimmed);
+  }
+
+  // Avoid re-translating text already rendered in Tamil or Hindi (e.g., double t() calls)
+  if (targetLanguage === 'ta' && /[\u0B80-\u0BFF]/.test(trimmed) && !/[A-Za-z]/.test(trimmed)) {
+    return false;
+  }
+  if (targetLanguage === 'hi' && /[\u0900-\u097F]/.test(trimmed) && !/[A-Za-z]/.test(trimmed)) {
+    return false;
   }
 
   return true;
@@ -91,15 +101,22 @@ async function flushQueue(): Promise<void> {
           let updated = false;
           Object.entries(map).forEach(([source, translated]) => {
             if (typeof translated === 'string' && translated.trim()) {
-              memoryCache.set(makeKey(targetLanguage, source), translated);
-              updated = true;
+              const trimmed = translated.trim();
+              const isIdentityFallback = trimmed === source.trim() && /[A-Za-z]/.test(source) && targetLanguage !== 'en';
+              if (!isIdentityFallback) {
+                memoryCache.set(makeKey(targetLanguage, source), trimmed);
+                failedRetryAfter.delete(makeKey(targetLanguage, source));
+                updated = true;
+              } else {
+                failedRetryAfter.set(makeKey(targetLanguage, source), Date.now() + RETRY_COOLDOWN_MS);
+              }
             }
           });
 
           chunk.forEach((source) => {
             const key = makeKey(targetLanguage, source);
             if (!memoryCache.has(key)) {
-              memoryCache.set(key, source);
+              failedRetryAfter.set(key, Date.now() + RETRY_COOLDOWN_MS);
             }
           });
 
@@ -108,7 +125,8 @@ async function flushQueue(): Promise<void> {
             notifyListeners();
           }
         } catch {
-          // Leave original fallback values intact on transient network failure
+          const until = Date.now() + RETRY_COOLDOWN_MS;
+          chunk.forEach((source) => failedRetryAfter.set(makeKey(targetLanguage, source), until));
         } finally {
           chunk.forEach((t) => inFlight.delete(makeKey(targetLanguage, t)));
         }
@@ -138,6 +156,8 @@ export const translationService = {
       const trimmed = raw?.trim();
       if (!trimmed || !needsDynamicTranslation(trimmed, targetLanguage)) return;
       const key = makeKey(targetLanguage, trimmed);
+      const retryUntil = failedRetryAfter.get(key);
+      if (retryUntil && Date.now() < retryUntil) return;
       if (memoryCache.has(key) || inFlight.has(key)) return;
 
       let set = pendingByLang.get(targetLanguage);
