@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Calculator, CheckCircle2, Clock, IndianRupee, TrendingDown, Wallet } from 'lucide-react';
-import { CrudPanel, ModuleHeaderBar } from '@/components/common';
+import { CalendarClock, Calculator, CheckCircle2, Clock, IndianRupee, Landmark, TrendingDown } from 'lucide-react';
+import { CrudPanel } from '@/components/common';
 import { Spinner } from '@/components/feedback';
 import { Badge, Button, Input, Modal, Select, StatCard, Tabs } from '@/components/ui';
 import {
@@ -94,9 +94,9 @@ export const FinancialsPage: React.FC = () => {
   const { canAction } = usePermissions();
   const tabDefs = useMemo(
     () => [
-      { key: 'tallies', label: 'Amount Tallies', menuKey: 'financials' },
-      { key: 'salaries', label: 'Salary Configs', menuKey: 'salary_configs' },
-      { key: 'accounts', label: 'Bank Accounts', menuKey: 'bank_accounts' },
+      { key: 'tallies', label: 'Amount Tallies', menuKey: 'financials', icon: <IndianRupee className="w-4 h-4" /> },
+      { key: 'salaries', label: 'Salary Configs', menuKey: 'salary_configs', icon: <Calculator className="w-4 h-4" /> },
+      { key: 'accounts', label: 'Bank Accounts', menuKey: 'bank_accounts', icon: <Landmark className="w-4 h-4" /> },
     ],
     []
   );
@@ -206,10 +206,11 @@ export const FinancialsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Payroll & Accounts"
-        icon={<Wallet className="w-6 h-6" />}
-        action={
+      <Tabs
+        activeKey={tab}
+        onChange={setTab}
+        tabs={visibleTabs}
+        rightAction={
           <Button
             type="button"
             size="sm"
@@ -225,10 +226,6 @@ export const FinancialsPage: React.FC = () => {
           </Button>
         }
       />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
 
       {tab === 'tallies' && (
         <CrudPanel<AmountTallyDto>

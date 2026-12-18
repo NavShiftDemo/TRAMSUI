@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Calculator,
   CheckCircle2,
   ClipboardList,
   Clock,
+  CreditCard,
   Plus,
   XCircle,
 } from 'lucide-react';
@@ -12,7 +14,6 @@ import {
   DataTable,
   FilterToolbarCard,
   GeneratedCodeBanner,
-  ModuleHeaderBar,
 } from '@/components/common';
 import { Badge, Button, ConfirmDialog, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import {
@@ -67,10 +68,10 @@ export const JobsPage: React.FC = () => {
 
   const tabDefs = useMemo(
     () => [
-      { key: 'jobs', label: 'Jobs', menuKey: 'jobs' },
-      { key: 'waiting', label: 'Waiting Charges', menuKey: 'waiting_charges' },
-      { key: 'rate-cards', label: 'Rate Cards', menuKey: 'rate_cards' },
-      { key: 'payments', label: 'Job Payments', menuKey: 'job_payments' },
+      { key: 'jobs', label: 'Jobs', menuKey: 'jobs', icon: <ClipboardList className="w-4 h-4" /> },
+      { key: 'waiting', label: 'Waiting Charges', menuKey: 'waiting_charges', icon: <Clock className="w-4 h-4" /> },
+      { key: 'rate-cards', label: 'Rate Cards', menuKey: 'rate_cards', icon: <Calculator className="w-4 h-4" /> },
+      { key: 'payments', label: 'Job Payments', menuKey: 'job_payments', icon: <CreditCard className="w-4 h-4" /> },
     ],
     []
   );
@@ -449,46 +450,39 @@ export const JobsPage: React.FC = () => {
     },
   ];
 
-  const headerAction =
-    tab === 'jobs' && canAction('jobs', 'Create') ? (
-      <Button
-        type="button"
-        size="sm"
-        pill
-        onClick={() => {
-          setEditingJob(null);
-          setJobModalOpen(true);
-        }}
-      >
-        <Plus className="w-4 h-4" />
-        {t('Create Job')}
-      </Button>
-    ) : tab === 'rate-cards' && canAction('rate_cards', 'Create') ? (
-      <Button
-        type="button"
-        size="sm"
-        pill
-        onClick={() => {
-          setEditingRateCard(null);
-          setRateModalOpen(true);
-        }}
-      >
-        <Plus className="w-4 h-4" />
-        {t('Add Rate Card')}
-      </Button>
-    ) : null;
+  const createJobButton = canAction('jobs', 'Create') ? (
+    <Button
+      type="button"
+      size="sm"
+      pill
+      onClick={() => {
+        setEditingJob(null);
+        setJobModalOpen(true);
+      }}
+    >
+      <Plus className="w-4 h-4" />
+      {t('Create Job')}
+    </Button>
+  ) : null;
+
+  const createRateCardButton = canAction('rate_cards', 'Create') ? (
+    <Button
+      type="button"
+      size="sm"
+      pill
+      onClick={() => {
+        setEditingRateCard(null);
+        setRateModalOpen(true);
+      }}
+    >
+      <Plus className="w-4 h-4" />
+      {t('Add Rate Card')}
+    </Button>
+  ) : null;
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Jobs & Billing"
-        icon={<ClipboardList className="w-6 h-6" />}
-        action={headerAction}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'jobs' && (
         <div className="space-y-4">
@@ -723,6 +717,7 @@ export const JobsPage: React.FC = () => {
               ])
             }
             exportDisabled={(sortedJobsData?.items?.length ?? 0) === 0}
+            primaryAction={createJobButton}
           />
 
           <DataTable
@@ -1010,6 +1005,7 @@ export const JobsPage: React.FC = () => {
               ])
             }
             exportDisabled={(sortedRateCardsData?.items?.length ?? 0) === 0}
+            primaryAction={createRateCardButton}
           />
 
           <DataTable

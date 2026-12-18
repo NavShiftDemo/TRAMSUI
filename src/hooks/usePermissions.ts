@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ROUTES } from '@/constants';
 import { AllowedMenu, AuthUser } from '@/types';
 import { useAuth } from './useAuth';
@@ -139,6 +139,7 @@ export interface PermittedTabDef {
   menuKey: string;
   systemOnly?: boolean;
   count?: number;
+  icon?: ReactNode;
 }
 
 export const usePermittedTabs = (definitions: PermittedTabDef[]) => {
@@ -148,7 +149,12 @@ export const usePermittedTabs = (definitions: PermittedTabDef[]) => {
     () =>
       definitions
         .filter((d) => (!d.systemOnly || isFullAccess) && canViewMenu(d.menuKey))
-        .map(({ key, label, count }) => (count !== undefined ? { key, label, count } : { key, label })),
+        .map(({ key, label, count, icon }) => ({
+          key,
+          label,
+          ...(count !== undefined ? { count } : {}),
+          ...(icon ? { icon } : {}),
+        })),
     [definitions, isFullAccess, canViewMenu]
   );
 

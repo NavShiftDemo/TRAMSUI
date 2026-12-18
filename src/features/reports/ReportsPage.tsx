@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Clock, IndianRupee, TrendingUp, Wallet } from 'lucide-react';
-import { DataTable, FilterToolbarCard, ModuleHeaderBar } from '@/components/common';
+import { BarChart3, Clock, IndianRupee, TrendingUp, Truck, Users, Wallet } from 'lucide-react';
+import { DataTable, FilterToolbarCard } from '@/components/common';
 import { Badge, DatePicker, StatCard, Tabs } from '@/components/ui';
 import { usePaginatedResource, usePermittedTabs, useTranslation } from '@/hooks';
 import { reportsService } from '@/services/modules.service';
@@ -15,9 +15,9 @@ export const ReportsPage: React.FC = () => {
   const { t } = useTranslation();
   const tabDefs = useMemo(
     () => [
-      { key: 'financial', label: 'Financial Statement', menuKey: 'reports' },
-      { key: 'vehicles', label: 'Vehicle Utilization', menuKey: 'vehicle_utilization_report' },
-      { key: 'drivers', label: 'Driver Payroll', menuKey: 'driver_payroll_report' },
+      { key: 'financial', label: 'Financial Statement', menuKey: 'reports', icon: <BarChart3 className="w-4 h-4" /> },
+      { key: 'vehicles', label: 'Vehicle Utilization', menuKey: 'vehicle_utilization_report', icon: <Truck className="w-4 h-4" /> },
+      { key: 'drivers', label: 'Driver Payroll', menuKey: 'driver_payroll_report', icon: <Users className="w-4 h-4" /> },
     ],
     []
   );
@@ -86,14 +86,7 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Reports"
-        icon={<BarChart3 className="w-6 h-6" />}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'financial' && (
         <div className="space-y-4">

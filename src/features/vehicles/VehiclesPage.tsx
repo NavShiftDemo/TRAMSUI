@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, CheckCircle2, Fuel, Gauge, Layers, Truck, Wrench, X } from 'lucide-react';
-import { CrudPanel, DetailProfileLayout, ModuleHeaderBar, QuickCreateVehicleTypeModal } from '@/components/common';
+import { Award, Calendar, CheckCircle2, FolderTree, Fuel, Gauge, Layers, Shapes, Truck, Wrench, X } from 'lucide-react';
+import { CrudPanel, DetailProfileLayout, QuickCreateVehicleTypeModal } from '@/components/common';
 import { Badge, Button, StatCard, Tabs } from '@/components/ui';
 import {
   fuelTypesService,
@@ -57,11 +57,11 @@ export const VehiclesPage: React.FC = () => {
   const [inspectedVehicle, setInspectedVehicle] = useState<VehicleDto | null>(null);
   const tabDefs = useMemo(
     () => [
-      { key: 'vehicles', label: 'Vehicles', menuKey: 'vehicles' },
-      { key: 'categories', label: 'Categories', menuKey: 'vehicle_categories' },
-      { key: 'types', label: 'Types', menuKey: 'vehicle_types' },
-      { key: 'brands', label: 'Brands', menuKey: 'vehicle_brands' },
-      { key: 'fuels', label: 'Fuel Types', menuKey: 'fuel_types' },
+      { key: 'vehicles', label: 'Vehicles', menuKey: 'vehicles', icon: <Truck className="w-4 h-4" /> },
+      { key: 'categories', label: 'Categories', menuKey: 'vehicle_categories', icon: <FolderTree className="w-4 h-4" /> },
+      { key: 'types', label: 'Types', menuKey: 'vehicle_types', icon: <Shapes className="w-4 h-4" /> },
+      { key: 'brands', label: 'Brands', menuKey: 'vehicle_brands', icon: <Award className="w-4 h-4" /> },
+      { key: 'fuels', label: 'Fuel Types', menuKey: 'fuel_types', icon: <Fuel className="w-4 h-4" /> },
     ],
     []
   );
@@ -195,14 +195,7 @@ export const VehiclesPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Vehicles"
-        icon={<Truck className="w-6 h-6" />}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'vehicles' && (
         <div className="space-y-4">

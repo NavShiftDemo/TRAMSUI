@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Calendar,
-  Info,
   Loader2,
   Plus,
   Receipt,
@@ -16,7 +15,6 @@ import {
   DataTable,
   DraftNoticeBanner,
   FilterToolbarCard,
-  ModuleHeaderBar,
 } from '@/components/common';
 import { Alert } from '@/components/feedback';
 import {
@@ -68,7 +66,8 @@ interface ExpenseFormState {
   expenseDate: string;
   amount: string;
   paymentMode: string;
-  isForVehicle: boolean;
+  linkToAsset: boolean;
+  assetType: 'vehicle' | 'implement';
   vehicleId: string;
   vehicleMaintenanceRecordId: string;
   implementAssetId: string;
@@ -92,8 +91,9 @@ function createDefaultExpenseForm(): ExpenseFormState {
     expenseDate: todayInputDate(),
     amount: '',
     paymentMode: 'Cash',
-    // Preserve server default: new expenses default to vehicle-specific
-    isForVehicle: true,
+    // Vehicle/Implement association is optional unless the checkbox is ticked
+    linkToAsset: false,
+    assetType: 'vehicle',
     vehicleId: '',
     vehicleMaintenanceRecordId: '',
     implementAssetId: '',
@@ -109,7 +109,8 @@ const EXPENSE_DRAFT_KEYS: readonly (keyof ExpenseFormState)[] = [
   'expenseDate',
   'amount',
   'paymentMode',
-  'isForVehicle',
+  'linkToAsset',
+  'assetType',
   'vehicleId',
   'vehicleMaintenanceRecordId',
   'implementAssetId',
@@ -119,18 +120,20 @@ const EXPENSE_DRAFT_KEYS: readonly (keyof ExpenseFormState)[] = [
 ];
 
 function mapExpenseToForm(row: ExpenseDto): ExpenseFormState {
-  const isForVehicle = Boolean(row.isForVehicle);
+  const hasVehicle = Boolean(row.isForVehicle || row.vehicleId);
+  const hasImplement = Boolean(!hasVehicle && row.implementAssetId);
   return {
     title: row.title || '',
     expenseCategoryId: row.expenseCategoryId ? String(row.expenseCategoryId) : '',
     expenseDate: toInputDateOnly(row.expenseDate) || todayInputDate(),
     amount: row.amount !== undefined && row.amount !== null ? String(row.amount) : '',
     paymentMode: row.paymentMode || 'Cash',
-    isForVehicle,
-    vehicleId: isForVehicle && row.vehicleId ? String(row.vehicleId) : '',
+    linkToAsset: hasVehicle || hasImplement,
+    assetType: hasImplement ? 'implement' : 'vehicle',
+    vehicleId: hasVehicle && row.vehicleId ? String(row.vehicleId) : '',
     vehicleMaintenanceRecordId:
-      isForVehicle && row.vehicleMaintenanceRecordId ? String(row.vehicleMaintenanceRecordId) : '',
-    implementAssetId: '',
+      hasVehicle && row.vehicleMaintenanceRecordId ? String(row.vehicleMaintenanceRecordId) : '',
+    implementAssetId: hasImplement && row.implementAssetId ? String(row.implementAssetId) : '',
     vendorName: row.vendorName || '',
     billNumber: row.billNumber || '',
     description: row.description || '',
@@ -150,8 +153,8 @@ export const ExpensesPage: React.FC = () => {
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
-      { key: 'expenses', label: 'Expenses', menuKey: 'expenses' },
-      { key: 'categories', label: 'Expense Categories', menuKey: 'expense_categories' },
+      { key: 'expenses', label: 'Expenses', menuKey: 'expenses', icon: <Receipt className="w-4 h-4" /> },
+      { key: 'categories', label: 'Expense Categories', menuKey: 'expense_categories', icon: <Tag className="w-4 h-4" /> },
     ],
     []
   );
@@ -219,7 +222,7 @@ export const ExpensesPage: React.FC = () => {
   const [maintError, setMaintError] = useState('');
   const maintReqSeqRef = useRef(0);
 
-  // Implement Asset lookup state (for Vehicle Specific Expense = FALSE)
+  // Implement Asset lookup state (when checkbox is ticked and Implement option is selected)
   const [implementAssets, setImplementAssets] = useState<ImplementAssetDto[]>([]);
   const [loadingImplements, setLoadingImplements] = useState(false);
   const [implementsError, setImplementsError] = useState('');
@@ -401,21 +404,21 @@ export const ExpensesPage: React.FC = () => {
     ];
   }, [summary]);
 
-  // Fetch vehicles whenever Vehicle Specific mode is active inside the modal
+  // Fetch vehicles whenever Vehicle option is active inside the modal
   useEffect(() => {
-    if (!modalOpen || !form.isForVehicle) return;
+    if (!modalOpen || !form.linkToAsset || form.assetType !== 'vehicle') return;
     void fetchActiveVehicles();
-  }, [modalOpen, form.isForVehicle, activeTenantId, fetchActiveVehicles]);
+  }, [modalOpen, form.linkToAsset, form.assetType, activeTenantId, fetchActiveVehicles]);
 
-  // Fetch implement assets whenever Implement mode is active inside the modal
+  // Fetch implement assets whenever Implement option is active inside the modal
   useEffect(() => {
-    if (!modalOpen || form.isForVehicle) return;
+    if (!modalOpen || !form.linkToAsset || form.assetType !== 'implement') return;
     void fetchActiveImplements();
-  }, [modalOpen, form.isForVehicle, activeTenantId, fetchActiveImplements]);
+  }, [modalOpen, form.linkToAsset, form.assetType, activeTenantId, fetchActiveImplements]);
 
   // Fetch maintenance records strictly for the selected vehicle
   useEffect(() => {
-    if (!modalOpen || !form.isForVehicle || !form.vehicleId) {
+    if (!modalOpen || !form.linkToAsset || form.assetType !== 'vehicle' || !form.vehicleId) {
       maintReqSeqRef.current += 1;
       setMaintRecords([]);
       setMaintError('');
@@ -430,7 +433,7 @@ export const ExpensesPage: React.FC = () => {
     }
 
     void fetchMaintenanceForVehicle(numericVehicleId);
-  }, [modalOpen, form.isForVehicle, form.vehicleId, activeTenantId, fetchMaintenanceForVehicle]);
+  }, [modalOpen, form.linkToAsset, form.assetType, form.vehicleId, activeTenantId, fetchMaintenanceForVehicle]);
 
   const handleQuickCreateCategory = async (categoryName: string): Promise<number | undefined> => {
     try {
@@ -484,13 +487,31 @@ export const ExpensesPage: React.FC = () => {
     if (formError) setFormError('');
   };
 
-  const handleToggleVehicleMode = (checked: boolean) => {
+  const handleToggleAssetLink = (checked: boolean) => {
     setForm((prev) => ({
       ...prev,
-      isForVehicle: checked,
+      linkToAsset: checked,
       vehicleId: checked ? prev.vehicleId : '',
       vehicleMaintenanceRecordId: checked ? prev.vehicleMaintenanceRecordId : '',
-      implementAssetId: checked ? '' : prev.implementAssetId,
+      implementAssetId: checked ? prev.implementAssetId : '',
+    }));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.vehicleId;
+      delete next.vehicleMaintenanceRecordId;
+      delete next.implementAssetId;
+      return next;
+    });
+    setFormError('');
+  };
+
+  const handleSelectAssetType = (nextType: 'vehicle' | 'implement') => {
+    setForm((prev) => ({
+      ...prev,
+      assetType: nextType,
+      vehicleId: nextType === 'vehicle' ? prev.vehicleId : '',
+      vehicleMaintenanceRecordId: nextType === 'vehicle' ? prev.vehicleMaintenanceRecordId : '',
+      implementAssetId: nextType === 'implement' ? prev.implementAssetId : '',
     }));
     setFieldErrors((prev) => {
       const next = { ...prev };
@@ -555,14 +576,26 @@ export const ExpensesPage: React.FC = () => {
     return opts;
   }, [maintRecords, editing, form.vehicleId]);
 
-  const implementOptions = useMemo(
-    () =>
-      implementAssets.map((item) => ({
-        value: item.implementAssetId,
-        label: formatImplementOptionLabel(item),
-      })),
-    [implementAssets]
-  );
+  const implementOptions = useMemo(() => {
+    const opts = implementAssets.map((item) => ({
+      value: item.implementAssetId,
+      label: formatImplementOptionLabel(item),
+    }));
+    if (
+      editing &&
+      !editing.isForVehicle &&
+      editing.implementAssetId &&
+      !implementAssets.some((i) => i.implementAssetId === editing.implementAssetId)
+    ) {
+      opts.unshift({
+        value: editing.implementAssetId,
+        label: editing.implementCode
+          ? `${editing.implementCode}${editing.implementName ? ` - ${editing.implementName}` : ''}`
+          : `#${editing.implementAssetId}`,
+      });
+    }
+    return opts;
+  }, [implementAssets, editing]);
 
   const validateExpenseForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -600,15 +633,17 @@ export const ExpensesPage: React.FC = () => {
       errors.paymentMode = 'This field is required.';
     }
 
-    if (form.isForVehicle) {
-      const vehNum = Number(form.vehicleId);
-      if (!form.vehicleId || Number.isNaN(vehNum) || vehNum <= 0) {
-        errors.vehicleId = 'Select an active vehicle for this expense.';
-      }
-    } else {
-      const isEditingExistingGeneral = Boolean(editing && !editing.isForVehicle && !form.implementAssetId);
-      if (!isEditingExistingGeneral && !form.implementAssetId) {
-        errors.implementAssetId = 'Select an implement asset.';
+    if (form.linkToAsset) {
+      if (form.assetType === 'vehicle') {
+        const vehNum = Number(form.vehicleId);
+        if (!form.vehicleId || Number.isNaN(vehNum) || vehNum <= 0) {
+          errors.vehicleId = 'Select an active vehicle for this expense.';
+        }
+      } else {
+        const impNum = Number(form.implementAssetId);
+        if (!form.implementAssetId || Number.isNaN(impNum) || impNum <= 0) {
+          errors.implementAssetId = 'Select an implement asset for this expense.';
+        }
       }
     }
 
@@ -638,26 +673,16 @@ export const ExpensesPage: React.FC = () => {
 
     if (!validateExpenseForm()) return;
 
-    // Backend API limitation check:
-    // POST /api/expenses & PUT /api/expenses/{id} only support vehicleId and vehicleMaintenanceRecordId.
-    // Implement-specific expense associations cannot be persisted yet; do not fake success.
-    const isEditingLegacyGeneralExpense = Boolean(
-      editing && !editing.isForVehicle && !form.implementAssetId
-    );
-    if (!form.isForVehicle && !isEditingLegacyGeneralExpense) {
-      const unsupportedMsg =
-        'Cannot save implement-specific expense: the current backend expense API (/api/expenses) does not support Implement Asset or Implement Maintenance associations yet. Enable "Vehicle Specific Expense" to log a vehicle expense.';
-      setFormError(unsupportedMsg);
-      toastError(unsupportedMsg);
-      return;
-    }
+    const isForVehicle = form.linkToAsset && form.assetType === 'vehicle';
+    const isForImplement = form.linkToAsset && form.assetType === 'implement';
 
     const payload: ExpenseMutationPayload = {
       expenseCategoryId: Number(form.expenseCategoryId),
-      isForVehicle: form.isForVehicle,
-      vehicleId: form.isForVehicle && form.vehicleId ? Number(form.vehicleId) : null,
+      isForVehicle,
+      vehicleId: isForVehicle && form.vehicleId ? Number(form.vehicleId) : null,
+      implementAssetId: isForImplement && form.implementAssetId ? Number(form.implementAssetId) : null,
       vehicleMaintenanceRecordId:
-        form.isForVehicle && form.vehicleMaintenanceRecordId
+        isForVehicle && form.vehicleMaintenanceRecordId
           ? Number(form.vehicleMaintenanceRecordId)
           : null,
       expenseDate: toApiDateOnly(form.expenseDate) ?? form.expenseDate,
@@ -711,39 +736,31 @@ export const ExpensesPage: React.FC = () => {
     }
   };
 
+  const recordExpenseButton = allowCreateExpense ? (
+    <Button
+      size="sm"
+      pill
+      onClick={() => {
+        setEditing(null);
+        setForm(getInitialCreateState());
+        setFieldErrors({});
+        setFormError('');
+        setModalOpen(true);
+      }}
+    >
+      <Plus className="w-4 h-4" />
+      {t('Record Expense')}
+      {hasSavedDraft && (
+        <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
+          Draft
+        </span>
+      )}
+    </Button>
+  ) : null;
+
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Expenses"
-        icon={<Receipt className="w-6 h-6" />}
-        action={
-          tab === 'expenses' && allowCreateExpense ? (
-            <Button
-              size="sm"
-              pill
-              onClick={() => {
-                setEditing(null);
-                setForm(getInitialCreateState());
-                setFieldErrors({});
-                setFormError('');
-                setModalOpen(true);
-              }}
-            >
-              <Plus className="w-4 h-4" />
-              {t('Record Expense')}
-              {hasSavedDraft && (
-                <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
-                  Draft
-                </span>
-              )}
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'expenses' && (
         <div className="space-y-4">
@@ -917,7 +934,15 @@ export const ExpensesPage: React.FC = () => {
               exportRowsToCsv('trams-expenses', sortedExpensesData?.items ?? [], [
                 { header: 'Title', value: (r) => r.title },
                 { header: 'Category', value: (r) => r.categoryName || `#${r.expenseCategoryId}` },
-                { header: 'Scope', value: (r) => (r.isForVehicle ? r.vehicleNumber || 'Vehicle' : 'General') },
+                {
+                  header: 'Scope',
+                  value: (r) =>
+                    r.isForVehicle
+                      ? r.vehicleNumber || 'Vehicle'
+                      : r.implementAssetId
+                        ? r.implementCode || `Implement #${r.implementAssetId}`
+                        : 'General',
+                },
                 { header: 'Date', value: (r) => r.expenseDate },
                 { header: 'Payment Mode', value: (r) => r.paymentMode },
                 { header: 'Vendor', value: (r) => r.vendorName || '' },
@@ -927,6 +952,7 @@ export const ExpensesPage: React.FC = () => {
               ])
             }
             exportDisabled={(sortedExpensesData?.items?.length ?? 0) === 0}
+            primaryAction={recordExpenseButton}
           />
 
           <DataTable<ExpenseDto>
@@ -953,6 +979,14 @@ export const ExpensesPage: React.FC = () => {
                 render: (r) =>
                   r.isForVehicle ? (
                     <Badge color="amber">{r.vehicleNumber || 'Vehicle'}</Badge>
+                  ) : r.implementAssetId ? (
+                    <Badge color="blue">
+                      {r.implementCode
+                        ? r.implementName
+                          ? `${r.implementCode} - ${r.implementName}`
+                          : r.implementCode
+                        : `Implement #${r.implementAssetId}`}
+                    </Badge>
                   ) : (
                     <Badge color="slate">General</Badge>
                   ),
@@ -1074,185 +1108,225 @@ export const ExpensesPage: React.FC = () => {
                     />
 
                     <label
-                      htmlFor="expense-is-for-vehicle"
+                      htmlFor="expense-link-to-asset"
                       className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 cursor-pointer transition-colors ${
-                        form.isForVehicle
+                        form.linkToAsset
                           ? 'bg-accent-soft border-accent-border'
                           : 'bg-elevated border-line hover:border-line-strong'
                       }`}
                     >
                       <input
-                        id="expense-is-for-vehicle"
+                        id="expense-link-to-asset"
                         type="checkbox"
-                        checked={form.isForVehicle}
-                        onChange={(e) => handleToggleVehicleMode(e.target.checked)}
+                        checked={form.linkToAsset}
+                        onChange={(e) => handleToggleAssetLink(e.target.checked)}
                         className="mt-0.5 w-4 h-4 shrink-0 rounded border-line-strong bg-surface accent-accent focus:ring-accent/40"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[13px] font-semibold text-heading">
-                            {t('Vehicle Specific Expense')}
+                            {t('Vehicle / Implement Specific Expense')}
                           </span>
-                          <Badge color={form.isForVehicle ? 'blue' : 'slate'}>
-                            {form.isForVehicle ? t('Vehicle & Maintenance') : t('Implement Mode')}
+                          <Badge color={form.linkToAsset ? 'blue' : 'slate'}>
+                            {form.linkToAsset
+                              ? form.assetType === 'implement'
+                                ? t('Implement')
+                                : t('Vehicle')
+                              : t('General Expense')}
                           </Badge>
                         </div>
                         <p className="text-[11px] text-secondary mt-0.5 leading-relaxed">
-                          {form.isForVehicle
-                            ? t('Checked: Link this expense to an active vehicle and an optional maintenance record.')
-                            : t('Unchecked: Switch to implement asset association instead of a vehicle.')}
+                          {form.linkToAsset
+                            ? t('Checked: Choose either Vehicle or Implement Asset for this expense.')
+                            : t('Optional: Leave unchecked for general expenses without linking a vehicle or implement.')}
                         </p>
                       </div>
                     </label>
 
-                    {form.isForVehicle ? (
-                      <div className="space-y-3">
-                        <div className="min-w-0 space-y-1.5">
-                          <Select
-                            id="expense-vehicle"
-                            label="Vehicle"
-                            required
-                            searchable
-                            clearable
-                            disabled={loadingVehicles}
-                            placeholder={
-                              loadingVehicles ? t('Loading vehicles...') : t('Select Vehicle')
-                            }
-                            error={fieldErrors.vehicleId}
-                            value={form.vehicleId}
-                            options={vehicleOptions}
-                            onChange={(e) => handleVehicleChange(e.target.value)}
-                          />
-                          {loadingVehicles && (
-                            <p className="flex items-center gap-1.5 text-[11px] text-secondary">
-                              <Loader2 className="w-3 h-3 animate-spin text-accent-text shrink-0" />
-                              <span>{t('Fetching active vehicles...')}</span>
-                            </p>
-                          )}
-                          {!loadingVehicles && vehiclesError && (
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
-                              <span>{vehiclesError}</span>
-                              <button
-                                type="button"
-                                onClick={() => void fetchActiveVehicles()}
-                                className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                                {t('Retry')}
-                              </button>
-                            </div>
-                          )}
-                          {!loadingVehicles && !vehiclesError && vehicleOptions.length === 0 && (
-                            <p className="flex items-center gap-1.5 text-[11px] text-secondary">
-                              <Truck className="w-3 h-3 shrink-0" />
-                              <span>{t('No active vehicles found for this organization.')}</span>
-                            </p>
-                          )}
+                    {form.linkToAsset && (
+                      <div className="space-y-3 rounded-xl border border-line bg-elevated/60 p-3">
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
+                            {t('Expense For')}
+                            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+                              *
+                            </span>
+                          </span>
+                          <div
+                            role="radiogroup"
+                            aria-label={t('Expense For')}
+                            className="grid grid-cols-2 gap-1.5 p-1 bg-subtle rounded-xl border border-line"
+                          >
+                            {(
+                              [
+                                { value: 'vehicle', label: 'Vehicle' },
+                                { value: 'implement', label: 'Implement' },
+                              ] as const
+                            ).map((opt) => {
+                              const active = form.assetType === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={active}
+                                  onClick={() => handleSelectAssetType(opt.value)}
+                                  className={`min-h-[36px] px-3 py-1.5 text-xs rounded-lg transition-all flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                                    active
+                                      ? 'bg-accent text-accent-ink font-semibold shadow-sm'
+                                      : 'text-secondary hover:text-ink hover:bg-surface/50 font-medium'
+                                  }`}
+                                >
+                                  {t(opt.label)}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
 
-                        <div className="min-w-0 space-y-1.5">
-                          <Select
-                            id="expense-vehicle-maintenance"
-                            label="Maintenance Record (Optional)"
-                            searchable
-                            clearable
-                            disabled={!form.vehicleId || loadingMaintRecords}
-                            placeholder={
-                              !form.vehicleId
-                                ? t('Select a vehicle first...')
-                                : loadingMaintRecords
-                                  ? t('Loading maintenance records...')
-                                  : maintenanceOptions.length === 0
-                                    ? t('No maintenance records found')
-                                    : t('Select Maintenance Record (Optional)')
-                            }
-                            error={fieldErrors.vehicleMaintenanceRecordId}
-                            value={form.vehicleMaintenanceRecordId}
-                            options={maintenanceOptions}
-                            onChange={(e) => {
-                              setForm((prev) => ({
-                                ...prev,
-                                vehicleMaintenanceRecordId: e.target.value,
-                              }));
-                              clearFieldError('vehicleMaintenanceRecordId');
-                            }}
-                          />
-                          {loadingMaintRecords && (
-                            <p className="flex items-center gap-1.5 text-[11px] text-secondary">
-                              <Loader2 className="w-3 h-3 animate-spin text-accent-text shrink-0" />
-                              <span>{t('Fetching maintenance records for selected vehicle...')}</span>
-                            </p>
-                          )}
-                          {!loadingMaintRecords && maintError && (
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
-                              <span>{maintError}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  form.vehicleId && void fetchMaintenanceForVehicle(Number(form.vehicleId))
+                        {form.assetType === 'vehicle' ? (
+                          <div className="space-y-3">
+                            <div className="min-w-0 space-y-1.5">
+                              <Select
+                                id="expense-vehicle"
+                                label="Vehicle"
+                                required
+                                searchable
+                                clearable
+                                disabled={loadingVehicles}
+                                placeholder={
+                                  loadingVehicles ? t('Loading vehicles...') : t('Select Vehicle')
                                 }
-                                className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                                {t('Retry')}
-                              </button>
+                                error={fieldErrors.vehicleId}
+                                value={form.vehicleId}
+                                options={vehicleOptions}
+                                onChange={(e) => handleVehicleChange(e.target.value)}
+                              />
+                              {loadingVehicles && (
+                                <p className="flex items-center gap-1.5 text-[11px] text-secondary">
+                                  <Loader2 className="w-3 h-3 animate-spin text-accent-text shrink-0" />
+                                  <span>{t('Fetching active vehicles...')}</span>
+                                </p>
+                              )}
+                              {!loadingVehicles && vehiclesError && (
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
+                                  <span>{vehiclesError}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => void fetchActiveVehicles()}
+                                    className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                    {t('Retry')}
+                                  </button>
+                                </div>
+                              )}
+                              {!loadingVehicles && !vehiclesError && vehicleOptions.length === 0 && (
+                                <p className="flex items-center gap-1.5 text-[11px] text-secondary">
+                                  <Truck className="w-3 h-3 shrink-0" />
+                                  <span>{t('No active vehicles found for this organization.')}</span>
+                                </p>
+                              )}
                             </div>
-                          )}
-                          {!loadingMaintRecords &&
-                            !maintError &&
-                            Boolean(form.vehicleId) &&
-                            maintenanceOptions.length === 0 && (
-                              <p className="flex items-center gap-1.5 text-[11px] text-secondary">
-                                <Wrench className="w-3 h-3 shrink-0" />
-                                <span>{t('No maintenance records found for the selected vehicle.')}</span>
-                              </p>
-                            )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className="min-w-0 space-y-1.5">
-                          <Select
-                            id="expense-implement-asset"
-                            label="Implement Asset"
-                            required={!editing || editing.isForVehicle}
-                            searchable
-                            clearable
-                            disabled={loadingImplements}
-                            placeholder={
-                              loadingImplements
-                                ? t('Loading implement assets...')
-                                : implementOptions.length === 0
-                                  ? t('No active implement assets found')
-                                  : t('Select Implement Asset')
-                            }
-                            error={fieldErrors.implementAssetId}
-                            value={form.implementAssetId}
-                            options={implementOptions}
-                            onChange={(e) => {
-                              setForm((prev) => ({ ...prev, implementAssetId: e.target.value }));
-                              clearFieldError('implementAssetId');
-                            }}
-                          />
-                          {!loadingImplements && implementsError && (
-                            <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
-                              <span>{implementsError}</span>
-                              <button
-                                type="button"
-                                onClick={() => void fetchActiveImplements()}
-                                className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
-                              >
-                                <RefreshCw className="w-3 h-3" />
-                                {t('Retry')}
-                              </button>
-                            </div>
-                          )}
-                        </div>
 
-                        <div className="rounded-lg border border-line bg-elevated px-3 py-2 text-xs text-secondary flex items-start gap-2">
-                          <Info className="w-3.5 h-3.5 text-accent-text shrink-0 mt-0.5" />
-                          <span>{t('The backend does not expose implement maintenance records yet. No implement maintenance dropdown is available.')}</span>
-                        </div>
+                            <div className="min-w-0 space-y-1.5">
+                              <Select
+                                id="expense-vehicle-maintenance"
+                                label="Maintenance Record (Optional)"
+                                searchable
+                                clearable
+                                disabled={!form.vehicleId || loadingMaintRecords}
+                                placeholder={
+                                  !form.vehicleId
+                                    ? t('Select a vehicle first...')
+                                    : loadingMaintRecords
+                                      ? t('Loading maintenance records...')
+                                      : maintenanceOptions.length === 0
+                                        ? t('No maintenance records found')
+                                        : t('Select Maintenance Record (Optional)')
+                                }
+                                error={fieldErrors.vehicleMaintenanceRecordId}
+                                value={form.vehicleMaintenanceRecordId}
+                                options={maintenanceOptions}
+                                onChange={(e) => {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    vehicleMaintenanceRecordId: e.target.value,
+                                  }));
+                                  clearFieldError('vehicleMaintenanceRecordId');
+                                }}
+                              />
+                              {loadingMaintRecords && (
+                                <p className="flex items-center gap-1.5 text-[11px] text-secondary">
+                                  <Loader2 className="w-3 h-3 animate-spin text-accent-text shrink-0" />
+                                  <span>{t('Fetching maintenance records for selected vehicle...')}</span>
+                                </p>
+                              )}
+                              {!loadingMaintRecords && maintError && (
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
+                                  <span>{maintError}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      form.vehicleId && void fetchMaintenanceForVehicle(Number(form.vehicleId))
+                                    }
+                                    className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
+                                  >
+                                    <RefreshCw className="w-3 h-3" />
+                                    {t('Retry')}
+                                  </button>
+                                </div>
+                              )}
+                              {!loadingMaintRecords &&
+                                !maintError &&
+                                Boolean(form.vehicleId) &&
+                                maintenanceOptions.length === 0 && (
+                                  <p className="flex items-center gap-1.5 text-[11px] text-secondary">
+                                    <Wrench className="w-3 h-3 shrink-0" />
+                                    <span>{t('No maintenance records found for the selected vehicle.')}</span>
+                                  </p>
+                                )}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="min-w-0 space-y-1.5">
+                            <Select
+                              id="expense-implement-asset"
+                              label="Implement Asset"
+                              required
+                              searchable
+                              clearable
+                              disabled={loadingImplements}
+                              placeholder={
+                                loadingImplements
+                                  ? t('Loading implement assets...')
+                                  : implementOptions.length === 0
+                                    ? t('No active implement assets found')
+                                    : t('Select Implement Asset')
+                              }
+                              error={fieldErrors.implementAssetId}
+                              value={form.implementAssetId}
+                              options={implementOptions}
+                              onChange={(e) => {
+                                setForm((prev) => ({ ...prev, implementAssetId: e.target.value }));
+                                clearFieldError('implementAssetId');
+                              }}
+                            />
+                            {!loadingImplements && implementsError && (
+                              <div className="flex items-center justify-between gap-2 text-[11px] text-danger-text">
+                                <span>{implementsError}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => void fetchActiveImplements()}
+                                  className="inline-flex items-center gap-1 font-semibold hover:underline shrink-0"
+                                >
+                                  <RefreshCw className="w-3 h-3" />
+                                  {t('Retry')}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Shield } from 'lucide-react';
-import { CrudPanel, ModuleHeaderBar } from '@/components/common';
+import { Layers, LayoutGrid, Link2, Shield, UserCog, Users, Zap } from 'lucide-react';
+import { CrudPanel } from '@/components/common';
 import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
 import { CarLoader } from '@/components/CarLoader';
 import {
@@ -42,13 +42,13 @@ export const SettingsPage: React.FC = () => {
 
   const tabDefs = useMemo(
     () => [
-      { key: 'users', label: 'Users', menuKey: 'settings' },
-      { key: 'roles', label: 'Roles', menuKey: 'roles' },
-      { key: 'user-roles', label: 'User Roles', menuKey: 'user_roles' },
-      { key: 'permissions', label: 'Role Permissions', menuKey: 'role_permissions' },
-      { key: 'menus', label: 'Menus', menuKey: 'menus', systemOnly: true },
-      { key: 'actions', label: 'Actions', menuKey: 'actions', systemOnly: true },
-      { key: 'menu-actions', label: 'Menu Actions', menuKey: 'menu_actions', systemOnly: true },
+      { key: 'users', label: 'Users', menuKey: 'settings', icon: <Users className="w-4 h-4" /> },
+      { key: 'roles', label: 'Roles', menuKey: 'roles', icon: <Layers className="w-4 h-4" /> },
+      { key: 'user-roles', label: 'User Roles', menuKey: 'user_roles', icon: <UserCog className="w-4 h-4" /> },
+      { key: 'permissions', label: 'Role Permissions', menuKey: 'role_permissions', icon: <Shield className="w-4 h-4" /> },
+      { key: 'menus', label: 'Menus', menuKey: 'menus', systemOnly: true, icon: <LayoutGrid className="w-4 h-4" /> },
+      { key: 'actions', label: 'Actions', menuKey: 'actions', systemOnly: true, icon: <Zap className="w-4 h-4" /> },
+      { key: 'menu-actions', label: 'Menu Actions', menuKey: 'menu_actions', systemOnly: true, icon: <Link2 className="w-4 h-4" /> },
     ],
     []
   );
@@ -316,14 +316,7 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Users & Access"
-        icon={<Shield className="w-6 h-6" />}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'users' && (
         <CrudPanel<UserDto>

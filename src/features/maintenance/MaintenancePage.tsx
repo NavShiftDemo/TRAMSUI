@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Wrench } from 'lucide-react';
-import { CrudPanel, ModuleHeaderBar } from '@/components/common';
+import { Tags, Wrench } from 'lucide-react';
+import { CrudPanel } from '@/components/common';
 import { Badge, DatePicker, Select, Tabs } from '@/components/ui';
 import {
   maintenanceRecordsService,
@@ -24,8 +24,8 @@ export const MaintenancePage: React.FC = () => {
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
-      { key: 'records', label: 'Service Records', menuKey: 'maintenance' },
-      { key: 'types', label: 'Maintenance Types', menuKey: 'maintenance_types' },
+      { key: 'records', label: 'Service Records', menuKey: 'maintenance', icon: <Wrench className="w-4 h-4" /> },
+      { key: 'types', label: 'Maintenance Types', menuKey: 'maintenance_types', icon: <Tags className="w-4 h-4" /> },
     ],
     []
   );
@@ -88,14 +88,7 @@ export const MaintenancePage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Maintenance"
-        icon={<Wrench className="w-6 h-6" />}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'records' && (
         <CrudPanel<VehicleMaintenanceRecordDto>
