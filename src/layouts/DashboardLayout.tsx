@@ -6,14 +6,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Cog,
   FolderKanban,
   Gauge,
+  Hammer,
   LogOut,
   Menu,
   Plus,
   Receipt,
-  Settings,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   Truck,
@@ -63,7 +63,7 @@ const accordionGroups: NavAccordionGroup[] = [
         label: 'Implements',
         path: ROUTES.IMPLEMENTS,
         menuKeys: ['implements', 'implementation_masters'],
-        icon: Cog,
+        icon: Hammer,
       },
       { label: 'Drivers', path: ROUTES.DRIVERS, menuKeys: ['drivers'], icon: Users },
     ],
@@ -127,7 +127,7 @@ const accordionGroups: NavAccordionGroup[] = [
         label: 'Users & Access',
         path: ROUTES.SETTINGS,
         menuKeys: ['settings', 'roles', 'user_roles', 'role_permissions', 'menus', 'actions', 'menu_actions'],
-        icon: Settings,
+        icon: Shield,
       },
     ],
   },
@@ -164,17 +164,17 @@ export const DashboardLayout: React.FC = () => {
   const activeRouteInfo = useMemo(() => {
     for (const item of directNavItems) {
       if (item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path)) {
-        return { groupId: null as string | null, label: item.label };
+        return { groupId: null as string | null, label: item.label, icon: item.icon };
       }
     }
     for (const group of accordionGroups) {
       for (const item of group.items) {
         if (location.pathname.startsWith(item.path)) {
-          return { groupId: group.id, label: item.label };
+          return { groupId: group.id, label: item.label, icon: item.icon };
         }
       }
     }
-    return { groupId: null as string | null, label: 'Dashboard' };
+    return { groupId: null as string | null, label: 'Dashboard', icon: Gauge };
   }, [location.pathname]);
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
@@ -429,7 +429,7 @@ export const DashboardLayout: React.FC = () => {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              className="hidden lg:inline-flex w-8 h-8 items-center justify-center rounded-md bg-accent text-white hover:bg-accent-hover transition-colors shrink-0 shadow-sm"
+              className="hidden lg:inline-flex w-8 h-8 items-center justify-center rounded-lg bg-accent-soft text-accent-text hover:bg-accent hover:text-white transition-colors shrink-0"
               title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
               aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
             >
@@ -440,8 +440,15 @@ export const DashboardLayout: React.FC = () => {
               )}
             </button>
 
+            <div className="flex items-center gap-2 min-w-0">
+              <activeRouteInfo.icon className="w-5 h-5 text-accent-text shrink-0" />
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-heading truncate">
+                {t(activeRouteInfo.label)}
+              </h1>
+            </div>
+
             {isActiveSystemDeveloper() && activeTenantId !== null && (
-              <span className="hidden sm:inline-flex px-2 py-0.5 rounded bg-accent-soft border border-accent-border text-accent-text font-mono text-[11px] font-semibold">
+              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-accent-soft border border-accent-border text-accent-text font-mono text-[11px] font-semibold shrink-0">
                 {activeTenantId === 0 ? t('All Tenants') : `#${activeTenantId}`}
               </span>
             )}
@@ -451,7 +458,7 @@ export const DashboardLayout: React.FC = () => {
             {canAccessAny(['jobs']) && (
               <Link
                 to={ROUTES.JOBS}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-accent-soft text-accent-text border border-accent-border hover:bg-accent hover:text-white transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent-soft text-accent-text hover:bg-accent hover:text-white transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('Jobs')}

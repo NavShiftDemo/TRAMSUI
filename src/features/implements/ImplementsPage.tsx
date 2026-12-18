@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Hammer, Layers, Wrench } from 'lucide-react';
-import { CrudPanel, ModuleHeaderBar, QuickCreateVehicleTypeModal } from '@/components/common';
+import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
 import { Badge, Select, StatCard, Tabs } from '@/components/ui';
 import {
   implementAssetsService,
@@ -41,8 +41,8 @@ export const ImplementsPage: React.FC = () => {
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
-      { key: 'assets', label: 'Implement Assets', menuKey: 'implements' },
-      { key: 'masters', label: 'Implementation Masters', menuKey: 'implementation_masters' },
+      { key: 'assets', label: 'Implement Assets', menuKey: 'implements', icon: <Hammer className="w-4 h-4" /> },
+      { key: 'masters', label: 'Implementation Masters', menuKey: 'implementation_masters', icon: <Layers className="w-4 h-4" /> },
     ],
     []
   );
@@ -147,14 +147,7 @@ export const ImplementsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <ModuleHeaderBar
-        title="Implements"
-        icon={<Hammer className="w-6 h-6" />}
-      />
-
-      <div className="bg-surface border border-line rounded-xl px-4 pt-2 shadow-card">
-        <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
-      </div>
+      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
 
       {tab === 'assets' && (
         <CrudPanel<ImplementAssetDto>

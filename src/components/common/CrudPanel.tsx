@@ -1109,23 +1109,13 @@ export function CrudPanel<T>({
 
   return (
     <div className="space-y-4">
-      {!hideHeaderBar && (title || allowCreate || headerExtra) && (
-        useModuleHeader ? (
-          <ModuleHeaderBar
-            title={title || ''}
-            icon={headerIcon}
-            extra={headerExtra}
-            action={createActionButton}
-          />
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-            {title ? <h2 className="trams-section-title">{t(title)}</h2> : <div />}
-            <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
-              {headerExtra}
-              {createActionButton}
-            </div>
-          </div>
-        )
+      {!hideHeaderBar && useModuleHeader && (title || allowCreate || headerExtra) && (
+        <ModuleHeaderBar
+          title={title || ''}
+          icon={headerIcon}
+          extra={headerExtra}
+          action={createActionButton}
+        />
       )}
 
       {kpiStrip}
@@ -1155,6 +1145,8 @@ export function CrudPanel<T>({
         onSortChange={sortOptions ? setInternalSortValue : undefined}
         onExport={csvFilename && csvColumns && csvColumns.length > 0 ? handleExportCsv : undefined}
         exportDisabled={(processedTableData?.items?.length ?? 0) === 0}
+        secondaryAction={!hideHeaderBar && !useModuleHeader ? headerExtra : undefined}
+        primaryAction={!hideHeaderBar && !useModuleHeader ? createActionButton : undefined}
       />
 
       <DataTable

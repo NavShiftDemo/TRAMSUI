@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Calendar, CheckCircle2, Plus, Sparkles, Trash2, Truck, Users } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Gauge, Layers, Plus, Trash2, Truck, Users } from 'lucide-react';
 import { Alert } from '@/components/feedback';
 import { CarLoader, DraftNoticeBanner, WorkspaceFrame } from '@/components/common';
 import { Badge, Button, DatePicker, Input, Modal, Select, Textarea } from '@/components/ui';
@@ -58,6 +58,7 @@ interface CrewRow {
   bataAllowance: string;
   matchTier?: string;
   resolvedBasisLabel?: string;
+  resolvedBasis?: SalaryBasisType;
   resolvedRate?: number | null;
 }
 
@@ -71,9 +72,32 @@ interface VehicleLogRow {
   endReading: string;
   startTime: string;
   endTime: string;
+  showOptionalMeter?: boolean;
   remarks: string;
   billingItems: BillingItemRow[];
   crewAssignments: CrewRow[];
+}
+
+function getUnitInputCategory(unitTypeNum: number): 'km' | 'hours' | 'other' {
+  if (unitTypeNum === UnitsType.Kilometers) return 'km';
+  if (unitTypeNum === UnitsType.Hours) return 'hours';
+  return 'other';
+}
+
+function computeRoundedDiff(startStr: string, endStr: string): number | null {
+  if (startStr === '' || endStr === '') return null;
+  const s = Number(startStr);
+  const e = Number(endStr);
+  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return null;
+  return Math.round((e - s) * 100) / 100;
+}
+
+function computeClockHoursDiff(startIso: string, endIso: string): number | null {
+  if (!startIso || !endIso) return null;
+  const s = new Date(startIso).getTime();
+  const e = new Date(endIso).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return null;
+  return Math.round(((e - s) / 3600000) * 100) / 100;
 }
 
 interface JobFormState {
@@ -127,6 +151,7 @@ const createEmptyVehicleLog = (workDate?: string): VehicleLogRow => ({
   endReading: '',
   startTime: '',
   endTime: '',
+  showOptionalMeter: false,
   remarks: '',
   billingItems: [createEmptyBillingItem()],
   crewAssignments: [],
@@ -137,7 +162,7 @@ const getDefaultJobState = (): JobFormState => ({
   jobStartDate: todayInputDate(),
   jobEndDate: '',
   workLocation: '',
-  jobStatus: String(JobStatusType.Scheduled),
+  jobStatus: String(JobStatusType.Completed),
   notes: '',
   vehicleLogs: [createEmptyVehicleLog(todayInputDate())],
 });
@@ -216,40 +241,47 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
       notifyEditOpen();
       const loadedLogs: VehicleLogRow[] =
         editing.vehicleLogs && editing.vehicleLogs.length > 0
-          ? editing.vehicleLogs.map((vl) => ({
-              jobVehicleLogId: vl.jobVehicleLogId,
-              workDate: toInputDateOnly(vl.workDate) || toInputDateOnly(editing.jobStartDate) || todayInputDate(),
-              vehicleId: String(vl.vehicleId),
-              implementAssetId: vl.implementAssetId ? String(vl.implementAssetId) : '',
-              rateCardId: vl.rateCardId ? String(vl.rateCardId) : '',
-              startReading: vl.startReading != null ? String(vl.startReading) : '',
-              endReading: vl.endReading != null ? String(vl.endReading) : '',
-              startTime: toInputDateTimeLocal(vl.startTime),
-              endTime: toInputDateTimeLocal(vl.endTime),
-              remarks: vl.remarks || '',
-              billingItems:
-                vl.billingItems && vl.billingItems.length > 0
-                  ? vl.billingItems.map((bi) => ({
-                      jobBillingItemId: bi.jobBillingItemId,
-                      chargeType: String(bi.chargeType),
-                      unitType: String(bi.unitType),
-                      quantity: String(bi.quantity),
-                      ratePerUnit: String(bi.ratePerUnit),
-                      description: bi.description || '',
-                    }))
-                  : [createEmptyBillingItem()],
-              crewAssignments: (vl.crewAssignments || []).map((ca) => ({
-                jobCrewId: ca.jobCrewId,
-                userId: String(ca.userId),
-                crewRoleType: String(ca.crewRoleType),
-                salaryConfigId: ca.salaryConfigId ?? null,
-                earnedAmount: String(ca.earnedAmount ?? 0),
-                bataAllowance: String(ca.bataAllowance ?? 0),
-                matchTier: ca.salaryConfigId ? 'Matched' : '',
-                resolvedBasisLabel: '',
-                resolvedRate: null,
-              })),
-            }))
+          ? editing.vehicleLogs.map((vl) => {
+              const firstUnit = Number(vl.billingItems?.[0]?.unitType || UnitsType.Hours);
+              const unitCategory = getUnitInputCategory(firstUnit);
+              const hasReadings = vl.startReading != null || vl.endReading != null;
+              const hasTimes = Boolean(vl.startTime || vl.endTime);
+              return {
+                jobVehicleLogId: vl.jobVehicleLogId,
+                workDate: toInputDateOnly(vl.workDate) || toInputDateOnly(editing.jobStartDate) || todayInputDate(),
+                vehicleId: String(vl.vehicleId),
+                implementAssetId: vl.implementAssetId ? String(vl.implementAssetId) : '',
+                rateCardId: vl.rateCardId ? String(vl.rateCardId) : '',
+                startReading: vl.startReading != null ? String(vl.startReading) : '',
+                endReading: vl.endReading != null ? String(vl.endReading) : '',
+                startTime: toInputDateTimeLocal(vl.startTime),
+                endTime: toInputDateTimeLocal(vl.endTime),
+                showOptionalMeter: unitCategory === 'other' && (hasReadings || hasTimes),
+                remarks: vl.remarks || '',
+                billingItems:
+                  vl.billingItems && vl.billingItems.length > 0
+                    ? vl.billingItems.map((bi) => ({
+                        jobBillingItemId: bi.jobBillingItemId,
+                        chargeType: String(bi.chargeType),
+                        unitType: String(bi.unitType),
+                        quantity: String(bi.quantity),
+                        ratePerUnit: String(bi.ratePerUnit),
+                        description: bi.description || '',
+                      }))
+                    : [createEmptyBillingItem()],
+                crewAssignments: (vl.crewAssignments || []).map((ca) => ({
+                  jobCrewId: ca.jobCrewId,
+                  userId: String(ca.userId),
+                  crewRoleType: String(ca.crewRoleType),
+                  salaryConfigId: ca.salaryConfigId ?? null,
+                  earnedAmount: String(ca.earnedAmount ?? 0),
+                  bataAllowance: String(ca.bataAllowance ?? 0),
+                  matchTier: ca.salaryConfigId ? 'Matched' : '',
+                  resolvedBasisLabel: '',
+                  resolvedRate: null,
+                })),
+              };
+            })
           : [createEmptyVehicleLog(toInputDateOnly(editing.jobStartDate))];
 
       setForm({
@@ -285,20 +317,80 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
     }));
   };
 
+  const findBestRateCard = useCallback(
+    (
+      vehicleIdNum: number,
+      implementAssetIdNum: number | null,
+      customerIdNum: number | null,
+      setupCards?: RateCardDto[]
+    ): RateCardDto | undefined => {
+      const vehicle = vehicles.find((v) => v.vehicleId === vehicleIdNum);
+      const vehicleTypeId = vehicle?.vehicleTypeId ?? null;
+
+      const deduped: RateCardDto[] = [];
+      const seen = new Set<number>();
+      for (const rc of [...(setupCards || []), ...rateCards]) {
+        if (!seen.has(rc.rateCardId)) {
+          seen.add(rc.rateCardId);
+          deduped.push(rc);
+        }
+      }
+
+      let best: RateCardDto | undefined;
+      let bestScore = -1;
+
+      for (const rc of deduped) {
+        if (!rc.isActive) continue;
+        if (rc.customerId && rc.customerId !== customerIdNum) continue;
+        if (rc.implementAssetId && rc.implementAssetId !== implementAssetIdNum) continue;
+        if (rc.vehicleId && rc.vehicleId !== vehicleIdNum) continue;
+        if (rc.vehicleTypeId && rc.vehicleTypeId !== vehicleTypeId) continue;
+
+        let score = 0;
+        if (implementAssetIdNum && rc.implementAssetId === implementAssetIdNum) {
+          score = 100;
+        } else if (rc.vehicleId === vehicleIdNum) {
+          score = 60;
+        } else if (vehicleTypeId && rc.vehicleTypeId === vehicleTypeId) {
+          score = 30;
+        } else {
+          continue;
+        }
+
+        if (customerIdNum && rc.customerId === customerIdNum) {
+          score += 20;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = rc;
+        }
+      }
+
+      return best;
+    },
+    [vehicles, rateCards]
+  );
+
   const applyRateCardItemsToLog = (card: RateCardDto, currLog: VehicleLogRow): BillingItemRow[] => {
     if (!card.items || card.items.length === 0) return currLog.billingItems;
-    const start = Number(currLog.startReading);
-    const end = Number(currLog.endReading);
-    const diff = !Number.isNaN(start) && !Number.isNaN(end) && end > start ? end - start : null;
-
+    const meterDiff = computeRoundedDiff(currLog.startReading, currLog.endReading);
+    const clockDiff = computeClockHoursDiff(currLog.startTime, currLog.endTime);
     return card.items.map((item, idx) => {
-      const isMeterUnit = item.unitType === UnitsType.Hours || item.unitType === UnitsType.Kilometers;
-      const qty =
-        idx === 0 && isMeterUnit && diff !== null
-          ? Math.max(diff, item.minUnits ?? 0)
+      const itemCat = getUnitInputCategory(Number(item.unitType));
+      let qty: number;
+      if (idx === 0 && itemCat === 'km' && meterDiff !== null) {
+        qty = Math.max(meterDiff, item.minUnits ?? 0);
+      } else if (idx === 0 && itemCat === 'hours') {
+        const diffVal = meterDiff ?? clockDiff;
+        qty = diffVal !== null
+          ? Math.max(diffVal, item.minUnits ?? 0)
           : item.minUnits && item.minUnits > 0
             ? item.minUnits
             : 1;
+      } else {
+        qty = item.minUnits && item.minUnits > 0 ? item.minUnits : 1;
+      }
       return {
         jobBillingItemId: null,
         chargeType: String(item.chargeType),
@@ -310,12 +402,56 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
     });
   };
 
+  const refreshCrewPreviewsForBilling = (
+    crewList: CrewRow[],
+    billingItems: BillingItemRow[]
+  ): CrewRow[] => {
+    if (crewList.length === 0) return crewList;
+    const parsedBilling = billingItems.map((bi) => ({
+      unitType: Number(bi.unitType),
+      quantity: Number(bi.quantity) || 0,
+      ratePerUnit: Number(bi.ratePerUnit) || 0,
+    }));
+    const currentLineTotal = parsedBilling.reduce(
+      (sum, bi) => sum + Math.round(bi.quantity * bi.ratePerUnit * 100) / 100,
+      0
+    );
+    return crewList.map((crew) => {
+      if (!crew.salaryConfigId || crew.resolvedBasis == null || crew.resolvedRate == null) {
+        return crew;
+      }
+      const inferredUnits = inferWorkedUnitsForBasis(crew.resolvedBasis, parsedBilling);
+      const earned = computeCrewEarnedPreview(
+        crew.resolvedBasis,
+        crew.resolvedRate,
+        inferredUnits,
+        currentLineTotal
+      );
+      return { ...crew, earnedAmount: String(earned) };
+    });
+  };
+
+  const getMinUnitsForPrimaryLine = (currLog: VehicleLogRow): number => {
+    if (!currLog.rateCardId) return 0;
+    const setupKey = `${currLog.vehicleId}:${currLog.implementAssetId || ''}`;
+    const fromSetup = setupCache[setupKey]?.rateCards.find(
+      (r) => r.rateCardId === Number(currLog.rateCardId)
+    );
+    const card = fromSetup || rateCards.find((r) => r.rateCardId === Number(currLog.rateCardId));
+    return card?.items?.[0]?.minUnits ?? 0;
+  };
+
   const handleVehicleChange = async (logIdx: number, vehicleIdStr: string) => {
+    const selectedVeh = vehicles.find((v) => v.vehicleId === Number(vehicleIdStr));
     updateLog(logIdx, (curr) => ({
       ...curr,
       vehicleId: vehicleIdStr,
       implementAssetId: '',
       rateCardId: '',
+      startReading: selectedVeh?.currentKilometers != null ? String(selectedVeh.currentKilometers) : '',
+      endReading: '',
+      startTime: '',
+      endTime: '',
     }));
 
     const vId = Number(vehicleIdStr);
@@ -324,22 +460,31 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
     const setup = await fetchVehicleSetup(vId, null);
     if (!setup) return;
 
+    const custId = form.customerId ? Number(form.customerId) : null;
+    const suggestedCard = findBestRateCard(vId, null, custId, setup.rateCards);
+
     setForm((prev) => ({
       ...prev,
       vehicleLogs: prev.vehicleLogs.map((curr, idx) => {
         if (idx !== logIdx || Number(curr.vehicleId) !== vId) return curr;
-        const suggestedCard = setup.rateCards[0];
+        const primaryCardUnit = Number(suggestedCard?.items?.[0]?.unitType || curr.billingItems[0]?.unitType || UnitsType.Hours);
+        const cardCat = getUnitInputCategory(primaryCardUnit);
         const nextStart =
-          !isEdit && !curr.startReading
+          cardCat === 'km' || cardCat === 'hours'
             ? String(setup.lastEndReading ?? setup.currentKilometers ?? 0)
-            : curr.startReading;
+            : '';
         const nextLog: VehicleLogRow = {
           ...curr,
           startReading: nextStart,
-          rateCardId: suggestedCard ? String(suggestedCard.rateCardId) : curr.rateCardId,
+          endReading: '',
+          rateCardId: suggestedCard ? String(suggestedCard.rateCardId) : '',
         };
-        if (suggestedCard && !isEdit) {
+        if (suggestedCard) {
           nextLog.billingItems = applyRateCardItemsToLog(suggestedCard, nextLog);
+          nextLog.crewAssignments = refreshCrewPreviewsForBilling(
+            nextLog.crewAssignments,
+            nextLog.billingItems
+          );
         }
         return nextLog;
       }),
@@ -351,18 +496,31 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
     updateLog(logIdx, (curr) => ({ ...curr, implementAssetId: implIdStr }));
     const vId = Number(targetLog?.vehicleId);
     if (!vId) return;
-    const setup = await fetchVehicleSetup(vId, implIdStr ? Number(implIdStr) : null);
-    if (!setup || setup.rateCards.length === 0) return;
 
-    const implCard = implIdStr
-      ? setup.rateCards.find((rc) => rc.implementAssetId === Number(implIdStr))
-      : setup.rateCards[0];
-    if (!implCard) return;
+    const implNum = implIdStr ? Number(implIdStr) : null;
+    const setup = await fetchVehicleSetup(vId, implNum);
+    const custId = form.customerId ? Number(form.customerId) : null;
+    const bestCard = findBestRateCard(vId, implNum, custId, setup?.rateCards);
 
     updateLog(logIdx, (curr) => {
-      const next = { ...curr, rateCardId: String(implCard.rateCardId) };
-      if (!isEdit) {
-        next.billingItems = applyRateCardItemsToLog(implCard, next);
+      if (Number(curr.vehicleId) !== vId || curr.implementAssetId !== implIdStr) return curr;
+      const primaryCardUnit = Number(bestCard?.items?.[0]?.unitType || curr.billingItems[0]?.unitType || UnitsType.Hours);
+      const cardCat = getUnitInputCategory(primaryCardUnit);
+      const suggestedStart =
+        setup?.lastEndReading != null
+          ? String(setup.lastEndReading)
+          : cardCat === 'km'
+            ? String(setup?.currentKilometers ?? curr.startReading ?? 0)
+            : curr.startReading;
+      const next: VehicleLogRow = {
+        ...curr,
+        startReading: cardCat === 'other' ? '' : suggestedStart,
+        endReading: '',
+        rateCardId: bestCard ? String(bestCard.rateCardId) : '',
+      };
+      if (bestCard) {
+        next.billingItems = applyRateCardItemsToLog(bestCard, next);
+        next.crewAssignments = refreshCrewPreviewsForBilling(next.crewAssignments, next.billingItems);
       }
       return next;
     });
@@ -377,21 +535,107 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
       const next: VehicleLogRow = { ...curr, rateCardId: rateCardIdStr };
       if (card) {
         next.billingItems = applyRateCardItemsToLog(card, next);
+        next.crewAssignments = refreshCrewPreviewsForBilling(next.crewAssignments, next.billingItems);
       }
       return next;
     });
   };
 
-  const syncReadingDiffToBilling = (logIdx: number) => {
+  const handleCustomerChange = (customerIdStr: string) => {
+    const custId = customerIdStr ? Number(customerIdStr) : null;
+    setForm((prev) => ({
+      ...prev,
+      customerId: customerIdStr,
+      vehicleLogs: isEdit
+        ? prev.vehicleLogs
+        : prev.vehicleLogs.map((curr) => {
+            if (!curr.vehicleId) return curr;
+            const setupKey = `${curr.vehicleId}:${curr.implementAssetId || ''}`;
+            const setup = setupCache[setupKey] || setupCache[`${curr.vehicleId}:`];
+            const bestCard = findBestRateCard(
+              Number(curr.vehicleId),
+              curr.implementAssetId ? Number(curr.implementAssetId) : null,
+              custId,
+              setup?.rateCards
+            );
+            if (!bestCard || String(bestCard.rateCardId) === curr.rateCardId) return curr;
+            const next = {
+              ...curr,
+              rateCardId: String(bestCard.rateCardId),
+            };
+            next.billingItems = applyRateCardItemsToLog(bestCard, next);
+            next.crewAssignments = refreshCrewPreviewsForBilling(
+              next.crewAssignments,
+              next.billingItems
+            );
+            return next;
+          }),
+    }));
+  };
+
+  const handleReadingChange = (
+    logIdx: number,
+    field: 'startReading' | 'endReading',
+    value: string
+  ) => {
     updateLog(logIdx, (curr) => {
-      const start = Number(curr.startReading);
-      const end = Number(curr.endReading);
-      if (Number.isNaN(start) || Number.isNaN(end) || end <= start || curr.billingItems.length === 0) {
-        return curr;
+      const next: VehicleLogRow = { ...curr, [field]: value };
+      const primaryUnit = Number(curr.billingItems[0]?.unitType || UnitsType.Hours);
+      const unitCat = getUnitInputCategory(primaryUnit);
+      const shouldAutoCalc = unitCat === 'km' || unitCat === 'hours';
+
+      if (!shouldAutoCalc || curr.billingItems.length === 0) return next;
+
+      const meterDiffVal = computeRoundedDiff(next.startReading, next.endReading);
+      const fallbackClock =
+        unitCat === 'hours' ? computeClockHoursDiff(next.startTime, next.endTime) : null;
+      const diff = meterDiffVal ?? fallbackClock;
+
+      if (diff !== null) {
+        const minUnits = getMinUnitsForPrimaryLine(next);
+        const computedQty = minUnits > 0 ? Math.max(diff, minUnits) : diff;
+        const nextItems = curr.billingItems.map((it, i) =>
+          i === 0 ? { ...it, quantity: String(computedQty) } : it
+        );
+        return {
+          ...next,
+          billingItems: nextItems,
+          crewAssignments: refreshCrewPreviewsForBilling(next.crewAssignments, nextItems),
+        };
       }
-      const diff = Math.round((end - start) * 100) / 100;
-      const nextItems = curr.billingItems.map((it, i) => (i === 0 ? { ...it, quantity: String(diff) } : it));
-      return { ...curr, billingItems: nextItems };
+      return next;
+    });
+  };
+
+  const handleTimeChange = (
+    logIdx: number,
+    field: 'startTime' | 'endTime',
+    value: string
+  ) => {
+    updateLog(logIdx, (curr) => {
+      const next: VehicleLogRow = { ...curr, [field]: value };
+      const primaryUnit = Number(curr.billingItems[0]?.unitType || UnitsType.Hours);
+      const unitCat = getUnitInputCategory(primaryUnit);
+
+      if (unitCat !== 'hours' || curr.billingItems.length === 0) return next;
+
+      const clockDiffVal = computeClockHoursDiff(next.startTime, next.endTime);
+      const fallbackMeter = computeRoundedDiff(next.startReading, next.endReading);
+      const diff = clockDiffVal ?? fallbackMeter;
+
+      if (diff !== null) {
+        const minUnits = getMinUnitsForPrimaryLine(next);
+        const computedQty = minUnits > 0 ? Math.max(diff, minUnits) : diff;
+        const nextItems = curr.billingItems.map((it, i) =>
+          i === 0 ? { ...it, quantity: String(computedQty) } : it
+        );
+        return {
+          ...next,
+          billingItems: nextItems,
+          crewAssignments: refreshCrewPreviewsForBilling(next.crewAssignments, nextItems),
+        };
+      }
+      return next;
     });
   };
 
@@ -453,6 +697,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   resolvedBasisLabel: formatEnumLabel(
                     res.salaryBasisLabel || SalaryBasisType[res.salaryBasis]
                   ),
+                  resolvedBasis: res.salaryBasis,
                   resolvedRate: res.rateApplied,
                 };
               }),
@@ -538,15 +783,30 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
         setErrorMsg(`Vehicle Log #${i + 1}: select a Vehicle.`);
         return;
       }
+      const logVehicle = vehicles.find((v) => v.vehicleId === Number(log.vehicleId));
+      const logSetup = setupCache[`${log.vehicleId}:`];
+      if ((logSetup?.isImplement ?? logVehicle?.isImplement) && !log.implementAssetId) {
+        setErrorMsg(`Vehicle Log #${i + 1}: select an Implement.`);
+        return;
+      }
       if (!log.workDate) {
         setErrorMsg(`Vehicle Log #${i + 1}: Work Date is required.`);
         return;
       }
-      if (log.startReading !== '' && log.endReading !== '' && Number(log.endReading) < Number(log.startReading)) {
+      const primaryUnitCat = getUnitInputCategory(Number(log.billingItems[0]?.unitType || UnitsType.Hours));
+      const checkReadings =
+        primaryUnitCat === 'km' ||
+        primaryUnitCat === 'hours' ||
+        (primaryUnitCat === 'other' && Boolean(log.showOptionalMeter));
+      const checkTimes =
+        primaryUnitCat === 'hours' ||
+        (primaryUnitCat === 'other' && Boolean(log.showOptionalMeter));
+
+      if (checkReadings && log.startReading !== '' && log.endReading !== '' && Number(log.endReading) < Number(log.startReading)) {
         setErrorMsg(`Vehicle Log #${i + 1}: End reading must be >= Start reading.`);
         return;
       }
-      if (log.startTime && log.endTime && new Date(log.endTime).getTime() < new Date(log.startTime).getTime()) {
+      if (checkTimes && log.startTime && log.endTime && new Date(log.endTime).getTime() < new Date(log.startTime).getTime()) {
         setErrorMsg(`Vehicle Log #${i + 1}: End time must be on or after Start time.`);
         return;
       }
@@ -577,34 +837,48 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
       workLocation: form.workLocation.trim() || null,
       jobStatus: Number(form.jobStatus) as JobStatusType,
       notes: form.notes.trim() || null,
-      vehicleLogs: form.vehicleLogs.map((log) => ({
-        jobVehicleLogId: isEdit ? log.jobVehicleLogId ?? null : null,
-        workDate: toApiDateOnly(log.workDate)!,
-        vehicleId: Number(log.vehicleId),
-        implementAssetId: log.implementAssetId ? Number(log.implementAssetId) : null,
-        rateCardId: log.rateCardId ? Number(log.rateCardId) : null,
-        startReading: log.startReading !== '' ? Number(log.startReading) : null,
-        endReading: log.endReading !== '' ? Number(log.endReading) : null,
-        startTime: log.startTime ? new Date(log.startTime).toISOString() : null,
-        endTime: log.endTime ? new Date(log.endTime).toISOString() : null,
-        remarks: log.remarks.trim() || null,
-        billingItems: log.billingItems.map((bi) => ({
-          jobBillingItemId: isEdit ? bi.jobBillingItemId ?? null : null,
-          chargeType: Number(bi.chargeType) as ChargeType,
-          unitType: Number(bi.unitType) as UnitsType,
-          quantity: Number(bi.quantity) || 0,
-          ratePerUnit: Number(bi.ratePerUnit) || 0,
-          description: bi.description.trim() || null,
-        })),
-        crewAssignments: log.crewAssignments.map((ca) => ({
-          jobCrewId: isEdit ? ca.jobCrewId ?? null : null,
-          userId: Number(ca.userId),
-          crewRoleType: Number(ca.crewRoleType) as CrewRoleType,
-          salaryConfigId: ca.salaryConfigId ?? null,
-          earnedAmount: (ca.earnedAmount ?? '') !== '' ? Number(ca.earnedAmount) : null,
-          bataAllowance: (ca.bataAllowance ?? '') !== '' ? Number(ca.bataAllowance) : null,
-        })),
-      })),
+      vehicleLogs: form.vehicleLogs.map((log) => {
+        const logVehicle = vehicles.find((v) => v.vehicleId === Number(log.vehicleId));
+        const logSetup = setupCache[`${log.vehicleId}:${log.implementAssetId || ''}`] || setupCache[`${log.vehicleId}:`];
+        const supportsImplement = Boolean(logSetup?.isImplement ?? logVehicle?.isImplement);
+        const primaryUnitCat = getUnitInputCategory(Number(log.billingItems[0]?.unitType || UnitsType.Hours));
+        const useReadings =
+          primaryUnitCat === 'km' ||
+          primaryUnitCat === 'hours' ||
+          (primaryUnitCat === 'other' && Boolean(log.showOptionalMeter));
+        const useTimes =
+          primaryUnitCat === 'hours' ||
+          (primaryUnitCat === 'other' && Boolean(log.showOptionalMeter));
+
+        return {
+          jobVehicleLogId: isEdit ? log.jobVehicleLogId ?? null : null,
+          workDate: toApiDateOnly(log.workDate)!,
+          vehicleId: Number(log.vehicleId),
+          implementAssetId: supportsImplement && log.implementAssetId ? Number(log.implementAssetId) : null,
+          rateCardId: log.rateCardId ? Number(log.rateCardId) : null,
+          startReading: useReadings && log.startReading !== '' ? Number(log.startReading) : null,
+          endReading: useReadings && log.endReading !== '' ? Number(log.endReading) : null,
+          startTime: useTimes && log.startTime ? new Date(log.startTime).toISOString() : null,
+          endTime: useTimes && log.endTime ? new Date(log.endTime).toISOString() : null,
+          remarks: log.remarks.trim() || null,
+          billingItems: log.billingItems.map((bi) => ({
+            jobBillingItemId: isEdit ? bi.jobBillingItemId ?? null : null,
+            chargeType: Number(bi.chargeType) as ChargeType,
+            unitType: Number(bi.unitType) as UnitsType,
+            quantity: Number(bi.quantity) || 0,
+            ratePerUnit: Number(bi.ratePerUnit) || 0,
+            description: bi.description.trim() || null,
+          })),
+          crewAssignments: log.crewAssignments.map((ca) => ({
+            jobCrewId: isEdit ? ca.jobCrewId ?? null : null,
+            userId: Number(ca.userId),
+            crewRoleType: Number(ca.crewRoleType) as CrewRoleType,
+            salaryConfigId: ca.salaryConfigId ?? null,
+            earnedAmount: (ca.earnedAmount ?? '') !== '' ? Number(ca.earnedAmount) : null,
+            bataAllowance: (ca.bataAllowance ?? '') !== '' ? Number(ca.bataAllowance) : null,
+          })),
+        };
+      }),
     };
 
     setSaving(true);
@@ -675,7 +949,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                 searchable
                 placeholder="Select Customer / Client"
                 value={form.customerId}
-                onChange={(e) => setForm((p) => ({ ...p, customerId: e.target.value }))}
+                onChange={(e) => handleCustomerChange(e.target.value)}
                 options={customerOptions}
               />
             </div>
@@ -752,6 +1026,9 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
             const setupKey = `${log.vehicleId}:${log.implementAssetId || ''}`;
             const setup = setupCache[setupKey] || (log.vehicleId ? setupCache[`${log.vehicleId}:`] : undefined);
 
+            const selectedVehicle = vehicles.find((v) => v.vehicleId === Number(log.vehicleId));
+            const supportsImplement = Boolean(log.vehicleId && (setup?.isImplement ?? selectedVehicle?.isImplement));
+
             const implementOpts = setup?.implements.length
               ? setup.implements.map((i) => ({
                   value: i.implementAssetId,
@@ -762,17 +1039,32 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   label: `${i.implementCode}${i.name ? ` — ${i.name}` : ''}`,
                 }));
 
-            const rateCardOpts = (setup?.rateCards.length ? setup.rateCards : rateCards).map((rc) => ({
+            const scopedCards = rateCards.filter((rc) => {
+              if (!rc.isActive) return false;
+              if (log.vehicleId) {
+                if (rc.vehicleId && rc.vehicleId !== Number(log.vehicleId)) return false;
+                if (rc.vehicleTypeId && rc.vehicleTypeId !== selectedVehicle?.vehicleTypeId) return false;
+                if (rc.implementAssetId && rc.implementAssetId !== Number(log.implementAssetId || 0)) return false;
+              }
+              return true;
+            });
+            const cardPool = setup?.rateCards.length
+              ? setup.rateCards
+              : scopedCards.length > 0
+                ? scopedCards
+                : rateCards.filter((rc) => rc.isActive);
+
+            const rateCardOpts = cardPool.map((rc) => ({
               value: rc.rateCardId,
               label: `${rc.rateCardName} (${rc.items.map((x) => `${formatEnumLabel(x.unitTypeLabel)} ₹${x.unitRate}`).join(', ')})`,
             }));
 
-            const startNum = Number(log.startReading);
-            const endNum = Number(log.endReading);
-            const meterDiff =
-              log.startReading !== '' && log.endReading !== '' && !Number.isNaN(startNum) && !Number.isNaN(endNum) && endNum >= startNum
-                ? Math.round((endNum - startNum) * 100) / 100
-                : null;
+            const primaryUnit = Number(log.billingItems[0]?.unitType || UnitsType.Hours);
+            const unitMode = getUnitInputCategory(primaryUnit);
+            const minUnitsPrimary = getMinUnitsForPrimaryLine(log);
+            const meterDiff = computeRoundedDiff(log.startReading, log.endReading);
+            const clockDiff = computeClockHoursDiff(log.startTime, log.endTime);
+            const activeHoursDiff = meterDiff ?? clockDiff;
 
             const logLineTotal = logTotals[logIdx] ?? 0;
 
@@ -806,8 +1098,8 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   </Button>
                 </div>
 
-                {/* Vehicle, Date, Implement, Rate Card */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {/* Work Date, Vehicle, Conditional Implement, Rate Card */}
+                <div className={`grid grid-cols-1 sm:grid-cols-2 ${supportsImplement ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
                   <div className="min-w-0">
                     <DatePicker
                       label="Work Date"
@@ -826,30 +1118,28 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                       options={vehicleOptions}
                     />
                   </div>
+                  {supportsImplement && (
+                    <div className="min-w-0">
+                      <Select
+                        label="Implement"
+                        required
+                        clearable
+                        searchable
+                        placeholder="Select Implement"
+                        value={log.implementAssetId}
+                        onChange={(e) => void handleImplementChange(logIdx, e.target.value)}
+                        options={implementOpts}
+                      />
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <Select
-                      label={
-                        setup?.isImplement || vehicles.find((v) => v.vehicleId === Number(log.vehicleId))?.isImplement
-                          ? 'Implement'
-                          : 'Implement (Optional)'
+                      label="Rate Card"
+                      clearable
+                      searchable
+                      placeholder={
+                        rateCardOpts.length > 0 ? 'Auto-matched / Choose Card' : 'Manual Rate Entry'
                       }
-                      required={Boolean(
-                        setup?.isImplement || vehicles.find((v) => v.vehicleId === Number(log.vehicleId))?.isImplement
-                      )}
-                      clearable
-                      searchable
-                      placeholder="Select Implement"
-                      value={log.implementAssetId}
-                      onChange={(e) => void handleImplementChange(logIdx, e.target.value)}
-                      options={implementOpts}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <Select
-                      label="Apply Rate Card"
-                      clearable
-                      searchable
-                      placeholder="Manual / Choose Rate Card"
                       value={log.rateCardId}
                       onChange={(e) => handleRateCardSelect(logIdx, e.target.value)}
                       options={rateCardOpts}
@@ -857,65 +1147,188 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   </div>
                 </div>
 
-                {/* Readings & Times */}
-                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                  <div className="lg:col-span-2 min-w-0">
-                    <Input
-                      label="Start Reading"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
-                      placeholder="0"
-                      value={log.startReading}
-                      onChange={(e) => updateLog(logIdx, (c) => ({ ...c, startReading: e.target.value }))}
-                    />
+                {/* Dynamic Unit-Driven Readings & Time */}
+                {unitMode === 'km' && (
+                  <div className="p-3 rounded-xl bg-elevated/60 border border-line space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-heading">
+                        <Gauge className="w-3.5 h-3.5 text-accent-text shrink-0" />
+                        <span>{t('Kilometer Reading')}</span>
+                      </span>
+                      {meterDiff !== null ? (
+                        <Badge color="green">
+                          {t('Distance')}: {meterDiff} km
+                          {minUnitsPrimary > meterDiff ? ` (${t('Min')}: ${minUnitsPrimary})` : ''}
+                        </Badge>
+                      ) : (
+                        <span className="text-[11px] text-secondary">
+                          {t('Enter Start & End Km to auto-calculate')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        compact
+                        label="Start Km"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        enableVoice={false}
+                        className="tabular-nums"
+                        placeholder="0"
+                        value={log.startReading}
+                        onChange={(e) => handleReadingChange(logIdx, 'startReading', e.target.value)}
+                      />
+                      <Input
+                        compact
+                        label="End Km"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        enableVoice={false}
+                        className="tabular-nums"
+                        placeholder="0"
+                        value={log.endReading}
+                        onChange={(e) => handleReadingChange(logIdx, 'endReading', e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className="lg:col-span-2 min-w-0">
-                    <Input
-                      label="End Reading"
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.01"
-                      placeholder="0"
-                      value={log.endReading}
-                      onChange={(e) => updateLog(logIdx, (c) => ({ ...c, endReading: e.target.value }))}
-                    />
+                )}
+
+                {unitMode === 'hours' && (
+                  <div className="p-3 rounded-xl bg-elevated/60 border border-line space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-heading">
+                        <Clock className="w-3.5 h-3.5 text-accent-text shrink-0" />
+                        <span>{t('Hours Entry')}</span>
+                      </span>
+
+                      {activeHoursDiff !== null ? (
+                        <Badge color="green">
+                          {t('Duration')}: {activeHoursDiff} hrs
+                          {minUnitsPrimary > activeHoursDiff ? ` (${t('Min')}: ${minUnitsPrimary})` : ''}
+                        </Badge>
+                      ) : (
+                        <span className="text-[11px] text-secondary">
+                          {t('Enter Start/End Hrs or Start/End Time to auto-calculate')}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <Input
+                        compact
+                        label="Start Hrs"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        enableVoice={false}
+                        className="tabular-nums"
+                        placeholder="0"
+                        value={log.startReading}
+                        onChange={(e) => handleReadingChange(logIdx, 'startReading', e.target.value)}
+                      />
+                      <Input
+                        compact
+                        label="End Hrs"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        enableVoice={false}
+                        className="tabular-nums"
+                        placeholder="0"
+                        value={log.endReading}
+                        onChange={(e) => handleReadingChange(logIdx, 'endReading', e.target.value)}
+                      />
+                      <Input
+                        compact
+                        label="Start Time"
+                        type="datetime-local"
+                        value={log.startTime}
+                        onChange={(e) => handleTimeChange(logIdx, 'startTime', e.target.value)}
+                      />
+                      <Input
+                        compact
+                        label="End Time"
+                        type="datetime-local"
+                        value={log.endTime}
+                        onChange={(e) => handleTimeChange(logIdx, 'endTime', e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className="min-[420px]:col-span-2 lg:col-span-2 min-w-0">
-                    {meterDiff !== null && meterDiff > 0 ? (
-                      <Button
+                )}
+
+                {unitMode === 'other' && (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-secondary">
+                        <Layers className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('Quantity-based unit selected — enter Qty directly in Billing Unit Lines below.')}</span>
+                      </span>
+                      <button
                         type="button"
-                        size="sm"
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => syncReadingDiffToBilling(logIdx)}
+                        onClick={() =>
+                          updateLog(logIdx, (c) => ({
+                            ...c,
+                            showOptionalMeter: !c.showOptionalMeter,
+                          }))
+                        }
+                        className="text-xs font-medium text-accent-text hover:underline"
                       >
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t('Use Diff')}: {meterDiff}</span>
-                      </Button>
-                    ) : (
-                      <div className="text-[11px] text-muted pb-2">{t('Enter readings to compute diff')}</div>
+                        {log.showOptionalMeter ? t('Hide Meter / Time') : t('+ Log Meter / Time (Optional)')}
+                      </button>
+                    </div>
+
+                    {log.showOptionalMeter && (
+                      <div className="p-3 rounded-xl bg-elevated/60 border border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <Input
+                          compact
+                          label="Start Reading"
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          step="0.01"
+                          enableVoice={false}
+                          className="tabular-nums"
+                          placeholder="0"
+                          value={log.startReading}
+                          onChange={(e) => updateLog(logIdx, (c) => ({ ...c, startReading: e.target.value }))}
+                        />
+                        <Input
+                          compact
+                          label="End Reading"
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          step="0.01"
+                          enableVoice={false}
+                          className="tabular-nums"
+                          placeholder="0"
+                          value={log.endReading}
+                          onChange={(e) => updateLog(logIdx, (c) => ({ ...c, endReading: e.target.value }))}
+                        />
+                        <Input
+                          compact
+                          label="Start Time"
+                          type="datetime-local"
+                          value={log.startTime}
+                          onChange={(e) => updateLog(logIdx, (c) => ({ ...c, startTime: e.target.value }))}
+                        />
+                        <Input
+                          compact
+                          label="End Time"
+                          type="datetime-local"
+                          value={log.endTime}
+                          onChange={(e) => updateLog(logIdx, (c) => ({ ...c, endTime: e.target.value }))}
+                        />
+                      </div>
                     )}
                   </div>
-                  <div className="lg:col-span-3 min-w-0">
-                    <Input
-                      label="Start Time"
-                      type="datetime-local"
-                      value={log.startTime}
-                      onChange={(e) => updateLog(logIdx, (c) => ({ ...c, startTime: e.target.value }))}
-                    />
-                  </div>
-                  <div className="lg:col-span-3 min-w-0">
-                    <Input
-                      label="End Time"
-                      type="datetime-local"
-                      value={log.endTime}
-                      onChange={(e) => updateLog(logIdx, (c) => ({ ...c, endTime: e.target.value }))}
-                    />
-                  </div>
-                </div>
+                )}
 
                 {/* Billing Items */}
                 <div className="p-3 rounded-xl bg-elevated border border-line space-y-2.5">
@@ -953,85 +1366,127 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   {log.billingItems.map((bi, bIdx) => {
                     const lineAmt = Math.round((Number(bi.quantity) || 0) * (Number(bi.ratePerUnit) || 0) * 100) / 100;
                     return (
-                      <div key={bIdx} className="grid grid-cols-2 lg:grid-cols-12 gap-2 items-end pt-2 border-t border-line/60 first:pt-0 first:border-t-0">
-                        <div className="col-span-2 lg:col-span-3 min-w-0">
-                          <Select
-                            compact
-                            clearable={false}
-                            label="Charge Type"
-                            value={bi.chargeType}
-                            onChange={(e) =>
-                              updateLog(logIdx, (c) => ({
-                                ...c,
-                                billingItems: c.billingItems.map((row, idx) =>
-                                  idx === bIdx ? { ...row, chargeType: e.target.value } : row
-                                ),
-                              }))
-                            }
-                            options={chargeTypeOptions}
-                          />
+                      <div key={bIdx} className="space-y-2.5 pt-2.5 border-t border-line/60 first:pt-0 first:border-t-0">
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                          <div className="sm:col-span-7 min-w-0">
+                            <Select
+                              compact
+                              clearable={false}
+                              label="Charge Type"
+                              value={bi.chargeType}
+                              onChange={(e) =>
+                                updateLog(logIdx, (c) => ({
+                                  ...c,
+                                  billingItems: c.billingItems.map((row, idx) =>
+                                    idx === bIdx ? { ...row, chargeType: e.target.value } : row
+                                  ),
+                                }))
+                              }
+                              options={chargeTypeOptions}
+                            />
+                          </div>
+                          <div className="sm:col-span-5 min-w-0">
+                            <Select
+                              compact
+                              clearable={false}
+                              label="Unit"
+                              value={bi.unitType}
+                              onChange={(e) =>
+                                updateLog(logIdx, (c) => {
+                                  const nextUnitStr = e.target.value;
+                                  let nextItems = c.billingItems.map((row, idx) =>
+                                    idx === bIdx ? { ...row, unitType: nextUnitStr } : row
+                                  );
+                                  let nextStart = c.startReading;
+                                  if (bIdx === 0) {
+                                    const nextCat = getUnitInputCategory(Number(nextUnitStr));
+                                    if (nextCat === 'km' && !nextStart && setup) {
+                                      nextStart = String(setup.lastEndReading ?? setup.currentKilometers ?? 0);
+                                    }
+                                    const diff =
+                                      nextCat === 'km'
+                                        ? computeRoundedDiff(nextStart, c.endReading)
+                                        : nextCat === 'hours'
+                                          ? computeRoundedDiff(nextStart, c.endReading) ??
+                                            computeClockHoursDiff(c.startTime, c.endTime)
+                                          : null;
+                                    if (diff !== null) {
+                                      nextItems = nextItems.map((row, idx) =>
+                                        idx === 0 ? { ...row, quantity: String(diff) } : row
+                                      );
+                                    }
+                                  }
+                                  return {
+                                    ...c,
+                                    startReading: nextStart,
+                                    billingItems: nextItems,
+                                    crewAssignments: refreshCrewPreviewsForBilling(c.crewAssignments, nextItems),
+                                  };
+                                })
+                              }
+                              options={unitTypeOptions}
+                            />
+                          </div>
                         </div>
-                        <div className="col-span-1 lg:col-span-2 min-w-0">
-                          <Select
-                            compact
-                            clearable={false}
-                            label="Unit"
-                            value={bi.unitType}
-                            onChange={(e) =>
-                              updateLog(logIdx, (c) => ({
-                                ...c,
-                                billingItems: c.billingItems.map((row, idx) =>
-                                  idx === bIdx ? { ...row, unitType: e.target.value } : row
-                                ),
-                              }))
-                            }
-                            options={unitTypeOptions}
-                          />
-                        </div>
-                        <div className="col-span-1 lg:col-span-2 min-w-0">
-                          <Input
-                            compact
-                            label="Qty"
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            step="0.01"
-                            value={bi.quantity}
-                            onChange={(e) =>
-                              updateLog(logIdx, (c) => ({
-                                ...c,
-                                billingItems: c.billingItems.map((row, idx) =>
-                                  idx === bIdx ? { ...row, quantity: e.target.value } : row
-                                ),
-                              }))
-                            }
-                          />
-                        </div>
-                        <div className="col-span-1 lg:col-span-2 min-w-0">
-                          <Input
-                            compact
-                            label="Rate"
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            step="0.01"
-                            required
-                            placeholder="0.00"
-                            value={bi.ratePerUnit}
-                            onChange={(e) =>
-                              updateLog(logIdx, (c) => ({
-                                ...c,
-                                billingItems: c.billingItems.map((row, idx) =>
-                                  idx === bIdx ? { ...row, ratePerUnit: e.target.value } : row
-                                ),
-                              }))
-                            }
-                          />
-                        </div>
-                        <div className="col-span-1 lg:col-span-2 text-right pb-2 text-xs font-semibold tabular-nums text-ink min-w-0">
-                          {formatCurrency(lineAmt)}
-                        </div>
-                        <div className="col-span-2 lg:col-span-1 flex justify-end pb-1">
+
+                        <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
+                          <div className="col-span-1 sm:col-span-3 min-w-0">
+                            <Input
+                              compact
+                              label="Qty"
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              step="0.01"
+                              enableVoice={false}
+                              className="tabular-nums"
+                              value={bi.quantity}
+                              onChange={(e) =>
+                                updateLog(logIdx, (c) => {
+                                  const nextItems = c.billingItems.map((row, idx) =>
+                                    idx === bIdx ? { ...row, quantity: e.target.value } : row
+                                  );
+                                  return {
+                                    ...c,
+                                    billingItems: nextItems,
+                                    crewAssignments: refreshCrewPreviewsForBilling(c.crewAssignments, nextItems),
+                                  };
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="col-span-1 sm:col-span-5 min-w-0">
+                            <Input
+                              compact
+                              label="Rate"
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              step="0.01"
+                              required
+                              enableVoice={false}
+                              leftIcon={<span className="text-xs font-semibold text-secondary select-none">₹</span>}
+                              className="tabular-nums font-medium"
+                              placeholder="0.00"
+                              value={bi.ratePerUnit}
+                              onChange={(e) =>
+                                updateLog(logIdx, (c) => {
+                                  const nextItems = c.billingItems.map((row, idx) =>
+                                    idx === bIdx ? { ...row, ratePerUnit: e.target.value } : row
+                                  );
+                                  return {
+                                    ...c,
+                                    billingItems: nextItems,
+                                    crewAssignments: refreshCrewPreviewsForBilling(c.crewAssignments, nextItems),
+                                  };
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="col-span-1 sm:col-span-3 text-right pb-2 text-xs font-semibold tabular-nums text-ink min-w-0">
+                            {formatCurrency(lineAmt)}
+                          </div>
+                          <div className="col-span-1 sm:col-span-1 flex justify-end pb-1">
                           <button
                             type="button"
                             disabled={log.billingItems.length <= 1}
@@ -1049,6 +1504,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
+                          </div>
                         </div>
                       </div>
                     );
