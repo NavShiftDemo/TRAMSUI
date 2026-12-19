@@ -192,9 +192,17 @@ export const jobsService = {
     );
     return res.data.data;
   },
-  async getVehicleSetup(vehicleId: number, implementAssetId?: number | null): Promise<JobVehicleSetupDto> {
+  async getVehicleSetup(
+    vehicleId: number,
+    implementAssetId?: number | null,
+    customerId?: number | null
+  ): Promise<JobVehicleSetupDto> {
     const res = await api.get<ApiResponse<JobVehicleSetupDto>>(
-      `/jobs/vehicle-setup${buildQueryParams({ vehicleId, implementAssetId: implementAssetId ?? undefined })}`
+      `/jobs/vehicle-setup${buildQueryParams({
+        vehicleId,
+        implementAssetId: implementAssetId ?? undefined,
+        customerId: customerId ?? undefined,
+      })}`
     );
     return res.data.data;
   },

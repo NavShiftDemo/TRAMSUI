@@ -10,6 +10,7 @@ import {
   ChargeType,
   CustomerDropdownDto,
   ImplementAssetDto,
+  ImplementationMasterDto,
   RateCardDto,
   RateCardMutationPayload,
   UnitsType,
@@ -19,7 +20,7 @@ import {
 import { extractErrorMessage, formatVehicleOptionLabel } from '@/utils';
 import { chargeTypeOptions, unitTypeOptions } from './jobOptions';
 
-type TargetMode = 'vehicleType' | 'vehicle' | 'implement';
+type TargetMode = 'vehicleType' | 'vehicle' | 'implementAsset' | 'implementMaster';
 
 interface RateItemRow {
   rateCardItemId?: number | null;
@@ -35,6 +36,7 @@ interface RateCardFormState {
   rateCardName: string;
   vehicleTypeId: string;
   vehicleId: string;
+  implementMasterId: string;
   implementAssetId: string;
   customerId: string;
   waitingChargePerHour: string;
@@ -48,6 +50,7 @@ const DRAFT_KEYS = [
   'rateCardName',
   'vehicleTypeId',
   'vehicleId',
+  'implementMasterId',
   'implementAssetId',
   'customerId',
   'waitingChargePerHour',
@@ -70,6 +73,7 @@ const getDefaultState = (): RateCardFormState => ({
   rateCardName: '',
   vehicleTypeId: '',
   vehicleId: '',
+  implementMasterId: '',
   implementAssetId: '',
   customerId: '',
   waitingChargePerHour: '',
@@ -84,6 +88,7 @@ interface RateCardFormModalProps {
   editing: RateCardDto | null;
   vehicleTypes: VehicleTypeDto[];
   vehicles: VehicleDto[];
+  implementMasters: ImplementationMasterDto[];
   implementsList: ImplementAssetDto[];
   customers: CustomerDropdownDto[];
   onClose: () => void;
@@ -96,6 +101,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
   editing,
   vehicleTypes,
   vehicles,
+  implementMasters,
   implementsList,
   customers,
   onClose,
@@ -132,15 +138,18 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
     if (editing) {
       notifyEditOpen();
       const targetMode: TargetMode = editing.implementAssetId
-        ? 'implement'
-        : editing.vehicleId
-          ? 'vehicle'
-          : 'vehicleType';
+        ? 'implementAsset'
+        : editing.implementMasterId
+          ? 'implementMaster'
+          : editing.vehicleId
+            ? 'vehicle'
+            : 'vehicleType';
       setForm({
         targetMode,
         rateCardName: editing.rateCardName || '',
         vehicleTypeId: editing.vehicleTypeId ? String(editing.vehicleTypeId) : '',
         vehicleId: editing.vehicleId ? String(editing.vehicleId) : '',
+        implementMasterId: editing.implementMasterId ? String(editing.implementMasterId) : '',
         implementAssetId: editing.implementAssetId ? String(editing.implementAssetId) : '',
         customerId: editing.customerId ? String(editing.customerId) : '',
         waitingChargePerHour: editing.waitingChargePerHour != null ? String(editing.waitingChargePerHour) : '',
@@ -159,7 +168,10 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
             : [createEmptyItem()],
       });
     } else {
-      setForm(getInitialCreateState());
+      const initial = getInitialCreateState();
+      const normalizedMode: TargetMode =
+        (initial.targetMode as string) === 'implement' ? 'implementAsset' : initial.targetMode;
+      setForm({ ...initial, targetMode: normalizedMode });
     }
   }, [isOpen, editing, notifyEditOpen, getInitialCreateState]);
 
@@ -175,7 +187,8 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
       targetMode: mode,
       vehicleTypeId: mode === 'vehicleType' ? prev.vehicleTypeId : '',
       vehicleId: mode === 'vehicle' ? prev.vehicleId : '',
-      implementAssetId: mode === 'implement' ? prev.implementAssetId : '',
+      implementMasterId: mode === 'implementMaster' ? prev.implementMasterId : '',
+      implementAssetId: mode === 'implementAsset' ? prev.implementAssetId : '',
     }));
   };
 
@@ -226,7 +239,11 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
       setErrorMsg('Select a Vehicle.');
       return;
     }
-    if (form.targetMode === 'implement' && !form.implementAssetId) {
+    if (form.targetMode === 'implementMaster' && !form.implementMasterId) {
+      setErrorMsg('Select an Implement Master.');
+      return;
+    }
+    if (form.targetMode === 'implementAsset' && !form.implementAssetId) {
       setErrorMsg('Select an Implement Asset.');
       return;
     }
@@ -246,8 +263,10 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
       rateCardName: form.rateCardName.trim(),
       vehicleTypeId: form.targetMode === 'vehicleType' && form.vehicleTypeId ? Number(form.vehicleTypeId) : null,
       vehicleId: form.targetMode === 'vehicle' && form.vehicleId ? Number(form.vehicleId) : null,
+      implementMasterId:
+        form.targetMode === 'implementMaster' && form.implementMasterId ? Number(form.implementMasterId) : null,
       implementAssetId:
-        form.targetMode === 'implement' && form.implementAssetId ? Number(form.implementAssetId) : null,
+        form.targetMode === 'implementAsset' && form.implementAssetId ? Number(form.implementAssetId) : null,
       customerId: form.customerId ? Number(form.customerId) : null,
       waitingChargePerHour: form.waitingChargePerHour !== '' ? Number(form.waitingChargePerHour) : null,
       isActive: form.isActive,
@@ -297,8 +316,8 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
         )}
         {errorMsg && <Alert type="error" message={errorMsg} />}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div className="md:col-span-5 min-w-0">
             <Input
               label="Rate Card Name"
               required
@@ -308,13 +327,14 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
               onChange={(e) => setForm((p) => ({ ...p, rateCardName: e.target.value }))}
             />
           </div>
-          <div className="min-w-0">
+          <div className="md:col-span-7 min-w-0">
             <label className="block text-[13px] font-medium text-ink mb-1.5">{t('Applies To Scope')}</label>
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-1 p-1 rounded-lg bg-subtle border border-line">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-lg bg-subtle border border-line">
               {([
                 ['vehicleType', 'Vehicle Type'],
                 ['vehicle', 'Vehicle'],
-                ['implement', 'Implement'],
+                ['implementAsset', 'Implement Asset'],
+                ['implementMaster', 'Implement Master'],
               ] as const).map(([mode, label]) => (
                 <button
                   key={mode}
@@ -358,7 +378,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
               />
             </div>
           )}
-          {form.targetMode === 'implement' && (
+          {form.targetMode === 'implementAsset' && (
             <div className="min-w-0">
               <Select
                 label="Implement Asset"
@@ -370,6 +390,23 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
                   value: i.implementAssetId,
                   label: `${i.implementCode}${i.name ? ` — ${i.name}` : ''}`,
                 }))}
+              />
+            </div>
+          )}
+          {form.targetMode === 'implementMaster' && (
+            <div className="min-w-0">
+              <Select
+                label="Implement Master"
+                required
+                searchable
+                value={form.implementMasterId}
+                onChange={(e) => setForm((p) => ({ ...p, implementMasterId: e.target.value }))}
+                options={implementMasters
+                  .filter((m) => m.isActive || String(m.implementationMasterId) === form.implementMasterId)
+                  .map((m) => ({
+                    value: m.implementationMasterId,
+                    label: m.typeName ? `${m.implementationName} (${m.typeName})` : m.implementationName,
+                  }))}
               />
             </div>
           )}
