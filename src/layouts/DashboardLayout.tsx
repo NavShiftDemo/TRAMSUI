@@ -22,7 +22,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { APP_NAME, LOGO_SRC, ROUTES } from '../constants';
+import { APP_NAME, LOGO_SRC, LOGO_WORDMARK_SRC, ROUTES } from '../constants';
 import { useAuth, usePermissions } from '../hooks';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from '@/components/common';
@@ -307,7 +307,7 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Brand Header */}
       <div
-        className={`trams-sidebar-header relative z-10 h-16 flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        className={`trams-sidebar-header relative z-10 h-[70px] flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
           }`}
       >
         <Link
@@ -319,18 +319,16 @@ export const DashboardLayout: React.FC = () => {
             <img
               src={LOGO_SRC}
               alt={`${APP_NAME} ${t('logo')}`}
-              className="w-full h-full object-contain rounded-full"
+              className="w-full h-full object-contain rounded-full select-none"
             />
           </div>
 
           {!isCollapsed && (
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[18px] font-bold tracking-tight text-sidebar-text leading-none">
-                {APP_NAME}
-              </span>
-              <span
-                className="w-2 h-2 rounded-full bg-sidebar-active-icon shrink-0"
-                aria-hidden="true"
+            <div className="min-w-0 flex-1 flex items-center">
+              <img
+                src={LOGO_WORDMARK_SRC}
+                alt={APP_NAME}
+                className="h-7 w-auto max-w-[144px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
               />
             </div>
           )}
@@ -377,8 +375,8 @@ export const DashboardLayout: React.FC = () => {
       {/* Scrollable Navigation */}
       <nav
         className={`relative z-10 flex-1 py-3.5 ${isCollapsed
-            ? 'px-2 space-y-1 overflow-visible'
-            : 'px-3 space-y-1.5 overflow-y-auto trams-sidebar-scroll'
+          ? 'px-2 space-y-1 overflow-visible'
+          : 'px-3 space-y-1.5 overflow-y-auto trams-sidebar-scroll'
           }`}
       >
         {visibleDirectItems.map((item) => renderLeafLink(item, isCollapsed, false))}
@@ -403,15 +401,15 @@ export const DashboardLayout: React.FC = () => {
                 onClick={() => toggleGroup(group.id)}
                 aria-expanded={isOpen}
                 className={`group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${hasActiveChild
-                    ? 'bg-sidebar-hover/75 border-white/[0.08] text-sidebar-text'
-                    : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/65 hover:border-white/[0.06] hover:text-sidebar-text'
+                  ? 'bg-sidebar-hover/75 border-white/[0.08] text-sidebar-text'
+                  : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/65 hover:border-white/[0.06] hover:text-sidebar-text'
                   }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <GroupIcon
                     className={`w-[17px] h-[17px] shrink-0 transition-colors duration-200 ${hasActiveChild
-                        ? 'text-sidebar-active-icon'
-                        : 'text-sidebar-muted group-hover:text-sidebar-accent'
+                      ? 'text-sidebar-active-icon'
+                      : 'text-sidebar-muted group-hover:text-sidebar-accent'
                       }`}
                   />
                   <span className="truncate">{t(group.title)}</span>
@@ -423,7 +421,8 @@ export const DashboardLayout: React.FC = () => {
               </button>
 
               <div
-                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                aria-hidden={!isOpen}
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100 mt-1 visible' : 'grid-rows-[0fr] opacity-0 pointer-events-none invisible'
                   }`}
               >
                 <div className="overflow-hidden">

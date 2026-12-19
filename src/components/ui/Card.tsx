@@ -89,13 +89,13 @@ interface StatCardProps {
 }
 
 const iconCircleStyles: Record<StatCardAccent, string> = {
-  blue: 'bg-accent/12 text-accent-text',
-  lime: 'bg-accent/12 text-accent-text',
-  emerald: 'bg-success/12 text-success-text',
-  info: 'bg-info/12 text-info-text',
-  orange: 'bg-orange/12 text-orange-text',
+  blue: 'bg-accent/10 text-accent-text',
+  lime: 'bg-accent/10 text-accent-text',
+  emerald: 'bg-success/10 text-success-text',
+  info: 'bg-info/10 text-info-text',
+  orange: 'bg-orange/10 text-orange-text',
   warning: 'bg-warning/15 text-warning-text',
-  danger: 'bg-danger/12 text-danger-text',
+  danger: 'bg-danger/10 text-danger-text',
   charcoal: 'bg-subtle text-heading',
   slate: 'bg-subtle text-secondary',
 };
@@ -139,11 +139,11 @@ const valueColorStyles: Record<StatCardAccent, string> = {
 const pillStyles: Record<StatCardAccent, string> = {
   blue: 'bg-accent-soft text-accent-text border-accent-border',
   lime: 'bg-accent-soft text-accent-text border-accent-border',
-  emerald: 'bg-success/12 text-success-text border-success/25',
-  info: 'bg-info/12 text-info-text border-info/25',
-  orange: 'bg-orange/12 text-orange-text border-orange/25',
+  emerald: 'bg-success/10 text-success-text border-success/25',
+  info: 'bg-info/10 text-info-text border-info/25',
+  orange: 'bg-orange/10 text-orange-text border-orange/25',
   warning: 'bg-warning/15 text-warning-text border-warning/30',
-  danger: 'bg-danger/12 text-danger-text border-danger/25',
+  danger: 'bg-danger/10 text-danger-text border-danger/25',
   charcoal: 'bg-subtle text-heading border-line',
   slate: 'bg-elevated text-secondary border-line',
 };

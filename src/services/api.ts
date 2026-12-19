@@ -4,6 +4,7 @@ import {
   API_BASE_URL,
   IS_NGROK_API,
   LANGUAGE_STORAGE_KEY,
+  ROUTES,
   TOKEN_STORAGE_KEY,
   USER_STORAGE_KEY,
 } from '../constants';
@@ -57,17 +58,30 @@ api.interceptors.response.use(
     const method = (error.config?.method as string | undefined)?.toUpperCase();
 
     if (status === 401) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      localStorage.removeItem(USER_STORAGE_KEY);
+      const isAuthCredentialEndpoint = Boolean(
+        reqUrl &&
+          (/\/auth\/login(?:[/?]|$)/i.test(reqUrl) ||
+            /\/auth\/change-password(?:[/?]|$)/i.test(reqUrl) ||
+            /\/auth\/logout(?:[/?]|$)/i.test(reqUrl))
+      );
 
-      const currentPath = window.location.pathname;
-      if (
-        currentPath !== '/login' &&
-        currentPath !== '/register' &&
-        currentPath !== '/forgot-password' &&
-        !reqUrl?.includes('/auth/login')
-      ) {
-        window.location.href = '/login';
+      if (!isAuthCredentialEndpoint) {
+        try {
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+          localStorage.removeItem(USER_STORAGE_KEY);
+          localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+        } catch {
+          // ignore storage errors in restricted environments
+        }
+
+        const currentPath = window.location.pathname;
+        if (
+          currentPath !== ROUTES.LOGIN &&
+          currentPath !== ROUTES.REGISTER &&
+          currentPath !== ROUTES.FORGOT_PASSWORD
+        ) {
+          window.location.href = ROUTES.LOGIN;
+        }
       }
     } else if (!status || status >= 500 || status === 408) {
       const friendlyMessage = extractErrorMessage(error, 'API network or server error.');

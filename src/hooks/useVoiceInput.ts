@@ -96,8 +96,13 @@ export function useVoiceInput({ onResult, langOverride }: UseVoiceInputOptions) 
     }
 
     if (recognitionRef.current) {
+      const prev = recognitionRef.current;
+      recognitionRef.current = null;
+      prev.onresult = null;
+      prev.onerror = null;
+      prev.onend = null;
       try {
-        recognitionRef.current.abort();
+        prev.abort();
       } catch {
         // ignore
       }
@@ -111,6 +116,7 @@ export function useVoiceInput({ onResult, langOverride }: UseVoiceInputOptions) 
     recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return;
       const segments: string[] = [];
       for (let i = 0; i < event.results.length; i += 1) {
         const res = event.results[i];
@@ -125,6 +131,7 @@ export function useVoiceInput({ onResult, langOverride }: UseVoiceInputOptions) 
     };
 
     recognition.onerror = (evt) => {
+      if (recognitionRef.current !== recognition) return;
       if (evt.error !== 'no-speech' && evt.error !== 'aborted') {
         setError(`Mic error: ${evt.error}`);
       }
@@ -132,6 +139,8 @@ export function useVoiceInput({ onResult, langOverride }: UseVoiceInputOptions) 
     };
 
     recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
       setIsListening(false);
     };
 
@@ -154,10 +163,17 @@ export function useVoiceInput({ onResult, langOverride }: UseVoiceInputOptions) 
 
   useEffect(() => {
     return () => {
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // ignore
+      const active = recognitionRef.current;
+      recognitionRef.current = null;
+      if (active) {
+        active.onresult = null;
+        active.onerror = null;
+        active.onend = null;
+        try {
+          active.abort();
+        } catch {
+          // ignore
+        }
       }
     };
   }, []);

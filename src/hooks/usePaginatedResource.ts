@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PagedResult, PaginationQuery } from '@/types';
 import { extractErrorMessage } from '@/utils';
 import { useAuthStore, useToastStore } from '@/store';
@@ -6,7 +6,8 @@ import { useAuthStore, useToastStore } from '@/store';
 export function usePaginatedResource<T, TFilter extends PaginationQuery = PaginationQuery>(
   fetcher: (query: TFilter) => Promise<PagedResult<T>>,
   initialExtraFilters?: Partial<TFilter>,
-  initialPageSize = 10
+  initialPageSize = 10,
+  enabled = true
 ) {
   const toastError = useToastStore((s) => s.error);
   const activeTenantId = useAuthStore((s) => s.activeTenantId);
@@ -17,8 +18,22 @@ export function usePaginatedResource<T, TFilter extends PaginationQuery = Pagina
   const [search, setSearch] = useState('');
   const [extraFilters, setExtraFilters] = useState<Partial<TFilter>>(initialExtraFilters || {});
   const [reloadTick, setReloadTick] = useState(0);
+  const requestSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const query = {
@@ -28,13 +43,17 @@ export function usePaginatedResource<T, TFilter extends PaginationQuery = Pagina
         search: search.trim() || undefined,
       } as TFilter;
       const res = await fetcher(query);
+      if (!mountedRef.current || seq !== requestSeqRef.current) return;
       setData(res);
     } catch (err) {
+      if (!mountedRef.current || seq !== requestSeqRef.current) return;
       toastError(extractErrorMessage(err, 'Failed to load data.'));
     } finally {
-      setLoading(false);
+      if (mountedRef.current && seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, [fetcher, extraFilters, pageNumber, pageSize, search, toastError, reloadTick, activeTenantId]);
+  }, [enabled, fetcher, extraFilters, pageNumber, pageSize, search, toastError, reloadTick, activeTenantId]);
 
   useEffect(() => {
     void load();

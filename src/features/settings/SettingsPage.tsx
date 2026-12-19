@@ -70,23 +70,22 @@ export const SettingsPage: React.FC = () => {
   const makePermKey = (menuId: number, actionId: number) => `${menuId}:${actionId}`;
 
   const loadLookups = useCallback(async () => {
-    try {
-      const [rList, uList, mList, aList, maList] = await Promise.all([
-        getOrFetch('lookup:roles', () => rolesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:menus', () => menusService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:actions', () => actionsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:menu-actions', () =>
-          menuActionsService.getAll({ pageNumber: 1, pageSize: 500 }).then((r) => r.items)
-        ),
-      ]);
-      setRoles(rList);
-      setUsers(uList);
-      setMenus(mList);
-      setActions(aList);
-      setMenuActions(maList);
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not load access control settings.'));
+    const [rRes, uRes, mRes, aRes, maRes] = await Promise.allSettled([
+      getOrFetch('lookup:roles', () => rolesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:menus', () => menusService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:actions', () => actionsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:menu-actions', () =>
+        menuActionsService.getAll({ pageNumber: 1, pageSize: 500 }).then((r) => r.items)
+      ),
+    ]);
+    if (rRes.status === 'fulfilled') setRoles(rRes.value);
+    if (uRes.status === 'fulfilled') setUsers(uRes.value);
+    if (mRes.status === 'fulfilled') setMenus(mRes.value);
+    if (aRes.status === 'fulfilled') setActions(aRes.value);
+    if (maRes.status === 'fulfilled') setMenuActions(maRes.value);
+    if (rRes.status === 'rejected' && uRes.status === 'rejected') {
+      toastError(extractErrorMessage(rRes.reason, 'Could not load access control settings.'));
     }
   }, [getOrFetch, toastError]);
 
@@ -124,12 +123,18 @@ export const SettingsPage: React.FC = () => {
       setRolePermissions([]);
       return;
     }
+    let active = true;
     void accessPermissionsService
       .getAll({ roleId: Number(selectedRoleId), pageNumber: 1, pageSize: 500 })
       .then((res) => {
-        setRolePermissions(res.items.filter((p) => p.isActive));
+        if (active) setRolePermissions(res.items.filter((p) => p.isActive));
       })
-      .catch(() => setRolePermissions([]));
+      .catch(() => {
+        if (active) setRolePermissions([]);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedRoleId, activeTenantId]);
 
   useEffect(() => {
@@ -650,7 +655,7 @@ export const SettingsPage: React.FC = () => {
                                   canManageMatrix ? 'cursor-pointer' : 'cursor-default opacity-80'
                                 } ${
                                   checked
-                                    ? 'border-accent-border bg-accent-soft shadow-xs'
+                                    ? 'border-accent-border bg-accent-soft shadow-sm'
                                     : 'border-line bg-surface hover:border-line-strong'
                                 }`}
                               >

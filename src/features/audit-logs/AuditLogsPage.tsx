@@ -134,15 +134,43 @@ export const AuditLogsPage: React.FC = () => {
   const canViewDataAudits = isActiveSystemDeveloper();
   const toastSuccess = useToastStore((s) => s.success);
 
-  const errorLogs = usePaginatedResource<ErrorLogDto>(systemLogsService.getErrorLogs);
-  const logins = usePaginatedResource<UserLoginHistoryDto>(systemLogsService.getLoginHistories);
-  const tables = usePaginatedResource<TableListDto>(systemLogsService.getTables);
-
   const [selectedAudit, setSelectedAudit] = useState<DataAuditDto | null>(null);
   const [selectedError, setSelectedError] = useState<ErrorLogDto | null>(null);
   const [cachedErrors, setCachedErrors] = useState<CachedClientError[]>(() => errorLogger.getCachedErrors());
   const [errorSourceFilter, setErrorSourceFilter] = useState('all');
   const [loginEventFilter, setLoginEventFilter] = useState('all');
+
+  const pendingCachedCount = cachedErrors.filter((e) => !e.synced).length;
+  const tabDefs = useMemo(
+    () => [
+      { key: 'audits', label: 'Data Audits', menuKey: 'data_audits', systemOnly: true, icon: <Database className="w-4 h-4" /> },
+      { key: 'errors', label: 'Error Logs', menuKey: 'audit_logs', icon: <AlertOctagon className="w-4 h-4" /> },
+      { key: 'client-cache', label: 'UI Error Cache', menuKey: 'client_error_cache', count: pendingCachedCount, icon: <HardDrive className="w-4 h-4" /> },
+      { key: 'logins', label: 'Login History', menuKey: 'login_history', icon: <History className="w-4 h-4" /> },
+      { key: 'tables', label: 'Table Catalog', menuKey: 'table_catalog', icon: <Table2 className="w-4 h-4" /> },
+    ],
+    [pendingCachedCount]
+  );
+  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
+
+  const errorLogs = usePaginatedResource<ErrorLogDto>(
+    systemLogsService.getErrorLogs,
+    undefined,
+    10,
+    tab === 'errors'
+  );
+  const logins = usePaginatedResource<UserLoginHistoryDto>(
+    systemLogsService.getLoginHistories,
+    undefined,
+    10,
+    tab === 'logins'
+  );
+  const tables = usePaginatedResource<TableListDto>(
+    systemLogsService.getTables,
+    undefined,
+    10,
+    tab === 'tables'
+  );
 
   const filteredErrors = useMemo(() => {
     if (!errorLogs.data) return null;
@@ -159,19 +187,6 @@ export const AuditLogsPage: React.FC = () => {
     const items = logins.data.items.filter((r) => String(r.eventType) === loginEventFilter);
     return { ...logins.data, items };
   }, [logins.data, loginEventFilter]);
-
-  const pendingCachedCount = cachedErrors.filter((e) => !e.synced).length;
-  const tabDefs = useMemo(
-    () => [
-      { key: 'audits', label: 'Data Audits', menuKey: 'data_audits', systemOnly: true, icon: <Database className="w-4 h-4" /> },
-      { key: 'errors', label: 'Error Logs', menuKey: 'audit_logs', icon: <AlertOctagon className="w-4 h-4" /> },
-      { key: 'client-cache', label: 'UI Error Cache', menuKey: 'client_error_cache', count: pendingCachedCount, icon: <HardDrive className="w-4 h-4" /> },
-      { key: 'logins', label: 'Login History', menuKey: 'login_history', icon: <History className="w-4 h-4" /> },
-      { key: 'tables', label: 'Table Catalog', menuKey: 'table_catalog', icon: <Table2 className="w-4 h-4" /> },
-    ],
-    [pendingCachedCount]
-  );
-  const { tab, setTab, visibleTabs } = usePermittedTabs(tabDefs);
 
   const handleFlushCached = async () => {
     const synced = await errorLogger.flushPendingErrors();

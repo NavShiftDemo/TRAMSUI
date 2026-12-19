@@ -32,11 +32,14 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const { t, enqueueStrings } = useTranslation();
   const [hoveredId, setHoveredId] = useState<number | null>(null);
 
+  const categoryKey = categories.map((c) => c.categoryName).join('\0');
+
   useEffect(() => {
     if (categories.length > 0) {
-      enqueueStrings(categories.map((c) => c.categoryName));
+      enqueueStrings(categoryKey.split('\0'));
     }
-  }, [categories, enqueueStrings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryKey, enqueueStrings]);
 
   const safeTotal = totalAmount > 0 ? totalAmount : categories.reduce((acc, c) => acc + c.totalAmount, 0);
   const size = 180;
@@ -48,13 +51,15 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const segments = categories.map((cat, idx) => {
     const fraction = safeTotal > 0 ? cat.totalAmount / safeTotal : 0;
     const dashLength = Math.max(0, fraction * circumference);
-    const gap = categories.length > 1 ? Math.min(3, dashLength * 0.25) : 0;
-    const strokeDasharray = `${Math.max(1, dashLength - gap)} ${circumference}`;
+    const gap = categories.length > 1 && dashLength > 0 ? Math.min(3, dashLength * 0.25) : 0;
+    const strokeDasharray =
+      dashLength <= 0 ? `0 ${circumference}` : `${Math.max(0.5, dashLength - gap)} ${circumference}`;
     const strokeDashoffset = -cumulativeFraction * circumference;
     cumulativeFraction += fraction;
 
     return {
       ...cat,
+      hasArc: dashLength > 0,
       sharePct: Math.round(fraction * 100),
       color: SLICE_COLORS[idx % SLICE_COLORS.length],
       strokeDasharray,
@@ -83,7 +88,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
               stroke="rgb(var(--trams-subtle))"
               strokeWidth={strokeWidth}
             />
-            {segments.map((seg) => {
+            {segments.filter((seg) => seg.hasArc).map((seg) => {
               const isHovered = hoveredId === seg.expenseCategoryId;
               const isDimmed = hoveredId !== null && !isHovered;
               return (
@@ -139,11 +144,10 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
               onMouseLeave={() => setHoveredId(null)}
               onFocus={() => setHoveredId(seg.expenseCategoryId)}
               onBlur={() => setHoveredId(null)}
-              className={`w-full text-left flex flex-wrap min-[380px]:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                isHovered
+              className={`w-full text-left flex flex-wrap min-[380px]:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isHovered
                   ? 'bg-accent-soft border-accent-border'
                   : 'bg-elevated border-line hover:border-line-strong'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span

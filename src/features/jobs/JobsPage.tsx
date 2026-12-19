@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calculator,
   CheckCircle2,
@@ -47,6 +47,7 @@ import {
   formatCurrency,
   formatDateTime,
   formatVehicleOptionLabel,
+  parseApiDateMs,
   toIsoDateBoundary,
   validateCurrencyAmount,
 } from '@/utils';
@@ -119,7 +120,7 @@ export const JobsPage: React.FC = () => {
   const loadLookups = useCallback(async () => {
     try {
       const [v, vt, c, crew, impl, j, rc] = await Promise.all([
-        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleDto[]),
         getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleTypeDto[]),
         getOrFetch('lookup:users:customers', () => jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as CustomerDropdownDto[]),
         getOrFetch('lookup:crew-candidates', () => jobsService.getCrewCandidates()).catch(() => [] as CrewCandidateDropdownDto[]),
@@ -145,8 +146,13 @@ export const JobsPage: React.FC = () => {
     void loadLookups();
   }, [loadLookups, tab]);
 
-  // Sync Jobs filters into jobsResource
+  // Sync Jobs filters into jobsResource (skip initial mount to avoid double fetch)
+  const jobsFilterMountedRef = useRef(false);
   useEffect(() => {
+    if (!jobsFilterMountedRef.current) {
+      jobsFilterMountedRef.current = true;
+      return;
+    }
     jobsResource.updateFilter({
       vehicleId: jobFilterVehicle ? Number(jobFilterVehicle) : undefined,
       implementAssetId: jobFilterImplement ? Number(jobFilterImplement) : undefined,
@@ -167,8 +173,13 @@ export const JobsPage: React.FC = () => {
     jobFilterToDate,
   ]);
 
-  // Sync RateCard filters into rateCardsResource
+  // Sync RateCard filters into rateCardsResource (skip initial mount to avoid double fetch)
+  const rateFilterMountedRef = useRef(false);
   useEffect(() => {
+    if (!rateFilterMountedRef.current) {
+      rateFilterMountedRef.current = true;
+      return;
+    }
     rateCardsResource.updateFilter({
       vehicleTypeId: rateFilterVehicleTypeId ? Number(rateFilterVehicleTypeId) : undefined,
       vehicleId: rateFilterVehicleId ? Number(rateFilterVehicleId) : undefined,
@@ -240,7 +251,7 @@ export const JobsPage: React.FC = () => {
     if (!jobsResource.data) return null;
     const items = [...jobsResource.data.items].sort((a, b) => {
       if (jobSortBy === 'oldest') {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        return parseApiDateMs(a.createdAt) - parseApiDateMs(b.createdAt);
       }
       if (jobSortBy === 'amountDesc') {
         return Number(b.totalAmount || 0) - Number(a.totalAmount || 0);
@@ -248,7 +259,7 @@ export const JobsPage: React.FC = () => {
       if (jobSortBy === 'amountAsc') {
         return Number(a.totalAmount || 0) - Number(b.totalAmount || 0);
       }
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      return parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt);
     });
     return { ...jobsResource.data, items };
   }, [jobsResource.data, jobSortBy]);
@@ -260,7 +271,7 @@ export const JobsPage: React.FC = () => {
         return Number(b.waitingChargePerHour || 0) - Number(a.waitingChargePerHour || 0);
       }
       if (rateSortBy === 'newest') {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt);
       }
       return (a.rateCardName || '').localeCompare(b.rateCardName || '');
     });
@@ -821,7 +832,7 @@ export const JobsPage: React.FC = () => {
             {
               value: 'newest',
               label: 'Date (Newest)',
-              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+              compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
             },
             {
               value: 'amountDesc',
@@ -1086,7 +1097,7 @@ export const JobsPage: React.FC = () => {
             {
               value: 'newest',
               label: 'Date (Newest)',
-              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+              compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
             },
             {
               value: 'collectedDesc',

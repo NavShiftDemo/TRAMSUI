@@ -18,7 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { DataTable, type ColumnDef } from '@/components/common';
-import { Badge, Button, StatCard } from '@/components/ui';
+import { Badge, StatCard } from '@/components/ui';
 import { EmptyState, Spinner } from '@/components/feedback';
 import { ROUTES } from '@/constants';
 import {
@@ -124,9 +124,13 @@ export const DashboardPage: React.FC = () => {
   const expensePct =
     totalRevenue > 0 ? Math.min(100, Math.round((totalExpenses / totalRevenue) * 100)) : 0;
 
-  const sortedCategories = [...(expenseSummary?.byCategory ?? [])]
-    .sort((a, b) => b.totalAmount - a.totalAmount)
-    .slice(0, 6);
+  const sortedCategories = useMemo(
+    () =>
+      [...(expenseSummary?.byCategory ?? [])]
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .slice(0, 6),
+    [expenseSummary?.byCategory]
+  );
   const totalCategorySpend = expenseSummary?.totalAmount ?? 0;
   const hasExpenseChartData = sortedCategories.length > 0 && totalCategorySpend > 0;
 
@@ -302,23 +306,26 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Link to={ROUTES.VEHICLES}>
-              <Button variant="outline" size="sm">
-                <Truck className="w-3.5 h-3.5" />
-                {t('Vehicles')}
-              </Button>
+            <Link
+              to={ROUTES.VEHICLES}
+              className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+            >
+              <Truck className="w-3.5 h-3.5" />
+              {t('Vehicles')}
             </Link>
-            <Link to={ROUTES.EXPENSES}>
-              <Button variant="outline" size="sm">
-                <Receipt className="w-3.5 h-3.5" />
-                {t('Record Expense')}
-              </Button>
+            <Link
+              to={ROUTES.EXPENSES}
+              className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              {t('Record Expense')}
             </Link>
-            <Link to={ROUTES.JOBS}>
-              <Button size="sm">
-                <Plus className="w-3.5 h-3.5" />
-                {t('Create Job')}
-              </Button>
+            <Link
+              to={ROUTES.JOBS}
+              className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent bg-accent text-accent-ink hover:bg-accent-hover min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('Create Job')}
             </Link>
           </div>
         </div>
@@ -432,10 +439,11 @@ export const DashboardPage: React.FC = () => {
                   title="No jobs recorded yet"
                   description="Create a dispatch job to track readings, waiting charges, and customer billing."
                   action={
-                    <Link to={ROUTES.JOBS}>
-                      <Button size="sm" variant="outline">
-                        Create Job
-                      </Button>
+                    <Link
+                      to={ROUTES.JOBS}
+                      className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+                    >
+                      {t('Create Job')}
                     </Link>
                   }
                 />
@@ -447,13 +455,12 @@ export const DashboardPage: React.FC = () => {
                     return (
                       <div key={j.jobId} className="relative flex items-start gap-3">
                         <span
-                          className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-2 border-surface inline-flex items-center justify-center shrink-0 ${
-                            isDone
+                          className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-2 border-surface inline-flex items-center justify-center shrink-0 ${isDone
                               ? 'bg-success text-white'
                               : isCancelled
                                 ? 'bg-danger text-white'
                                 : 'bg-orange text-white'
-                          }`}
+                            }`}
                         >
                           {isDone ? (
                             <CheckCircle2 className="w-3 h-3" />
@@ -466,13 +473,12 @@ export const DashboardPage: React.FC = () => {
                           <div className="min-w-0 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
-                                  isDone
-                                    ? 'bg-success/12 text-success-text'
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${isDone
+                                    ? 'bg-success/10 text-success-text'
                                     : isCancelled
-                                      ? 'bg-danger/12 text-danger-text'
-                                      : 'bg-orange/12 text-orange-text'
-                                }`}
+                                      ? 'bg-danger/10 text-danger-text'
+                                      : 'bg-orange/10 text-orange-text'
+                                  }`}
                               >
                                 {j.jobKey}
                               </span>
@@ -633,9 +639,8 @@ export const DashboardPage: React.FC = () => {
         <div
           ref={recordsHeaderRef}
           style={canStickRecordsHeader ? { top: 'var(--trams-header-h, 56px)' } : undefined}
-          className={`px-4 sm:px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-surface rounded-t-[11px] ${
-            canStickRecordsHeader ? 'sticky z-[13]' : ''
-          }`}
+          className={`px-4 sm:px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-surface rounded-t-[11px] ${canStickRecordsHeader ? 'sticky z-[13]' : ''
+            }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             <Activity className="w-4 h-4 text-heading shrink-0" />
@@ -658,18 +663,16 @@ export const DashboardPage: React.FC = () => {
                   key={opt.key}
                   type="button"
                   onClick={() => setActivityTab(opt.key)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
-                    active
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${active
                       ? 'bg-accent text-accent-ink font-semibold'
                       : 'text-secondary hover:text-heading hover:bg-surface'
-                  }`}
+                    }`}
                 >
                   <span>{t(opt.label)}</span>
                   {opt.count !== undefined && (
                     <span
-                      className={`px-1.5 py-0.2 rounded text-[10px] tabular-nums ${
-                        active ? 'bg-accent-ink/15 text-accent-ink' : 'bg-subtle text-secondary'
-                      }`}
+                      className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums ${active ? 'bg-accent-ink/15 text-accent-ink' : 'bg-subtle text-secondary'
+                        }`}
                     >
                       {opt.count}
                     </span>

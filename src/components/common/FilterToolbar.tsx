@@ -264,214 +264,209 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
       }
     >
       <div
-        className={`bg-surface border rounded-2xl p-3 sm:p-4 space-y-3 transition-shadow duration-150 ${
-          isStuck ? 'border-line-strong shadow-md' : 'border-line shadow-card'
-        }`}
+        className={`bg-surface border rounded-2xl p-3 sm:p-4 space-y-3 transition-shadow duration-150 ${isStuck ? 'border-line-strong shadow-md' : 'border-line shadow-card'
+          }`}
       >
-      {/* Row 1: Pill Search | Status & Category Dropdowns | Sort | Filters | Export | Primary CTA */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center gap-2.5 flex-1 min-w-0">
-          {onSearchChange && (
-            <div className="relative flex-1 min-w-0 sm:min-w-[200px] lg:max-w-sm xl:max-w-md">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={localSearch}
-                onChange={(e) => setLocalSearch(e.target.value)}
-                placeholder={t(searchPlaceholder)}
-                aria-label={t(searchPlaceholder)}
-                className={`w-full h-10 pl-10 ${
-                  isVoiceSupported ? 'pr-9' : localSearch ? 'pr-8' : 'pr-4'
-                } text-sm border border-input-border rounded-full bg-input-bg text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition`}
-              />
-              {localSearch && !isVoiceListening && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLocalSearch('');
-                    onSearchChange('');
-                  }}
-                  className={`absolute ${
-                    isVoiceSupported ? 'right-8' : 'right-2.5'
-                  } top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-heading hover:bg-subtle`}
-                  aria-label={t('Clear selection')}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {isVoiceSupported && (
-                <button
-                  type="button"
-                  onClick={toggleVoiceSearch}
-                  title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
-                  aria-label={t('Voice input')}
-                  className={`absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-full transition ${
-                    isVoiceListening
-                      ? 'bg-danger/15 text-danger-text animate-pulse'
-                      : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
-                  }`}
-                >
-                  {isVoiceListening ? (
-                    <MicOff className="w-3.5 h-3.5" />
-                  ) : (
-                    <Mic className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              )}
-            </div>
-          )}
-
-          {onSearchChange && (hasStatusDropdown || hasCategoryDropdown) && (
-            <span className="hidden lg:block h-6 w-px bg-line shrink-0" aria-hidden="true" />
-          )}
-
-          {/* Status Dropdown */}
-          {hasStatusDropdown && (
-            <div className="w-full sm:w-auto sm:min-w-[175px] shrink-0">
-              <Select
-                compact
-                pill
-                clearable={false}
-                searchable={(statusPills?.length ?? 0) > 8}
-                active={isStatusFiltered}
-                prefixLabel={statusLabel}
-                aria-label={t(statusLabel)}
-                placeholder={statusPills?.[0]?.label || 'All'}
-                value={resolvedStatusKey}
-                options={statusSelectOptions}
-                onChange={(e) => onStatusChange?.(e.target.value)}
-              />
-            </div>
-          )}
-
-          {/* Category Dropdown */}
-          {hasCategoryDropdown && (
-            <div className="w-full sm:w-auto sm:min-w-[190px] shrink-0">
-              <Select
-                compact
-                pill
-                clearable={false}
-                searchable={(categoryChips?.length ?? 0) > 6}
-                active={isCategoryFiltered}
-                prefixLabel={categoryLabel}
-                aria-label={t(categoryLabel)}
-                placeholder={categoryChips?.[0]?.label || 'All'}
-                value={resolvedCategoryKey}
-                options={categorySelectOptions}
-                onChange={(e) => onCategoryChange?.(e.target.value)}
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {(onSearchChange || hasStatusDropdown || hasCategoryDropdown) &&
-            (quickSelect ||
-              (sortOptions && sortOptions.length > 0) ||
-              hasExpandableFilters ||
-              onExport ||
-              secondaryAction ||
-              primaryAction) && (
-              <span className="hidden xl:block h-6 w-px bg-line mr-0.5 shrink-0" aria-hidden="true" />
+        {/* Row 1: Pill Search | Status & Category Dropdowns | Sort | Filters | Export | Primary CTA */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap sm:items-center gap-2.5 flex-1 min-w-0">
+            {onSearchChange && (
+              <div className="relative flex-1 min-w-0 sm:min-w-[200px] lg:max-w-sm xl:max-w-md">
+                <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  placeholder={t(searchPlaceholder)}
+                  aria-label={t(searchPlaceholder)}
+                  className={`w-full h-10 pl-10 ${isVoiceSupported ? 'pr-9' : localSearch ? 'pr-8' : 'pr-4'
+                    } text-sm border border-input-border rounded-full bg-input-bg text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition`}
+                />
+                {localSearch && !isVoiceListening && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalSearch('');
+                      onSearchChange('');
+                    }}
+                    className={`absolute ${isVoiceSupported ? 'right-8' : 'right-2.5'
+                      } top-1/2 -translate-y-1/2 p-1 rounded-full text-muted hover:text-heading hover:bg-subtle`}
+                    aria-label={t('Clear selection')}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {isVoiceSupported && (
+                  <button
+                    type="button"
+                    onClick={toggleVoiceSearch}
+                    title={isVoiceListening ? t('Listening... Speak now') : t('Voice input')}
+                    aria-label={t('Voice input')}
+                    className={`absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 inline-flex items-center justify-center rounded-full transition ${isVoiceListening
+                        ? 'bg-danger/15 text-danger-text animate-pulse'
+                        : 'text-secondary hover:text-accent-text hover:bg-accent-soft'
+                      }`}
+                  >
+                    {isVoiceListening ? (
+                      <MicOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Mic className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
             )}
 
-          {/* Quick inline dropdown beside status pills */}
-          {quickSelect && (
-            <div className="w-full sm:w-44 min-w-0">
-              <Select
-                pill
-                clearable
-                placeholder={quickSelect.placeholder}
-                value={quickSelect.value}
-                options={quickSelect.options}
-                onChange={(e) => quickSelect.onChange(e.target.value)}
-              />
-            </div>
-          )}
+            {onSearchChange && (hasStatusDropdown || hasCategoryDropdown) && (
+              <span className="hidden lg:block h-6 w-px bg-line shrink-0" aria-hidden="true" />
+            )}
 
-          {/* Sort Pill */}
-          {sortOptions && sortOptions.length > 0 && onSortChange && (
-            <div className="inline-flex items-center gap-1 px-3 h-9 rounded-full border border-input-border bg-surface text-xs text-heading">
-              <ArrowUpDown className="w-3.5 h-3.5 text-secondary shrink-0" />
-              <select
-                value={sortValue}
-                onChange={(e) => onSortChange(e.target.value)}
-                aria-label={t('Sort by')}
-                className="bg-transparent text-xs font-medium text-heading focus:outline-none pr-1 cursor-pointer"
-              >
-                {sortOptions.map((opt) => (
-                  <option key={String(opt.value)} value={String(opt.value)}>
-                    {t(opt.label)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Collapsible Filters Toggle Pill */}
-          {hasExpandableFilters && (
-            <button
-              type="button"
-              onClick={() => setFiltersOpen((v) => !v)}
-              className={`h-9 px-3.5 rounded-full text-xs font-semibold border transition-all inline-flex items-center gap-1.5 shrink-0 ${
-                filtersOpen || activeFilterCount > 0
-                  ? 'border-accent bg-accent-soft text-accent-text'
-                  : 'border-input-border bg-surface text-heading hover:bg-elevated'
-              }`}
-            >
-              <Filter className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('Filters')}</span>
-              {activeFilterCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-accent text-accent-ink text-[10px] leading-tight tabular-nums">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          {/* Export CSV Pill */}
-          {onExport && (
-            <button
-              type="button"
-              onClick={onExport}
-              disabled={exportDisabled}
-              className="h-9 px-3.5 rounded-full text-xs font-semibold border border-input-border bg-surface text-heading hover:bg-elevated disabled:opacity-45 disabled:pointer-events-none transition-colors inline-flex items-center gap-1.5 shrink-0"
-            >
-              <Download className="w-3.5 h-3.5 text-secondary shrink-0" />
-              <span>{t('Export')}</span>
-            </button>
-          )}
-
-          {secondaryAction}
-          {primaryAction}
-        </div>
-      </div>
-
-      {/* Row 2B: Labelled Pill Filter Grid */}
-      {showRow2Slots && (
-        <div className="pt-2.5 border-t border-line/70 flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 flex-1 min-w-0">
-            {filterSlots!.map((slot) => (
-              <div key={slot.key} className="min-w-0 space-y-1">
-                <span className="block px-1 text-[10px] font-bold uppercase tracking-wider text-secondary truncate">
-                  {t(slot.label)}
-                </span>
-                {slot.node}
+            {/* Status Dropdown */}
+            {hasStatusDropdown && (
+              <div className="w-full sm:w-auto sm:min-w-[175px] shrink-0">
+                <Select
+                  compact
+                  pill
+                  clearable={false}
+                  searchable={(statusPills?.length ?? 0) > 8}
+                  active={isStatusFiltered}
+                  prefixLabel={statusLabel}
+                  aria-label={t(statusLabel)}
+                  placeholder={statusPills?.[0]?.label || 'All'}
+                  value={resolvedStatusKey}
+                  options={statusSelectOptions}
+                  onChange={(e) => onStatusChange?.(e.target.value)}
+                />
               </div>
-            ))}
+            )}
+
+            {/* Category Dropdown */}
+            {hasCategoryDropdown && (
+              <div className="w-full sm:w-auto sm:min-w-[190px] shrink-0">
+                <Select
+                  compact
+                  pill
+                  clearable={false}
+                  searchable={(categoryChips?.length ?? 0) > 6}
+                  active={isCategoryFiltered}
+                  prefixLabel={categoryLabel}
+                  aria-label={t(categoryLabel)}
+                  placeholder={categoryChips?.[0]?.label || 'All'}
+                  value={resolvedCategoryKey}
+                  options={categorySelectOptions}
+                  onChange={(e) => onCategoryChange?.(e.target.value)}
+                />
+              </div>
+            )}
           </div>
-          {onClearFilters && activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={onClearFilters}
-              className="h-9 px-3 rounded-full text-xs font-medium text-danger-text hover:bg-danger/10 transition-colors inline-flex items-center gap-1 shrink-0 self-start lg:self-end"
-            >
-              <X className="w-3.5 h-3.5" />
-              {t('Clear Filters')}
-            </button>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {(onSearchChange || hasStatusDropdown || hasCategoryDropdown) &&
+              (quickSelect ||
+                (sortOptions && sortOptions.length > 0) ||
+                hasExpandableFilters ||
+                onExport ||
+                secondaryAction ||
+                primaryAction) && (
+                <span className="hidden xl:block h-6 w-px bg-line mr-0.5 shrink-0" aria-hidden="true" />
+              )}
+
+            {/* Quick inline dropdown beside status pills */}
+            {quickSelect && (
+              <div className="w-full sm:w-44 min-w-0">
+                <Select
+                  pill
+                  clearable
+                  placeholder={quickSelect.placeholder}
+                  value={quickSelect.value}
+                  options={quickSelect.options}
+                  onChange={(e) => quickSelect.onChange(e.target.value)}
+                />
+              </div>
+            )}
+
+            {/* Sort Pill */}
+            {sortOptions && sortOptions.length > 0 && onSortChange && (
+              <div className="inline-flex items-center gap-1 px-3 h-9 rounded-full border border-input-border bg-surface text-xs text-heading">
+                <ArrowUpDown className="w-3.5 h-3.5 text-secondary shrink-0" />
+                <select
+                  value={sortValue}
+                  onChange={(e) => onSortChange(e.target.value)}
+                  aria-label={t('Sort by')}
+                  className="bg-transparent text-xs font-medium text-heading focus:outline-none pr-1 cursor-pointer"
+                >
+                  {sortOptions.map((opt) => (
+                    <option key={String(opt.value)} value={String(opt.value)}>
+                      {t(opt.label)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Collapsible Filters Toggle Pill */}
+            {hasExpandableFilters && (
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((v) => !v)}
+                className={`h-9 px-3.5 rounded-full text-xs font-semibold border transition-all inline-flex items-center gap-1.5 shrink-0 ${filtersOpen || activeFilterCount > 0
+                    ? 'border-accent bg-accent-soft text-accent-text'
+                    : 'border-input-border bg-surface text-heading hover:bg-elevated'
+                  }`}
+              >
+                <Filter className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('Filters')}</span>
+                {activeFilterCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-accent text-accent-ink text-[10px] leading-tight tabular-nums">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {/* Export CSV Pill */}
+            {onExport && (
+              <button
+                type="button"
+                onClick={onExport}
+                disabled={exportDisabled}
+                className="h-9 px-3.5 rounded-full text-xs font-semibold border border-input-border bg-surface text-heading hover:bg-elevated disabled:opacity-45 disabled:pointer-events-none transition-colors inline-flex items-center gap-1.5 shrink-0"
+              >
+                <Download className="w-3.5 h-3.5 text-secondary shrink-0" />
+                <span>{t('Export')}</span>
+              </button>
+            )}
+
+            {secondaryAction}
+            {primaryAction}
+          </div>
         </div>
-      )}
+
+        {/* Row 2B: Labelled Pill Filter Grid */}
+        {showRow2Slots && (
+          <div className="pt-2.5 border-t border-line/70 flex flex-col lg:flex-row lg:items-end justify-between gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 flex-1 min-w-0">
+              {filterSlots!.map((slot) => (
+                <div key={slot.key} className="min-w-0 space-y-1">
+                  <span className="block px-1 text-[10px] font-bold uppercase tracking-wider text-secondary truncate">
+                    {t(slot.label)}
+                  </span>
+                  {slot.node}
+                </div>
+              ))}
+            </div>
+            {onClearFilters && activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="h-9 px-3 rounded-full text-xs font-medium text-danger-text hover:bg-danger/10 transition-colors inline-flex items-center gap-1 shrink-0 self-start lg:self-end"
+              >
+                <X className="w-3.5 h-3.5" />
+                {t('Clear Filters')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

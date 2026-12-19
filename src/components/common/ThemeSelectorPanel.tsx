@@ -43,7 +43,12 @@ export function useFloatingPopover(desiredWidth: number) {
     if (!open) return;
     updatePos();
 
-    const handleReposition = () => updatePos();
+    const handleReposition = (e?: Event) => {
+      if (e?.type === 'scroll' && popoverRef.current?.contains(e.target as Node)) {
+        return;
+      }
+      updatePos();
+    };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
@@ -88,7 +93,7 @@ export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, o
 
   const renderPreviewMini = (item: ThemeDefinition) => (
     <span
-      className="w-10 h-6 rounded-md overflow-hidden border flex shrink-0 shadow-xs"
+      className="w-10 h-6 rounded-md overflow-hidden border flex shrink-0 shadow-sm"
       style={{ borderColor: item.borderSwatch }}
       aria-hidden="true"
     >
@@ -198,7 +203,7 @@ export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, o
               <span
                 className={`w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 transition ${
                   selected
-                    ? 'bg-accent text-accent-ink shadow-xs'
+                    ? 'bg-accent text-accent-ink shadow-sm'
                     : 'border border-line-strong bg-elevated/60 text-transparent'
                 }`}
               >

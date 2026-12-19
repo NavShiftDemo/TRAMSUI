@@ -374,12 +374,17 @@ export function CrudPanel<T>({
     }
   };
 
+  const serializedExtraQuery = JSON.stringify(extraQuery);
+  const prevExtraQueryRef = useRef<string>(serializedExtraQuery);
+
   useEffect(() => {
+    if (prevExtraQueryRef.current === serializedExtraQuery) return;
+    prevExtraQueryRef.current = serializedExtraQuery;
     if (extraQuery) {
       resource.updateFilter(extraQuery);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(extraQuery)]);
+  }, [serializedExtraQuery]);
 
   const openCreate = () => {
     setEditing(null);
@@ -467,28 +472,31 @@ export function CrudPanel<T>({
 
     if (field.onAsyncEffect) {
       const currentSnapshot = snapshotForm ?? { ...formStateRef.current, [field.name]: processedVal };
-      void field.onAsyncEffect(processedVal, currentSnapshot, isEdit).then((result) => {
-        if (!result) return;
-        const latest = formStateRef.current;
-        if (String(latest[field.name] ?? '') !== String(processedVal ?? '')) {
-          return;
-        }
-        const patch = typeof result === 'function' ? result(latest) : result;
-        const patchedKeys = Object.keys(patch);
-        if (patchedKeys.length === 0) return;
-
-        setFormState((curr) => {
-          if (String(curr[field.name] ?? '') !== String(processedVal ?? '')) {
-            return curr;
+      void field
+        .onAsyncEffect(processedVal, currentSnapshot, isEdit)
+        .then((result) => {
+          if (!result) return;
+          const latest = formStateRef.current;
+          if (String(latest[field.name] ?? '') !== String(processedVal ?? '')) {
+            return;
           }
-          return { ...curr, ...patch };
-        });
-        setFieldErrors((prev) => {
-          const nextErrs = { ...prev };
-          patchedKeys.forEach((k) => delete nextErrs[k]);
-          return nextErrs;
-        });
-      });
+          const patch = typeof result === 'function' ? result(latest) : result;
+          const patchedKeys = Object.keys(patch);
+          if (patchedKeys.length === 0) return;
+
+          setFormState((curr) => {
+            if (String(curr[field.name] ?? '') !== String(processedVal ?? '')) {
+              return curr;
+            }
+            return { ...curr, ...patch };
+          });
+          setFieldErrors((prev) => {
+            const nextErrs = { ...prev };
+            patchedKeys.forEach((k) => delete nextErrs[k]);
+            return nextErrs;
+          });
+        })
+        .catch(() => undefined);
     }
   };
 
@@ -610,7 +618,12 @@ export function CrudPanel<T>({
       } else if (f.type === 'date') {
         payload[f.name] = toApiDateOnly(typeof val === 'string' ? val : undefined) ?? null;
       } else if (f.type === 'datetime') {
-        payload[f.name] = typeof val === 'string' && val ? new Date(val).toISOString() : null;
+        if (typeof val === 'string' && val) {
+          const parsed = new Date(val);
+          payload[f.name] = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+        } else {
+          payload[f.name] = null;
+        }
       } else if (f.type === 'checkbox') {
         payload[f.name] = Boolean(val);
       } else {

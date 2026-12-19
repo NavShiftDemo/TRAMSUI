@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Clock, IndianRupee, TrendingUp, Truck, Users, Wallet } from 'lucide-react';
 import { DataTable, FilterToolbarCard } from '@/components/common';
 import { Badge, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
@@ -9,7 +9,7 @@ import {
   FinancialReportRowDto,
   VehicleUtilizationReportRowDto,
 } from '@/types';
-import { exportRowsToCsv, formatCurrency, formatDateTime, toApiDateOnly } from '@/utils';
+import { exportRowsToCsv, formatCurrency, formatDateTime, parseApiDateMs, toApiDateOnly } from '@/utils';
 
 export const ReportsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -39,7 +39,12 @@ export const ReportsPage: React.FC = () => {
   const vehicles = usePaginatedResource<VehicleUtilizationReportRowDto>(reportsService.getVehicleUtilization);
   const drivers = usePaginatedResource<DriverPayrollReportRowDto>(reportsService.getDriverPayroll);
 
+  const dateFilterMountedRef = useRef(false);
   useEffect(() => {
+    if (!dateFilterMountedRef.current) {
+      dateFilterMountedRef.current = true;
+      return;
+    }
     financial.updateFilter({
       fromDate: toApiDateOnly(fromDate),
       toDate: toApiDateOnly(toDate),
@@ -65,7 +70,7 @@ export const ReportsPage: React.FC = () => {
     items = [...items].sort((a, b) => {
       if (finSortBy === 'balDesc') return Number(b.balanceAmount || 0) - Number(a.balanceAmount || 0);
       if (finSortBy === 'amtDesc') return Number(b.jobAmount || 0) - Number(a.jobAmount || 0);
-      return new Date(b.jobDate).getTime() - new Date(a.jobDate).getTime();
+      return parseApiDateMs(b.jobDate) - parseApiDateMs(a.jobDate);
     });
     return {
       ...financial.data,

@@ -534,7 +534,7 @@ export const Select: React.FC<SelectProps> = ({
                 const isSelected = String(opt.value) === selectedValueStr;
                 const isHighlighted = idx === highlightIdx;
                 return (
-                  <li key={`${opt.value}-${idx}`}>
+                  <li key={`${opt.value}-${idx}`} role="option" aria-selected={isSelected}>
                     <button
                       type="button"
                       onClick={() => handleSelect(opt)}
