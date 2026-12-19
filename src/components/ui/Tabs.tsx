@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export interface TabItem {
@@ -14,6 +14,7 @@ interface TabsProps {
   onChange: (key: string) => void;
   rightAction?: React.ReactNode;
   framed?: boolean;
+  sticky?: boolean;
 }
 
 export const Tabs: React.FC<TabsProps> = ({
@@ -22,17 +23,87 @@ export const Tabs: React.FC<TabsProps> = ({
   onChange,
   rightAction,
   framed = true,
+  sticky = true,
 }) => {
   const { t } = useTranslation();
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const stickyWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [isStuck, setIsStuck] = useState(false);
+
+  const isSticky = sticky;
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    const container = scrollContainerRef.current;
+    const btn = activeRef.current;
+    if (!container || !btn) return;
+    const cRect = container.getBoundingClientRect();
+    const bRect = btn.getBoundingClientRect();
+    if (bRect.left < cRect.left) {
+      container.scrollBy({ left: bRect.left - cRect.left - 12, behavior: 'smooth' });
+    } else if (bRect.right > cRect.right) {
+      container.scrollBy({ left: bRect.right - cRect.right + 12, behavior: 'smooth' });
+    }
   }, [activeKey]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isSticky) {
+      root.style.setProperty('--trams-tabs-h', '0px');
+      setIsStuck(false);
+      return;
+    }
+
+    const el = stickyWrapperRef.current;
+    const syncHeight = () => {
+      if (!el) return;
+      const h = Math.round(el.getBoundingClientRect().height);
+      root.style.setProperty('--trams-tabs-h', `${h}px`);
+    };
+
+    const updateStuck = () => {
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setIsStuck(rect.top <= 58 && window.scrollY > 2);
+    };
+
+    syncHeight();
+    updateStuck();
+
+    const ro =
+      typeof ResizeObserver !== 'undefined' && el
+        ? new ResizeObserver(() => {
+            syncHeight();
+            updateStuck();
+          })
+        : null;
+    if (ro && el) ro.observe(el);
+
+    window.addEventListener('scroll', updateStuck, { passive: true });
+    window.addEventListener('resize', syncHeight);
+    window.addEventListener('resize', updateStuck);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', updateStuck);
+      window.removeEventListener('resize', syncHeight);
+      window.removeEventListener('resize', updateStuck);
+      root.style.setProperty('--trams-tabs-h', '0px');
+    };
+  }, [isSticky]);
+
+  const handleTabSelect = (key: string) => {
+    onChange(key);
+    if (isSticky && window.scrollY > 16) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const tabStrip = (
     <div className="w-full flex flex-wrap items-center justify-between gap-2">
-      <div className="flex-1 min-w-0 max-w-full overflow-x-auto no-scrollbar scroll-smooth">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 min-w-0 max-w-full overflow-x-auto no-scrollbar scroll-smooth"
+      >
         <div
           role="tablist"
           aria-label={t('Sections')}
@@ -53,7 +124,7 @@ export const Tabs: React.FC<TabsProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => onChange(tab.key)}
+                  onClick={() => handleTabSelect(tab.key)}
                   className={`relative min-h-[38px] px-3.5 py-2 text-[13.5px] transition-all flex items-center gap-2 whitespace-nowrap shrink-0 border-b-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-t-xl ${
                     active
                       ? 'border-accent text-accent-text font-semibold bg-accent-soft/80'
@@ -93,12 +164,32 @@ export const Tabs: React.FC<TabsProps> = ({
   );
 
   if (!framed) {
-    return <div className="border-b border-line">{tabStrip}</div>;
+    return (
+      <div
+        ref={stickyWrapperRef}
+        className={`border-b border-line ${
+          isSticky ? 'sticky top-14 z-[15] bg-surface pt-1' : ''
+        }`}
+      >
+        {tabStrip}
+      </div>
+    );
   }
 
   return (
-    <div className="bg-surface border border-line rounded-2xl px-3 sm:px-4 pt-1.5 pb-1 shadow-card">
-      {tabStrip}
+    <div
+      ref={stickyWrapperRef}
+      className={
+        isSticky ? 'sticky top-14 z-[15] -mx-1 px-1 -mt-2 pt-2 bg-canvas' : ''
+      }
+    >
+      <div
+        className={`bg-surface border rounded-2xl px-3 sm:px-4 pt-1.5 pb-1 transition-shadow duration-150 ${
+          isStuck ? 'border-line-strong shadow-md' : 'border-line shadow-card'
+        }`}
+      >
+        {tabStrip}
+      </div>
     </div>
   );
 };

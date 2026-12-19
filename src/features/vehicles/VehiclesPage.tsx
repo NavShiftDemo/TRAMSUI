@@ -25,6 +25,7 @@ import {
   extractErrorMessage,
   formatCurrency,
   formatVehicleNumberInput,
+  parseApiDateMs,
   validateCurrencyAmount,
   validateIndianVehicleNumber,
   validateWholeNumber,
@@ -79,21 +80,25 @@ export const VehiclesPage: React.FC = () => {
   const [vehicleStatusFilterKey, setVehicleStatusFilterKey] = useState('all');
 
   const loadLookups = useCallback(async () => {
-    try {
-      const [cats, typs, brds, fls, vehs] = await Promise.all([
-        getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicle-brands', () => vehicleBrandsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:fuel-types', () => fuelTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleDto[]),
-      ]);
-      setCategories(cats);
-      setTypes(typs);
-      setBrands(brds);
-      setFuels(fls);
-      setAllVehiclesLookup(vehs);
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not load vehicle master options.'));
+    const [catsRes, typsRes, brdsRes, flsRes, vehsRes] = await Promise.allSettled([
+      getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicle-brands', () => vehicleBrandsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:fuel-types', () => fuelTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+    ]);
+    if (catsRes.status === 'fulfilled') setCategories(catsRes.value);
+    if (typsRes.status === 'fulfilled') setTypes(typsRes.value);
+    if (brdsRes.status === 'fulfilled') setBrands(brdsRes.value);
+    if (flsRes.status === 'fulfilled') setFuels(flsRes.value);
+    if (vehsRes.status === 'fulfilled') setAllVehiclesLookup(vehsRes.value);
+    if (
+      catsRes.status === 'rejected' &&
+      typsRes.status === 'rejected' &&
+      brdsRes.status === 'rejected' &&
+      flsRes.status === 'rejected'
+    ) {
+      toastError(extractErrorMessage(catsRes.reason, 'Could not load vehicle master options.'));
     }
   }, [getOrFetch, toastError]);
 
@@ -353,7 +358,7 @@ export const VehiclesPage: React.FC = () => {
               {
                 value: 'newest',
                 label: 'Date (Newest)',
-                compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+                compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
               },
             ]}
             csvFilename="trams-vehicles"

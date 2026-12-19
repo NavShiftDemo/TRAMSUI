@@ -1384,7 +1384,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
           <div
             className={
               Number(form.jobStatus) === JobStatusType.Scheduled ||
-              Number(form.jobStatus) === JobStatusType.Cancelled
+                Number(form.jobStatus) === JobStatusType.Cancelled
                 ? 'sm:col-span-1 lg:col-span-3 min-w-0'
                 : 'sm:col-span-2 lg:col-span-4 min-w-0'
             }
@@ -1766,42 +1766,42 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                             onChange={
                               !isFirstWorkedRow
                                 ? (e) =>
-                                    updateLog(logIdx, (c) => {
-                                      const nextChargeType = e.target.value;
-                                      const matchingCardItem = activeCard?.items.find(
-                                        (ri) => String(ri.chargeType) === nextChargeType
-                                      );
-                                      const nextItems = c.billingItems.map((row, idx) => {
-                                        if (idx !== bIdx) return row;
-                                        if (!matchingCardItem) {
-                                          return { ...row, chargeType: nextChargeType };
+                                  updateLog(logIdx, (c) => {
+                                    const nextChargeType = e.target.value;
+                                    const matchingCardItem = activeCard?.items.find(
+                                      (ri) => String(ri.chargeType) === nextChargeType
+                                    );
+                                    const nextItems = c.billingItems.map((row, idx) => {
+                                      if (idx !== bIdx) return row;
+                                      if (!matchingCardItem) {
+                                        return { ...row, chargeType: nextChargeType };
+                                      }
+                                      const itemCat = getUnitInputCategory(Number(matchingCardItem.unitType));
+                                      const mDiff = computeRoundedDiff(c.startReading, c.endReading);
+                                      const cDiff = computeClockHoursDiff(c.startTime, c.endTime);
+                                      let qty = matchingCardItem.minUnits && matchingCardItem.minUnits > 0 ? matchingCardItem.minUnits : 1;
+                                      if (idx === 0 && itemCat === 'km' && mDiff !== null) {
+                                        qty = Math.max(mDiff, matchingCardItem.minUnits ?? 0);
+                                      } else if (idx === 0 && itemCat === 'hours') {
+                                        const diffVal = mDiff ?? cDiff;
+                                        if (diffVal !== null) {
+                                          qty = Math.max(diffVal, matchingCardItem.minUnits ?? 0);
                                         }
-                                        const itemCat = getUnitInputCategory(Number(matchingCardItem.unitType));
-                                        const mDiff = computeRoundedDiff(c.startReading, c.endReading);
-                                        const cDiff = computeClockHoursDiff(c.startTime, c.endTime);
-                                        let qty = matchingCardItem.minUnits && matchingCardItem.minUnits > 0 ? matchingCardItem.minUnits : 1;
-                                        if (idx === 0 && itemCat === 'km' && mDiff !== null) {
-                                          qty = Math.max(mDiff, matchingCardItem.minUnits ?? 0);
-                                        } else if (idx === 0 && itemCat === 'hours') {
-                                          const diffVal = mDiff ?? cDiff;
-                                          if (diffVal !== null) {
-                                            qty = Math.max(diffVal, matchingCardItem.minUnits ?? 0);
-                                          }
-                                        }
-                                        return {
-                                          ...row,
-                                          chargeType: nextChargeType,
-                                          unitType: String(matchingCardItem.unitType),
-                                          ratePerUnit: String(matchingCardItem.unitRate),
-                                          quantity: String(qty),
-                                        };
-                                      });
+                                      }
                                       return {
-                                        ...c,
-                                        billingItems: nextItems,
-                                        crewAssignments: refreshCrewPreviewsForBilling(c.crewAssignments, nextItems),
+                                        ...row,
+                                        chargeType: nextChargeType,
+                                        unitType: String(matchingCardItem.unitType),
+                                        ratePerUnit: String(matchingCardItem.unitRate),
+                                        quantity: String(qty),
                                       };
-                                    })
+                                    });
+                                    return {
+                                      ...c,
+                                      billingItems: nextItems,
+                                      crewAssignments: refreshCrewPreviewsForBilling(c.crewAssignments, nextItems),
+                                    };
+                                  })
                                 : undefined
                             }
                             options={chargeTypeOptions}

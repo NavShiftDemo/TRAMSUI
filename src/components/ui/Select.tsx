@@ -4,15 +4,29 @@ import { Check, ChevronDown, Loader2, Mic, MicOff, Plus, Search, X } from 'lucid
 import { useTranslation } from '@/hooks/useTranslation';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
 
+export type OptionTone = 'dark' | 'blue' | 'amber' | 'green' | 'red';
+
 export interface SelectOption {
   value: string | number;
   label: string;
+  count?: number;
+  tone?: OptionTone;
 }
+
+const OPTION_TONE_DOT_CLASSES: Record<OptionTone, string> = {
+  dark: 'bg-heading/70',
+  blue: 'bg-accent',
+  amber: 'bg-warning',
+  green: 'bg-success',
+  red: 'bg-danger',
+};
 
 export interface SelectProps {
   id?: string;
   name?: string;
   label?: string;
+  prefixLabel?: string;
+  'aria-label'?: string;
   error?: string;
   options?: SelectOption[];
   placeholder?: string;
@@ -24,6 +38,7 @@ export interface SelectProps {
   clearable?: boolean;
   compact?: boolean;
   pill?: boolean;
+  active?: boolean;
   className?: string;
   onCreateOption?: (inputText: string) => Promise<string | number | null | void>;
   children?: React.ReactNode;
@@ -205,6 +220,8 @@ export const Select: React.FC<SelectProps> = ({
   id,
   name,
   label,
+  prefixLabel,
+  'aria-label': ariaLabel,
   error,
   options,
   placeholder = 'Select an option...',
@@ -216,6 +233,7 @@ export const Select: React.FC<SelectProps> = ({
   clearable = !required,
   compact = false,
   pill = false,
+  active = false,
   className = '',
   onCreateOption,
   children,
@@ -368,21 +386,54 @@ export const Select: React.FC<SelectProps> = ({
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
         onKeyDown={handleKeyDown}
+        aria-label={ariaLabel || (label ? t(label) : t(placeholder))}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full flex items-center justify-between gap-2 text-left bg-input-bg border outline-none transition ${
-          pill ? 'rounded-full px-3.5 py-1.5 text-[13px]' : `rounded-lg ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2 text-sm'}`
+        className={`w-full flex items-center justify-between gap-2 text-left border outline-none transition ${
+          pill
+            ? compact
+              ? 'h-9 rounded-full px-3 text-xs'
+              : 'rounded-full px-3.5 py-1.5 text-[13px]'
+            : `rounded-lg ${compact ? 'px-3 py-1.5 sm:py-2 text-xs sm:text-sm' : 'px-3 py-2 text-sm'}`
         } ${disabled
             ? 'bg-canvas text-disabled cursor-not-allowed border-line'
             : error
-              ? 'border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
+              ? 'bg-input-bg border-danger focus:border-danger focus:ring-2 focus:ring-danger/20'
               : open
-                ? 'border-accent ring-2 ring-accent/20'
-                : 'border-input-border hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20'
+                ? `${active ? 'bg-accent-soft text-accent-text' : compact && pill ? 'bg-surface' : 'bg-input-bg'} border-accent ring-2 ring-accent/20`
+                : active
+                  ? 'border-accent bg-accent-soft text-accent-text'
+                  : `${compact && pill ? 'bg-surface text-heading hover:bg-elevated' : 'bg-input-bg hover:border-line-strong'} border-input-border focus:border-accent focus:ring-2 focus:ring-accent/20`
           } ${className}`}
       >
-        <span className={`truncate ${selectedOption ? 'text-ink font-medium' : 'text-muted'}`}>
-          {selectedOption ? selectedOption.translatedLabel : t(placeholder)}
+        <span
+          className={`min-w-0 flex-1 inline-flex items-center gap-1.5 ${
+            selectedOption
+              ? active
+                ? 'text-accent-text font-semibold'
+                : 'text-ink font-medium'
+              : 'text-muted'
+          }`}
+        >
+          {selectedOption?.tone && (
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${OPTION_TONE_DOT_CLASSES[selectedOption.tone]}`}
+              aria-hidden="true"
+            />
+          )}
+          {prefixLabel && (
+            <span className={`shrink-0 ${active ? 'text-accent-text/80 font-medium' : 'text-secondary font-normal'}`}>
+              {t(prefixLabel)}:
+            </span>
+          )}
+          <span className="truncate">
+            {selectedOption ? selectedOption.translatedLabel : t(placeholder)}
+          </span>
+          {selectedOption?.count !== undefined && (
+            <span className={`text-[11px] tabular-nums shrink-0 ${active ? 'text-accent-text/85' : 'text-secondary'}`}>
+              ({selectedOption.count})
+            </span>
+          )}
         </span>
 
         <span className="flex items-center gap-1 shrink-0">
@@ -483,7 +534,7 @@ export const Select: React.FC<SelectProps> = ({
                 const isSelected = String(opt.value) === selectedValueStr;
                 const isHighlighted = idx === highlightIdx;
                 return (
-                  <li key={`${opt.value}-${idx}`}>
+                  <li key={`${opt.value}-${idx}`} role="option" aria-selected={isSelected}>
                     <button
                       type="button"
                       onClick={() => handleSelect(opt)}
@@ -495,8 +546,29 @@ export const Select: React.FC<SelectProps> = ({
                             : 'text-ink hover:bg-elevated'
                         }`}
                     >
-                      <span className="whitespace-normal break-words leading-snug text-left">{opt.translatedLabel}</span>
-                      {isSelected && <Check className="w-4 h-4 text-accent-text shrink-0" />}
+                      <span className="flex items-center gap-2 min-w-0 flex-1">
+                        {opt.tone && (
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${OPTION_TONE_DOT_CLASSES[opt.tone]}`}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="whitespace-normal break-words leading-snug text-left">{opt.translatedLabel}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {opt.count !== undefined && (
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[11px] tabular-nums ${
+                              isSelected
+                                ? 'bg-accent/15 text-accent-text font-semibold'
+                                : 'bg-subtle text-secondary border border-line'
+                            }`}
+                          >
+                            {opt.count}
+                          </span>
+                        )}
+                        {isSelected && <Check className="w-4 h-4 text-accent-text shrink-0" />}
+                      </span>
                     </button>
                   </li>
                 );

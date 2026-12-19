@@ -44,7 +44,7 @@ export const Alert: React.FC<{
   const palette = {
     error: 'bg-danger/10 border-danger/30 text-danger-text',
     success: 'bg-success/10 border-success/30 text-success-text',
-    warning: 'bg-warning/12 border-warning/35 text-warning-text',
+    warning: 'bg-warning/10 border-warning/35 text-warning-text',
     info: 'bg-info/10 border-info/30 text-info-text',
   }[type];
 

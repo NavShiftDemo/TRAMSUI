@@ -139,7 +139,7 @@ export const ForgotPasswordPage: React.FC = () => {
         )}
 
       {step === 'email' && (
-        <form onSubmit={(e) => void handleSendOtp(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleSendOtp(e)} className="space-y-4">
           <Input
             label="Account Email"
             type="email"
@@ -155,7 +155,7 @@ export const ForgotPasswordPage: React.FC = () => {
       )}
 
       {step === 'otp' && (
-        <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4">
           <Input
             label="6-Digit OTP Code"
             inputMode="numeric"
@@ -188,7 +188,7 @@ export const ForgotPasswordPage: React.FC = () => {
       )}
 
       {step === 'reset' && (
-        <form onSubmit={(e) => void handleReset(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleReset(e)} className="space-y-4">
           <Input
             label="New Password"
             type="password"
