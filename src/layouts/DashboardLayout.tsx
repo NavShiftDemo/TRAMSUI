@@ -290,6 +290,21 @@ export const DashboardLayout: React.FC = () => {
         aria-hidden="true"
       />
 
+      {/* Unified Sidebar Border Collapse/Expand Toggle */}
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        title={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+        aria-label={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+        className="hidden lg:inline-flex items-center justify-center absolute -right-3.5 top-16 -translate-y-1/2 z-40 w-7 h-7 rounded-full bg-surface text-heading border border-line-strong shadow-md hover:bg-accent hover:text-accent-ink hover:border-accent hover:scale-105 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {isCollapsed ? (
+          <ChevronRight className="w-3.5 h-3.5" />
+        ) : (
+          <ChevronLeft className="w-3.5 h-3.5" />
+        )}
+      </button>
+
       {/* Brand Header */}
       <div
         className={`trams-sidebar-header relative z-10 h-16 flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
@@ -298,9 +313,9 @@ export const DashboardLayout: React.FC = () => {
         <Link
           to={ROUTES.DASHBOARD}
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-3 min-w-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
+          className="flex items-center gap-3 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
         >
-          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover:scale-[1.03]">
+          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
             <img
               src={LOGO_SRC}
               alt={`${APP_NAME} ${t('logo')}`}
@@ -323,19 +338,19 @@ export const DashboardLayout: React.FC = () => {
           {isCollapsed && (
             <span
               role="tooltip"
-              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-lg bg-[#12243B] border border-sidebar-border px-3 py-2 text-left shadow-lg opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100 transition-opacity duration-150"
+              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-xl bg-sidebar-surface/95 backdrop-blur-md border border-sidebar-accent/30 px-3 py-2 text-left shadow-lg opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100 transition-opacity duration-150"
             >
-              <span className="flex items-center gap-1.5 text-xs font-bold leading-none">
+              <span className="flex items-center gap-1.5 text-xs font-bold leading-none text-sidebar-text">
                 <span>
-                  <span className="text-[#C4F000]">{APP_NAME.slice(0, 1)}</span>
-                  <span className="text-white">{APP_NAME.slice(1)}</span>
+                  <span className="text-sidebar-active-icon">{APP_NAME.slice(0, 1)}</span>
+                  <span>{APP_NAME.slice(1)}</span>
                 </span>
-                <span className="px-1.5 py-[2px] rounded bg-[#C4F000]/15 border border-[#C4F000]/45 text-[#C4F000] text-[9px] font-bold uppercase">
+                <span className="px-1.5 py-[2px] rounded bg-sidebar-active border border-sidebar-accent/35 text-sidebar-active-icon text-[9px] font-bold uppercase">
                   ERP
                 </span>
               </span>
-              <span className="mt-1 block text-[10.5px] font-medium text-[#B8C5D6] leading-none">
-                Fleet &amp; Accounts Management
+              <span className="mt-1 block text-[10.5px] font-medium text-sidebar-muted leading-none">
+                {t('NavShift System')}
               </span>
             </span>
           )}
@@ -354,7 +369,7 @@ export const DashboardLayout: React.FC = () => {
 
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-[#C4F000]/45 ${isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
+          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-sidebar-accent/45 ${isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
             }`}
         />
       </div>
@@ -479,20 +494,6 @@ export const DashboardLayout: React.FC = () => {
               aria-label={t('Open menu')}
             >
               <Menu className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              className="hidden lg:inline-flex w-8 h-8 items-center justify-center rounded-lg bg-accent-soft text-accent-text hover:bg-accent hover:text-accent-ink transition-colors shrink-0"
-              title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-              aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-            >
-              {collapsed ? (
-                <ChevronRight className="w-4 h-4" />
-              ) : (
-                <ChevronLeft className="w-4 h-4" />
-              )}
             </button>
 
             <div className="flex items-center gap-2 min-w-0">

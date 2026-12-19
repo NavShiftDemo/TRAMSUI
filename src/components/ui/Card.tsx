@@ -8,6 +8,7 @@ interface CardProps {
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
   action?: React.ReactNode;
+  stickyHeader?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -17,15 +18,27 @@ export const Card: React.FC<CardProps> = ({
   subtitle,
   icon,
   action,
+  stickyHeader = false,
 }) => {
   const { t } = useTranslation();
 
   return (
     <div
-      className={`bg-surface border border-line rounded-xl shadow-card overflow-hidden ${className}`}
+      className={`bg-surface border border-line rounded-xl shadow-card ${
+        stickyHeader ? 'overflow-x-clip' : 'overflow-hidden'
+      } ${className}`}
     >
       {(title || action) && (
-        <div className="px-4 sm:px-5 py-3 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-table-subtle">
+        <div
+          style={
+            stickyHeader
+              ? { top: 'calc(var(--trams-header-h, 56px) + var(--trams-tabs-h, 0px))' }
+              : undefined
+          }
+          className={`px-4 sm:px-5 py-3 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-table-subtle ${
+            stickyHeader ? 'md:sticky md:z-[12] rounded-t-[11px]' : ''
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {icon && <span className="shrink-0">{icon}</span>}
             <div className="min-w-0">
@@ -172,14 +185,14 @@ export const StatCard: React.FC<StatCardProps> = ({
         )}
       </div>
 
-      <div className="flex items-baseline justify-between gap-2 pl-1">
-        <p className={`text-2xl font-bold tracking-tight tabular-nums leading-tight ${valueColorStyles[accent]}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pl-1 min-w-0">
+        <p className={`text-2xl font-bold tracking-tight tabular-nums leading-tight min-w-0 break-words ${valueColorStyles[accent]}`}>
           {typeof value === 'string' ? t(value) : value}
         </p>
 
-        <div className="flex items-center gap-1.5 shrink-0 max-w-[55%]">
+        <div className="flex items-center gap-1.5 min-w-0 max-w-full">
           {subtext && (
-            <span className="text-[11px] font-medium text-secondary truncate text-right">
+            <span className="text-[11px] font-medium text-secondary break-words leading-snug">
               {typeof subtext === 'string' ? t(subtext) : subtext}
             </span>
           )}

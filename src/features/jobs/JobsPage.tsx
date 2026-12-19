@@ -608,7 +608,6 @@ export const JobsPage: React.FC = () => {
               { value: 'amountDesc', label: 'Amount: High to Low' },
               { value: 'amountAsc', label: 'Amount: Low to High' },
             ]}
-            filtersAlwaysOpen
             activeFilterCount={activeJobFilterCount}
             onClearFilters={clearJobFilters}
             filterSlots={[
@@ -936,7 +935,6 @@ export const JobsPage: React.FC = () => {
               { value: 'waitDesc', label: 'Waiting Charge: High to Low' },
               { value: 'newest', label: 'Date (Newest)' },
             ]}
-            filtersAlwaysOpen
             activeFilterCount={activeRateFilterCount}
             onClearFilters={clearRateFilters}
             filterSlots={[
@@ -1074,6 +1072,7 @@ export const JobsPage: React.FC = () => {
           canDelete={canAction('job_payments', 'Delete')}
           extraQuery={paymentExtraQuery}
           statusFilter={{
+            label: 'Settlement',
             variant: 'badges',
             activeKey: paymentFilterSettlement,
             onChange: setPaymentFilterSettlement,

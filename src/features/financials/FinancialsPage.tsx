@@ -272,6 +272,7 @@ export const FinancialsPage: React.FC = () => {
             </div>
           }
           statusFilter={{
+            label: 'Type',
             variant: 'badges',
             includeCounts: true,
             getKey: (r) => String(r.transactionType),

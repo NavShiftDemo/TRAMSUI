@@ -50,6 +50,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
         search={audits.search}
         searchPlaceholder="Search table name, record ID, columns..."
         onSearchChange={audits.handleSearchChange}
+        statusLabel="Action"
         statusPillVariant="badges"
         activeStatusKey={actionFilter}
         onStatusChange={setActionFilter}
@@ -199,6 +200,7 @@ export const AuditLogsPage: React.FC = () => {
             search={errorLogs.search}
             searchPlaceholder="Search message, path, exception type..."
             onSearchChange={errorLogs.handleSearchChange}
+            statusLabel="Source"
             statusPillVariant="segmented"
             activeStatusKey={errorSourceFilter}
             onStatusChange={setErrorSourceFilter}
@@ -300,6 +302,7 @@ export const AuditLogsPage: React.FC = () => {
             search={logins.search}
             searchPlaceholder="Search user, IP, device..."
             onSearchChange={logins.handleSearchChange}
+            statusLabel="Event"
             statusPillVariant="badges"
             activeStatusKey={loginEventFilter}
             onStatusChange={setLoginEventFilter}

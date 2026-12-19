@@ -530,6 +530,7 @@ export const SettingsPage: React.FC = () => {
       {tab === 'permissions' && (
         <Card
           title="Role Permission Sync Matrix"
+          stickyHeader
           action={
             <div className="flex flex-wrap items-center gap-2">
               {selectedRoleId && totalMatrixActionCount > 0 && canManageMatrix && (

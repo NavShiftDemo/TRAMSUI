@@ -453,8 +453,8 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                  <div className="sm:col-span-5 min-w-0">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                  <div className="md:col-span-5 min-w-0">
                     <Input
                       compact
                       label="Rate"
@@ -471,7 +471,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
                       onChange={(e) => updateItem(idx, { unitRate: e.target.value })}
                     />
                   </div>
-                  <div className="sm:col-span-4 min-w-0">
+                  <div className="md:col-span-4 min-w-0">
                     <Input
                       compact
                       label="Min Units"
@@ -486,7 +486,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
                       onChange={(e) => updateItem(idx, { minUnits: e.target.value })}
                     />
                   </div>
-                  <div className="sm:col-span-3 flex items-center justify-between gap-2 pb-1.5 min-w-0">
+                  <div className="md:col-span-3 flex items-center justify-between gap-2 pb-1.5 min-w-0">
                     <label
                       title={t('Mandatory line')}
                       className="inline-flex items-center gap-2 text-xs font-medium text-ink cursor-pointer select-none"
@@ -553,7 +553,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
         </div>
         <div className="p-4 sm:p-5 space-y-4">
           {formBody}
-          <div className="grid grid-cols-2 gap-3 pt-2">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 pt-2">
             <Button
               type="button"
               variant="secondary"

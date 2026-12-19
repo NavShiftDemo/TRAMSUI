@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -52,6 +52,33 @@ export const DashboardPage: React.FC = () => {
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummaryDto | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [activityTab, setActivityTab] = useState<ActivityFeedTab>('fleet');
+  const recordsSectionRef = useRef<HTMLElement | null>(null);
+  const recordsHeaderRef = useRef<HTMLDivElement | null>(null);
+  const [canStickRecordsHeader, setCanStickRecordsHeader] = useState(false);
+
+  useEffect(() => {
+    const sectionEl = recordsSectionRef.current;
+    const headerEl = recordsHeaderRef.current;
+    if (!sectionEl || !headerEl) return;
+
+    const syncBar = () => {
+      const isMdUp = window.innerWidth >= 768;
+      const h = Math.round(headerEl.getBoundingClientRect().height);
+      const allowStick = isMdUp && h > 0 && h <= Math.max(120, window.innerHeight * 0.25);
+      setCanStickRecordsHeader(allowStick);
+      sectionEl.style.setProperty('--trams-section-bar-h', allowStick ? `${h}px` : '0px');
+    };
+
+    syncBar();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => syncBar()) : null;
+    ro?.observe(headerEl);
+    window.addEventListener('resize', syncBar);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncBar);
+      sectionEl.style.setProperty('--trams-section-bar-h', '0px');
+    };
+  }, []);
 
   const recentJobs = usePaginatedResource<JobDto>(jobsService.getAll, undefined, 4);
   const recentExpenses = usePaginatedResource<ExpenseDto>(expensesService.getAll, undefined, 5);
@@ -579,7 +606,7 @@ export const DashboardPage: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-3 border-t border-line grid grid-cols-2 gap-2 text-xs">
+          <div className="pt-3 border-t border-line grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-xs">
             <Link
               to={ROUTES.DRIVERS}
               className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-elevated border border-line hover:border-accent-border transition-colors"
@@ -599,8 +626,17 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Bottom Full-Width Screen-6 Records Table Card (Fleet / Expenses / Maintenance) */}
-      <section className="bg-surface border border-line rounded-xl shadow-card overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-surface">
+      <section
+        ref={recordsSectionRef}
+        className="bg-surface border border-line rounded-xl shadow-card overflow-x-clip"
+      >
+        <div
+          ref={recordsHeaderRef}
+          style={canStickRecordsHeader ? { top: 'var(--trams-header-h, 56px)' } : undefined}
+          className={`px-4 sm:px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 bg-surface rounded-t-[11px] ${
+            canStickRecordsHeader ? 'sticky z-[13]' : ''
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
             <Activity className="w-4 h-4 text-heading shrink-0" />
             <h2 className="text-[15px] font-semibold text-heading">
@@ -608,7 +644,7 @@ export const DashboardPage: React.FC = () => {
             </h2>
           </div>
 
-          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-elevated border border-line">
+          <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-elevated border border-line max-w-full w-full sm:w-auto">
             {(
               [
                 { key: 'fleet', label: 'Fleet Roster', count: fleetVehicles.data?.totalCount },

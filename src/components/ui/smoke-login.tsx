@@ -180,7 +180,7 @@ export function SmokeLogin({
       </section>
 
       {/* ---- right: theme-aware workspace login surface ---- */}
-      <section className="relative z-[1] flex items-center justify-center rounded-xl bg-surface border border-line px-4 pt-14 pb-8 sm:px-10 sm:py-14 shadow-card">
+      <section className="relative z-[1] flex items-center justify-center rounded-xl bg-surface border border-line px-4 pt-16 pb-8 sm:px-10 sm:pt-20 sm:pb-14 lg:py-14 shadow-card">
         <div className="absolute right-3 top-3 sm:right-6 sm:top-6 flex items-center gap-2 max-w-[calc(100%-1.5rem)]">
           <div className="relative flex items-center">
             <Globe className="w-3.5 h-3.5 text-secondary absolute left-2.5 pointer-events-none" />

@@ -139,6 +139,7 @@ interface CrudPanelProps<T> {
   useModuleHeader?: boolean;
   hideHeaderBar?: boolean;
   statusFilter?: {
+    label?: string;
     variant?: 'segmented' | 'badges';
     pills: StatusPillOption[];
     getKey?: (row: T) => string;
@@ -993,7 +994,7 @@ export function CrudPanel<T>({
               <div className="p-4 sm:p-5 space-y-4">
                 {renderFormBody(formColumns)}
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 pt-2">
                   <Button
                     type="button"
                     variant="secondary"
@@ -1124,6 +1125,7 @@ export function CrudPanel<T>({
         search={resource.search}
         searchPlaceholder={searchPlaceholder}
         onSearchChange={resource.handleSearchChange}
+        statusLabel={statusFilter?.label}
         statusPillVariant={statusFilter?.variant}
         statusPills={computedStatusPills}
         activeStatusKey={effectiveStatusKey}

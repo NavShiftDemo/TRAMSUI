@@ -65,9 +65,9 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const activeItem = segments.find((s) => s.expenseCategoryId === hoveredId);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+    <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-1 min-[1760px]:grid-cols-12 gap-5 items-center">
       {/* SVG Donut Visualization */}
-      <div className="md:col-span-5 flex flex-col items-center justify-center">
+      <div className="md:col-span-5 xl:col-span-1 min-[1760px]:col-span-5 flex flex-col items-center justify-center">
         <div className="relative w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${size} ${size}`}
@@ -127,7 +127,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
       </div>
 
       {/* Category Breakdown Legend */}
-      <div className="md:col-span-7 space-y-2">
+      <div className="md:col-span-7 xl:col-span-1 min-[1760px]:col-span-7 space-y-2 min-w-0">
         {segments.map((seg) => {
           const isHovered = hoveredId === seg.expenseCategoryId;
           return (

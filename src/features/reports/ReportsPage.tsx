@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Clock, IndianRupee, TrendingUp, Truck, Users, Wallet } from 'lucide-react';
 import { DataTable, FilterToolbarCard } from '@/components/common';
-import { Badge, DatePicker, StatCard, Tabs } from '@/components/ui';
+import { Badge, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import { usePaginatedResource, usePermittedTabs, useTranslation } from '@/hooks';
 import { reportsService } from '@/services/modules.service';
 import {
@@ -26,7 +26,13 @@ export const ReportsPage: React.FC = () => {
   const [toDate, setToDate] = useState('');
   const [finStatusKey, setFinStatusKey] = useState('all');
   const [finSortBy, setFinSortBy] = useState('dateDesc');
+  const [vehProfitFilter, setVehProfitFilter] = useState('');
+  const [vehActivityFilter, setVehActivityFilter] = useState('');
+  const [vehMaintFilter, setVehMaintFilter] = useState('');
   const [vehSortBy, setVehSortBy] = useState('revDesc');
+  const [drvSalaryFilter, setDrvSalaryFilter] = useState('');
+  const [drvJobsFilter, setDrvJobsFilter] = useState('');
+  const [drvDeductionsFilter, setDrvDeductionsFilter] = useState('');
   const [drvSortBy, setDrvSortBy] = useState('earnedDesc');
 
   const financial = usePaginatedResource<FinancialReportRowDto>(reportsService.getFinancial);
@@ -61,28 +67,97 @@ export const ReportsPage: React.FC = () => {
       if (finSortBy === 'amtDesc') return Number(b.jobAmount || 0) - Number(a.jobAmount || 0);
       return new Date(b.jobDate).getTime() - new Date(a.jobDate).getTime();
     });
-    return { ...financial.data, items };
+    return {
+      ...financial.data,
+      items,
+      totalCount:
+        financial.data.totalCount === financial.data.items.length &&
+        items.length !== financial.data.items.length
+          ? items.length
+          : financial.data.totalCount,
+    };
   }, [financial.data, finStatusKey, finSortBy]);
 
   const sortedVehiclesData = useMemo(() => {
     if (!vehicles.data) return null;
-    const items = [...vehicles.data.items].sort((a, b) => {
+    let items = vehicles.data.items;
+    if (vehProfitFilter === 'profit') {
+      items = items.filter((r) => Number(r.netProfit || 0) >= 0);
+    } else if (vehProfitFilter === 'loss') {
+      items = items.filter((r) => Number(r.netProfit || 0) < 0);
+    }
+    if (vehActivityFilter === 'active') {
+      items = items.filter((r) => Number(r.jobsCount || 0) > 0);
+    } else if (vehActivityFilter === 'idle') {
+      items = items.filter((r) => Number(r.jobsCount || 0) === 0);
+    }
+    if (vehMaintFilter === 'hasMaint') {
+      items = items.filter((r) => Number(r.maintenanceCount || 0) > 0);
+    } else if (vehMaintFilter === 'noMaint') {
+      items = items.filter((r) => Number(r.maintenanceCount || 0) === 0);
+    }
+    items = [...items].sort((a, b) => {
       if (vehSortBy === 'netDesc') return Number(b.netProfit || 0) - Number(a.netProfit || 0);
       if (vehSortBy === 'jobsDesc') return Number(b.jobsCount || 0) - Number(a.jobsCount || 0);
       return Number(b.totalJobRevenue || 0) - Number(a.totalJobRevenue || 0);
     });
-    return { ...vehicles.data, items };
-  }, [vehicles.data, vehSortBy]);
+    const baseLen = vehicles.data.items.length;
+    return {
+      ...vehicles.data,
+      items,
+      totalCount:
+        vehicles.data.totalCount === baseLen && items.length !== baseLen
+          ? items.length
+          : vehicles.data.totalCount,
+    };
+  }, [vehicles.data, vehProfitFilter, vehActivityFilter, vehMaintFilter, vehSortBy]);
+
+  const driverSalaryTypeOptions = useMemo(() => {
+    const types = new Set<string>();
+    (drivers.data?.items ?? []).forEach((d) => {
+      if (d.salaryType) types.add(d.salaryType);
+    });
+    return [
+      ...Array.from(types)
+        .sort((a, b) => a.localeCompare(b))
+        .map((st) => ({ value: st, label: st.replace(/_/g, ' ') })),
+      { value: 'unconfigured', label: 'Not Configured' },
+    ];
+  }, [drivers.data]);
 
   const sortedDriversData = useMemo(() => {
     if (!drivers.data) return null;
-    const items = [...drivers.data.items].sort((a, b) => {
+    let items = drivers.data.items;
+    if (drvSalaryFilter === 'unconfigured') {
+      items = items.filter((r) => r.configuredSalary == null);
+    } else if (drvSalaryFilter) {
+      items = items.filter((r) => (r.salaryType || '') === drvSalaryFilter);
+    }
+    if (drvJobsFilter === 'withJobs') {
+      items = items.filter((r) => Number(r.completedJobs || 0) > 0);
+    } else if (drvJobsFilter === 'noJobs') {
+      items = items.filter((r) => Number(r.completedJobs || 0) === 0);
+    }
+    if (drvDeductionsFilter === 'hasDeductions') {
+      items = items.filter((r) => Number(r.totalDeductions || 0) > 0);
+    } else if (drvDeductionsFilter === 'none') {
+      items = items.filter((r) => Number(r.totalDeductions || 0) === 0);
+    }
+    items = [...items].sort((a, b) => {
       if (drvSortBy === 'jobsDesc') return Number(b.completedJobs || 0) - Number(a.completedJobs || 0);
       if (drvSortBy === 'nameAsc') return (a.driverName || '').localeCompare(b.driverName || '');
       return Number(b.totalEarnedWages || 0) - Number(a.totalEarnedWages || 0);
     });
-    return { ...drivers.data, items };
-  }, [drivers.data, drvSortBy]);
+    const baseLen = drivers.data.items.length;
+    return {
+      ...drivers.data,
+      items,
+      totalCount:
+        drivers.data.totalCount === baseLen && items.length !== baseLen
+          ? items.length
+          : drivers.data.totalCount,
+    };
+  }, [drivers.data, drvSalaryFilter, drvJobsFilter, drvDeductionsFilter, drvSortBy]);
 
   return (
     <div className="space-y-4">
@@ -125,6 +200,7 @@ export const ReportsPage: React.FC = () => {
             search={financial.search}
             searchPlaceholder="Search job key, vehicle, driver..."
             onSearchChange={financial.handleSearchChange}
+            statusLabel="Settlement"
             statusPillVariant="badges"
             activeStatusKey={finStatusKey}
             onStatusChange={setFinStatusKey}
@@ -141,7 +217,6 @@ export const ReportsPage: React.FC = () => {
               { value: 'balDesc', label: 'Balance: High to Low' },
               { value: 'amtDesc', label: 'Job Amt: High to Low' },
             ]}
-            filtersAlwaysOpen
             activeFilterCount={[fromDate, toDate].filter(Boolean).length}
             onClearFilters={() => {
               setFromDate('');
@@ -241,6 +316,71 @@ export const ReportsPage: React.FC = () => {
               { value: 'netDesc', label: 'Net Profit: High to Low' },
               { value: 'jobsDesc', label: 'Jobs Count: High to Low' },
             ]}
+            activeFilterCount={[vehProfitFilter, vehActivityFilter, vehMaintFilter].filter(Boolean).length}
+            onClearFilters={() => {
+              setVehProfitFilter('');
+              setVehActivityFilter('');
+              setVehMaintFilter('');
+            }}
+            filterSlots={[
+              {
+                key: 'profitability',
+                label: 'Profitability',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    searchable={false}
+                    placeholder="All Vehicles"
+                    value={vehProfitFilter}
+                    onChange={(e) => setVehProfitFilter(e.target.value)}
+                    options={[
+                      { value: 'profit', label: 'Profitable (Net >= 0)' },
+                      { value: 'loss', label: 'Net Loss (< 0)' },
+                    ]}
+                  />
+                ),
+              },
+              {
+                key: 'activity',
+                label: 'Job Activity',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    searchable={false}
+                    placeholder="All Activity"
+                    value={vehActivityFilter}
+                    onChange={(e) => setVehActivityFilter(e.target.value)}
+                    options={[
+                      { value: 'active', label: 'With Jobs (> 0)' },
+                      { value: 'idle', label: 'Idle (0 Jobs)' },
+                    ]}
+                  />
+                ),
+              },
+              {
+                key: 'maintenance',
+                label: 'Maintenance',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    searchable={false}
+                    placeholder="All Service States"
+                    value={vehMaintFilter}
+                    onChange={(e) => setVehMaintFilter(e.target.value)}
+                    options={[
+                      { value: 'hasMaint', label: 'Has Services (> 0)' },
+                      { value: 'noMaint', label: 'No Services' },
+                    ]}
+                  />
+                ),
+              },
+            ]}
             onExport={() =>
               exportRowsToCsv('trams-vehicle-utilization-report', sortedVehiclesData?.items ?? [], [
                 { header: 'Vehicle Number', value: (r) => r.vehicleNumber },
@@ -298,6 +438,68 @@ export const ReportsPage: React.FC = () => {
               { value: 'earnedDesc', label: 'Earned Wages: High to Low' },
               { value: 'jobsDesc', label: 'Completed Jobs: High to Low' },
               { value: 'nameAsc', label: 'Name (A–Z)' },
+            ]}
+            activeFilterCount={[drvSalaryFilter, drvJobsFilter, drvDeductionsFilter].filter(Boolean).length}
+            onClearFilters={() => {
+              setDrvSalaryFilter('');
+              setDrvJobsFilter('');
+              setDrvDeductionsFilter('');
+            }}
+            filterSlots={[
+              {
+                key: 'payBasis',
+                label: 'Pay Config',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    searchable={false}
+                    placeholder="All Pay Configs"
+                    value={drvSalaryFilter}
+                    onChange={(e) => setDrvSalaryFilter(e.target.value)}
+                    options={driverSalaryTypeOptions}
+                  />
+                ),
+              },
+              {
+                key: 'jobs',
+                label: 'Completed Jobs',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    searchable={false}
+                    placeholder="All Drivers"
+                    value={drvJobsFilter}
+                    onChange={(e) => setDrvJobsFilter(e.target.value)}
+                    options={[
+                      { value: 'withJobs', label: 'With Jobs (> 0)' },
+                      { value: 'noJobs', label: 'No Completed Jobs' },
+                    ]}
+                  />
+                ),
+              },
+              {
+                key: 'deductions',
+                label: 'Fines / Withdrawals',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    searchable={false}
+                    placeholder="All Balances"
+                    value={drvDeductionsFilter}
+                    onChange={(e) => setDrvDeductionsFilter(e.target.value)}
+                    options={[
+                      { value: 'hasDeductions', label: 'Has Deductions (> 0)' },
+                      { value: 'none', label: 'No Deductions' },
+                    ]}
+                  />
+                ),
+              },
             ]}
             onExport={() =>
               exportRowsToCsv('trams-driver-payroll-report', sortedDriversData?.items ?? [], [
