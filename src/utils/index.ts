@@ -140,6 +140,21 @@ function getActiveLocale(): string {
   return 'en-IN';
 }
 
+/** Parses API dd-MM-yyyy[ HH:mm[:ss]] or ISO date strings into epoch milliseconds (0 if invalid/empty). */
+export function parseApiDateMs(value?: string | null): number {
+  if (!value) return 0;
+  const trimmed = value.trim();
+  if (!trimmed) return 0;
+  const dmyTime = /^(\d{2})-(\d{2})-(\d{4})(?:[\sT]+(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(trimmed);
+  const parsed = dmyTime
+    ? new Date(
+        `${dmyTime[3]}-${dmyTime[2]}-${dmyTime[1]}T${dmyTime[4] ?? '00'}:${dmyTime[5] ?? '00'}:${dmyTime[6] ?? '00'}Z`
+      )
+    : new Date(trimmed);
+  const ms = parsed.getTime();
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return '-';
   // Handle dd-MM-yyyy HH:mm:ss from DateTimeJsonConverter as well as ISO strings

@@ -2,13 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================================
+   Theme 1: Corporate Blue (Default for new users)
+   ============================================================================ */
 :root,
-[data-theme='light'],
-[data-theme='corporate-slate'],
-[data-theme='ocean-teal'],
-[data-theme='warm-amber'],
-[data-theme='royal-violet'] {
-  /* INDEXER-Inspired Corporate Navy & Blue ERP Theme (Default Light) */
+[data-theme='corporate-blue'] {
   --trams-bg: 244 246 249; /* #F4F6F9 */
   --trams-surface: 255 255 255; /* #FFFFFF */
   --trams-elevated: 248 250 252; /* #F8FAFC */
@@ -19,13 +17,17 @@
   --trams-table-stripe: 249 251 253; /* #F9FBFD */
   --trams-cancel-bg: 108 117 125; /* #6C757D */
 
-  --trams-sidebar: 17 33 57; /* #112139 */
-  --trams-sidebar-surface: 14 27 48; /* #0E1B30 */
-  --trams-sidebar-hover: 27 48 75; /* #1B304B */
-  --trams-sidebar-active: 32 59 89; /* #203B59 */
-  --trams-sidebar-border: 34 56 88; /* #223858 */
-  --trams-sidebar-text: 232 238 246; /* #E8EEF6 */
-  --trams-sidebar-muted: 156 171 191; /* #9CABBF */
+  --trams-sidebar: 22 52 92; /* #16345C */
+  --trams-sidebar-surface: 30 67 117; /* #1E4375 */
+  --trams-sidebar-deep: 22 52 92; /* #16345C */
+  --trams-sidebar-hover: 36 78 134; /* #244E86 */
+  --trams-sidebar-active: 41 88 150; /* #295896 */
+  --trams-sidebar-border: 47 93 153; /* #2F5D99 */
+  --trams-sidebar-text: 255 255 255; /* #FFFFFF */
+  --trams-sidebar-muted: 194 211 232; /* #C2D3E8 */
+  --trams-sidebar-accent: 96 165 250; /* #60A5FA */
+  --trams-sidebar-active-icon: 147 197 253; /* #93C5FD */
+  --trams-sidebar-active-bar-to: 52 120 246; /* #3478F6 */
 
   --trams-charcoal: 23 45 74; /* #172D4A */
   --trams-obsidian: 11 22 39; /* #0B1627 */
@@ -33,7 +35,7 @@
   --trams-heading: 23 45 74; /* #172D4A */
   --trams-text: 38 52 73; /* #263449 */
   --trams-text-secondary: 107 119 136; /* #6B7788 */
-  --trams-text-muted: 154 164 178; /* #9AA4B2 */
+  --trams-text-muted: 148 160 175; /* #94A0AF */
   --trams-text-disabled: 170 178 189; /* #AAB2BD */
 
   --trams-border: 225 230 237; /* #E1E6ED */
@@ -61,13 +63,376 @@
   --trams-warning-text: 148 93 10; /* #945D0A */
   --trams-danger: 217 76 76; /* #D94C4C */
   --trams-danger-text: 179 52 52; /* #B33434 */
+
+  --trams-shadow-card: 0 1px 2px rgba(22, 52, 92, 0.04);
+  --trams-shadow-card-hover: 0 2px 8px rgba(22, 52, 92, 0.08);
+  --trams-shadow-edge: rgba(22, 52, 92, 0.06);
 }
 
+/* ============================================================================
+   Theme 2: Ocean Cyan (Frosted Glass Sidebar)
+   ============================================================================ */
+[data-theme='glass-curve'] {
+  --trams-bg: 238 248 250; /* #EEF8FA */
+  --trams-surface: 255 255 255; /* #FFFFFF */
+  --trams-elevated: 244 251 253; /* #F4FBFD */
+  --trams-subtle: 226 243 247; /* #E2F3F7 */
+  --trams-table-header: 216 240 246; /* #D8F0F6 */
+  --trams-table-sky: 216 240 246; /* #D8F0F6 */
+  --trams-table-subtle: 237 248 251; /* #EDF8FB */
+  --trams-table-stripe: 247 252 253; /* #F7FCFD */
+  --trams-cancel-bg: 92 115 128;
+
+  --trams-sidebar: 11 46 62; /* #0B2E3E */
+  --trams-sidebar-surface: 18 65 86; /* #124156 */
+  --trams-sidebar-deep: 7 32 45; /* #07202D */
+  --trams-sidebar-hover: 22 78 103; /* #164E67 */
+  --trams-sidebar-active: 25 92 120; /* #195C78 */
+  --trams-sidebar-border: 30 96 125; /* #1E607D */
+  --trams-sidebar-text: 244 251 254; /* #F4FBFE */
+  --trams-sidebar-muted: 167 208 223; /* #A7D0DF */
+  --trams-sidebar-accent: 34 211 238; /* #22D3EE */
+  --trams-sidebar-active-icon: 103 232 249; /* #67E8F9 */
+  --trams-sidebar-active-bar-to: 6 182 212; /* #06B6D4 */
+
+  --trams-charcoal: 18 65 86;
+  --trams-obsidian: 7 32 45;
+
+  --trams-heading: 15 50 66; /* #0F3242 */
+  --trams-text: 30 58 74; /* #1E3A4A */
+  --trams-text-secondary: 77 110 126; /* #4D6E7E */
+  --trams-text-muted: 123 153 166;
+  --trams-text-disabled: 159 183 194;
+
+  --trams-border: 212 232 239; /* #D4E8EF */
+  --trams-border-strong: 178 212 224; /* #B2D4E0 */
+
+  --trams-input-bg: 255 255 255;
+  --trams-input-border: 196 222 232;
+
+  --trams-accent: 8 145 178; /* #0891B2 */
+  --trams-accent-hover: 14 116 144; /* #0E7490 */
+  --trams-accent-ink: 255 255 255; /* #FFFFFF */
+  --trams-accent-text: 14 116 144; /* #0E7490 */
+  --trams-accent-soft: 236 254 255; /* #ECFEFF */
+  --trams-accent-border: 165 243 252; /* #A5F3FC */
+
+  --trams-info: 8 145 178;
+  --trams-info-text: 14 116 144;
+
+  --trams-shadow-card: 0 1px 2px rgba(11, 46, 62, 0.05);
+  --trams-shadow-card-hover: 0 2px 8px rgba(11, 46, 62, 0.09);
+  --trams-shadow-edge: rgba(11, 46, 62, 0.07);
+}
+
+/* ============================================================================
+   Theme 3: Aurora Indigo
+   ============================================================================ */
+[data-theme='aurora-indigo'] {
+  --trams-bg: 245 245 252; /* #F5F5FC */
+  --trams-surface: 255 255 255; /* #FFFFFF */
+  --trams-elevated: 249 249 254; /* #F9F9FE */
+  --trams-subtle: 238 238 250; /* #EEEEFA */
+  --trams-table-header: 232 230 255; /* #E8E6FF */
+  --trams-table-sky: 232 230 255; /* #E8E6FF */
+  --trams-table-subtle: 243 242 252; /* #F3F2FC */
+  --trams-table-stripe: 250 250 255; /* #FAFAFF */
+  --trams-cancel-bg: 109 114 128;
+
+  --trams-sidebar: 37 35 75; /* #25234B */
+  --trams-sidebar-surface: 49 46 98; /* #312E62 */
+  --trams-sidebar-deep: 30 28 62; /* #1E1C3E */
+  --trams-sidebar-hover: 58 55 112; /* #3A3770 */
+  --trams-sidebar-active: 70 66 135; /* #464287 */
+  --trams-sidebar-border: 78 74 140; /* #4E4A8C */
+  --trams-sidebar-text: 248 250 252; /* #F8FAFC */
+  --trams-sidebar-muted: 191 190 226; /* #BFBEE2 */
+  --trams-sidebar-accent: 139 92 246; /* #8B5CF6 */
+  --trams-sidebar-active-icon: 196 181 253; /* #C4B5FD */
+  --trams-sidebar-active-bar-to: 99 91 255; /* #635BFF */
+
+  --trams-charcoal: 41 50 75;
+  --trams-obsidian: 21 20 46;
+
+  --trams-heading: 30 33 66; /* #1E2142 */
+  --trams-text: 41 50 75; /* #29324B */
+  --trams-text-secondary: 102 108 136; /* #666C88 */
+  --trams-text-muted: 146 151 176;
+  --trams-text-disabled: 171 175 196;
+
+  --trams-border: 228 229 241; /* #E4E5F1 */
+  --trams-border-strong: 203 206 227; /* #CBCEE3 */
+
+  --trams-input-bg: 255 255 255;
+  --trams-input-border: 214 216 234;
+
+  --trams-accent: 99 91 255; /* #635BFF */
+  --trams-accent-hover: 82 73 245; /* #5249F5 */
+  --trams-accent-ink: 255 255 255; /* #FFFFFF */
+  --trams-accent-text: 79 70 229; /* #4F46E5 */
+  --trams-accent-soft: 239 238 255; /* #EFEEFF */
+  --trams-accent-border: 199 196 255; /* #C7C4FF */
+
+  --trams-info: 99 91 255;
+  --trams-info-text: 79 70 229;
+
+  --trams-shadow-card: 0 1px 2px rgba(37, 35, 75, 0.04);
+  --trams-shadow-card-hover: 0 2px 8px rgba(37, 35, 75, 0.08);
+  --trams-shadow-edge: rgba(37, 35, 75, 0.06);
+}
+
+/* ============================================================================
+   Theme 4: Industrial Lime
+   ============================================================================ */
+[data-theme='industrial-lime'] {
+  --trams-bg: 244 246 245; /* #F4F6F5 */
+  --trams-surface: 255 255 255; /* #FFFFFF */
+  --trams-elevated: 248 250 249; /* #F8FAF9 */
+  --trams-subtle: 236 240 238; /* #ECF0EE */
+  --trams-table-header: 232 238 232; /* #E8EEE8 */
+  --trams-table-sky: 232 238 232; /* #E8EEE8 */
+  --trams-table-subtle: 241 245 243; /* #F1F5F3 */
+  --trams-table-stripe: 249 251 250; /* #F9FBFA */
+  --trams-cancel-bg: 92 104 112;
+
+  --trams-sidebar: 23 28 32; /* #171C20 */
+  --trams-sidebar-surface: 36 43 48; /* #242B30 */
+  --trams-sidebar-deep: 23 28 32; /* #171C20 */
+  --trams-sidebar-hover: 42 50 56; /* #2A3238 */
+  --trams-sidebar-active: 49 59 66; /* #313B42 */
+  --trams-sidebar-border: 55 65 74; /* #37414A */
+  --trams-sidebar-text: 244 246 245; /* #F4F6F5 */
+  --trams-sidebar-muted: 173 183 190; /* #ADB7BE */
+  --trams-sidebar-accent: 196 240 0; /* #C4F000 */
+  --trams-sidebar-active-icon: 196 240 0; /* #C4F000 */
+  --trams-sidebar-active-bar-to: 163 204 0; /* #A3CC00 */
+
+  --trams-charcoal: 36 43 48;
+  --trams-obsidian: 17 21 24;
+
+  --trams-heading: 23 28 32; /* #171C20 */
+  --trams-text: 38 50 56; /* #263238 */
+  --trams-text-secondary: 92 107 115; /* #5C6B73 */
+  --trams-text-muted: 138 151 158;
+  --trams-text-disabled: 165 176 181;
+
+  --trams-border: 220 226 223; /* #DCE2DF */
+  --trams-border-strong: 192 201 197; /* #C0C9C5 */
+
+  --trams-input-bg: 255 255 255;
+  --trams-input-border: 205 213 209;
+
+  --trams-accent: 196 240 0; /* #C4F000 */
+  --trams-accent-hover: 177 217 0; /* #B1D900 */
+  --trams-accent-ink: 23 28 32; /* #171C20 — crisp dark text on lime buttons */
+  --trams-accent-text: 63 82 0; /* #3F5200 — WCAG AAA on white & soft lime */
+  --trams-accent-soft: 243 250 214; /* #F3FAD6 */
+  --trams-accent-border: 200 222 104; /* #C8DE68 */
+
+  --trams-shadow-card: 0 1px 2px rgba(23, 28, 32, 0.04);
+  --trams-shadow-card-hover: 0 2px 8px rgba(23, 28, 32, 0.08);
+  --trams-shadow-edge: rgba(23, 28, 32, 0.06);
+}
+
+/* ============================================================================
+   Theme 5: Forest Green
+   ============================================================================ */
+[data-theme='forest-green'] {
+  --trams-bg: 250 249 245; /* #FAF9F5 */
+  --trams-surface: 255 255 255; /* #FFFFFF */
+  --trams-elevated: 246 246 240; /* #F6F6F0 */
+  --trams-subtle: 238 240 232; /* #EEF0E8 */
+  --trams-table-header: 231 236 225; /* #E7ECE1 */
+  --trams-table-sky: 231 236 225; /* #E7ECE1 */
+  --trams-table-subtle: 244 245 239; /* #F4F5EF */
+  --trams-table-stripe: 251 251 248; /* #FBFBF8 */
+  --trams-cancel-bg: 108 117 110;
+
+  --trams-sidebar: 35 61 50; /* #233D32 */
+  --trams-sidebar-surface: 48 75 61; /* #304B3D */
+  --trams-sidebar-deep: 35 61 50; /* #233D32 */
+  --trams-sidebar-hover: 56 87 71; /* #385747 */
+  --trams-sidebar-active: 64 98 80; /* #406250 */
+  --trams-sidebar-border: 72 107 88; /* #486B58 */
+  --trams-sidebar-text: 250 249 245; /* #FAF9F5 */
+  --trams-sidebar-muted: 193 207 195; /* #C1CFC3 */
+  --trams-sidebar-accent: 168 184 154; /* #A8B89A */
+  --trams-sidebar-active-icon: 212 224 196; /* #D4E0C4 */
+  --trams-sidebar-active-bar-to: 138 159 124; /* #8A9F7C */
+
+  --trams-charcoal: 35 61 50;
+  --trams-obsidian: 21 38 30;
+
+  --trams-heading: 28 46 36; /* #1C2E24 */
+  --trams-text: 51 66 56; /* #334238 */
+  --trams-text-secondary: 94 110 100; /* #5E6E64 */
+  --trams-text-muted: 139 153 144;
+  --trams-text-disabled: 167 177 170;
+
+  --trams-border: 228 229 220; /* #E4E5DC */
+  --trams-border-strong: 202 206 193; /* #CACEC1 */
+
+  --trams-input-bg: 255 255 255;
+  --trams-input-border: 214 217 206;
+
+  --trams-accent: 82 107 80; /* #526B50 */
+  --trams-accent-hover: 67 89 65; /* #435941 */
+  --trams-accent-ink: 255 255 255; /* #FFFFFF */
+  --trams-accent-text: 58 82 56; /* #3A5238 */
+  --trams-accent-soft: 239 243 236; /* #EFF3EC */
+  --trams-accent-border: 197 211 188; /* #C5D3BC */
+
+  --trams-info: 82 107 80;
+  --trams-info-text: 58 82 56;
+
+  --trams-shadow-card: 0 1px 2px rgba(35, 61, 50, 0.04);
+  --trams-shadow-card-hover: 0 2px 8px rgba(35, 61, 50, 0.08);
+  --trams-shadow-edge: rgba(35, 61, 50, 0.06);
+}
+
+/* ============================================================================
+   Theme 6: Minimal Slate
+   ============================================================================ */
+[data-theme='minimal-slate'] {
+  --trams-bg: 248 250 252; /* #F8FAFC */
+  --trams-surface: 255 255 255; /* #FFFFFF */
+  --trams-elevated: 241 245 249; /* #F1F5F9 */
+  --trams-subtle: 226 232 240; /* #E2E8F0 */
+  --trams-table-header: 226 232 240; /* #E2E8F0 */
+  --trams-table-sky: 226 232 240; /* #E2E8F0 */
+  --trams-table-subtle: 241 245 249; /* #F1F5F9 */
+  --trams-table-stripe: 248 250 252; /* #F8FAFC */
+  --trams-cancel-bg: 100 116 139;
+
+  --trams-sidebar: 51 65 85; /* #334155 */
+  --trams-sidebar-surface: 63 76 96; /* #3F4C60 */
+  --trams-sidebar-deep: 51 65 85; /* #334155 */
+  --trams-sidebar-hover: 73 88 110; /* #49586E */
+  --trams-sidebar-active: 82 99 122; /* #52637A */
+  --trams-sidebar-border: 90 108 133; /* #5A6C85 */
+  --trams-sidebar-text: 248 250 252; /* #F8FAFC */
+  --trams-sidebar-muted: 203 213 225; /* #CBD5E1 */
+  --trams-sidebar-accent: 203 213 225; /* #CBD5E1 */
+  --trams-sidebar-active-icon: 255 255 255; /* #FFFFFF */
+  --trams-sidebar-active-bar-to: 148 163 184; /* #94A3B8 */
+
+  --trams-charcoal: 51 65 85;
+  --trams-obsidian: 15 23 42;
+
+  --trams-heading: 30 41 59; /* #1E293B */
+  --trams-text: 51 65 85; /* #334155 */
+  --trams-text-secondary: 100 116 139; /* #64748B */
+  --trams-text-muted: 148 163 184; /* #94A3B8 */
+  --trams-text-disabled: 182 192 206;
+
+  --trams-border: 226 232 240; /* #E2E8F0 */
+  --trams-border-strong: 203 213 225; /* #CBD5E1 */
+
+  --trams-input-bg: 255 255 255;
+  --trams-input-border: 203 213 225;
+
+  --trams-accent: 100 116 139; /* #64748B */
+  --trams-accent-hover: 71 85 105; /* #475569 */
+  --trams-accent-ink: 255 255 255; /* #FFFFFF */
+  --trams-accent-text: 51 65 85; /* #334155 */
+  --trams-accent-soft: 241 245 249; /* #F1F5F9 */
+  --trams-accent-border: 203 213 225; /* #CBD5E1 */
+
+  --trams-info: 71 85 105;
+  --trams-info-text: 51 65 85;
+
+  --trams-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --trams-shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.07);
+  --trams-shadow-edge: rgba(15, 23, 42, 0.06);
+}
+
+/* ============================================================================
+   Theme 7: Midnight Teal (Dark Theme)
+   ============================================================================ */
+[data-theme='midnight-teal'] {
+  --trams-bg: 11 21 36; /* #0B1524 */
+  --trams-surface: 19 32 54; /* #132036 */
+  --trams-elevated: 27 43 64; /* #1B2B40 */
+  --trams-subtle: 34 54 80; /* #223650 */
+  --trams-table-header: 23 39 64; /* #172740 */
+  --trams-table-sky: 23 39 64; /* #172740 */
+  --trams-table-subtle: 24 41 64; /* #182940 */
+  --trams-table-stripe: 21 36 58; /* #15243A */
+  --trams-cancel-bg: 75 91 114; /* #4B5B72 */
+
+  --trams-sidebar: 11 21 36; /* #0B1524 */
+  --trams-sidebar-surface: 19 32 54; /* #132036 */
+  --trams-sidebar-deep: 11 21 36; /* #0B1524 */
+  --trams-sidebar-hover: 27 43 64; /* #1B2B40 */
+  --trams-sidebar-active: 23 56 68; /* #173844 */
+  --trams-sidebar-border: 36 59 92; /* #243B5C */
+  --trams-sidebar-text: 248 250 252; /* #F8FAFC */
+  --trams-sidebar-muted: 156 171 191; /* #9CABBF */
+  --trams-sidebar-accent: 20 184 166; /* #14B8A6 */
+  --trams-sidebar-active-icon: 45 212 191; /* #2DD4BF */
+  --trams-sidebar-active-bar-to: 45 212 191; /* #2DD4BF */
+
+  --trams-charcoal: 27 43 64;
+  --trams-obsidian: 7 14 25;
+
+  --trams-heading: 248 250 252; /* #F8FAFC */
+  --trams-text: 226 232 240; /* #E2E8F0 */
+  --trams-text-secondary: 156 171 191; /* #9CABBF */
+  --trams-text-muted: 123 139 162; /* #7B8BA2 */
+  --trams-text-disabled: 95 111 134; /* #5F6F86 */
+
+  --trams-border: 36 59 92; /* #243B5C */
+  --trams-border-strong: 51 80 122; /* #33507A */
+
+  --trams-input-bg: 15 27 46; /* #0F1B2E */
+  --trams-input-border: 44 69 106; /* #2C456A */
+
+  --trams-accent: 20 184 166; /* #14B8A6 */
+  --trams-accent-hover: 45 212 191; /* #2DD4BF */
+  --trams-accent-ink: 4 47 46; /* #042F2E — high contrast dark foreground on teal buttons */
+  --trams-accent-text: 45 212 191; /* #2DD4BF */
+  --trams-accent-soft: 19 56 64; /* #133840 */
+  --trams-accent-border: 34 94 98; /* #225E62 */
+
+  --trams-orange-text: 251 169 116; /* #FBA974 */
+  --trams-success-text: 74 222 155; /* #4ADE9B */
+  --trams-info: 45 212 191; /* #2DD4BF */
+  --trams-info-text: 94 234 212; /* #5EEAD4 */
+  --trams-warning-text: 251 191 92; /* #FBBF5C */
+  --trams-danger-text: 252 165 165; /* #FCA5A5 */
+
+  --trams-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --trams-shadow-card-hover: 0 3px 10px rgba(0, 0, 0, 0.34);
+  --trams-shadow-edge: rgba(0, 0, 0, 0.28);
+}
+
+/* ============================================================================
+   Legacy Preserved Theme 1: Corporate Light (Existing users preserved)
+   ============================================================================ */
+[data-theme='light'],
+[data-theme='corporate-slate'],
+[data-theme='ocean-teal'],
+[data-theme='warm-amber'],
+[data-theme='royal-violet'] {
+  --trams-sidebar: 16 29 53; /* #101D35 */
+  --trams-sidebar-surface: 26 43 71; /* #1A2B47 */
+  --trams-sidebar-deep: 12 23 43;
+  --trams-sidebar-hover: 31 52 82; /* #1F3452 */
+  --trams-sidebar-active: 38 63 93; /* #263F5D */
+  --trams-sidebar-border: 45 71 107; /* #2D476B */
+  --trams-sidebar-text: 248 250 252;
+  --trams-sidebar-muted: 167 180 200;
+  --trams-sidebar-accent: 67 217 245; /* #43D9F5 */
+  --trams-sidebar-active-icon: 196 240 0; /* #C4F000 */
+  --trams-sidebar-active-bar-to: 196 240 0;
+}
+
+/* ============================================================================
+   Legacy Preserved Theme 2: Corporate Dark Navy (Existing users preserved)
+   ============================================================================ */
 [data-theme='dark'],
 [data-theme='midnight-indigo'],
-[data-theme='dark-obsidian'],
-.trams-auth-scope {
-  /* Corporate Dark Navy Companion Theme */
+[data-theme='dark-obsidian'] {
   --trams-bg: 11 21 36; /* #0B1524 */
   --trams-surface: 19 32 54; /* #132036 */
   --trams-elevated: 24 41 68; /* #182944 */
@@ -78,13 +443,17 @@
   --trams-table-stripe: 21 36 60; /* #15243C */
   --trams-cancel-bg: 75 91 114; /* #4B5B72 */
 
-  --trams-sidebar: 14 27 48; /* #0E1B30 */
-  --trams-sidebar-surface: 11 21 38; /* #0B1526 */
-  --trams-sidebar-hover: 27 48 75; /* #1B304B */
-  --trams-sidebar-active: 32 59 89; /* #203B59 */
-  --trams-sidebar-border: 36 59 92; /* #243B5C */
-  --trams-sidebar-text: 232 238 246; /* #E8EEF6 */
-  --trams-sidebar-muted: 148 163 184; /* #94A3B8 */
+  --trams-sidebar: 16 29 53; /* #101D35 */
+  --trams-sidebar-surface: 26 43 71; /* #1A2B47 */
+  --trams-sidebar-deep: 12 23 43;
+  --trams-sidebar-hover: 31 52 82; /* #1F3452 */
+  --trams-sidebar-active: 38 63 93; /* #263F5D */
+  --trams-sidebar-border: 45 71 107; /* #2D476B */
+  --trams-sidebar-text: 248 250 252; /* #F8FAFC */
+  --trams-sidebar-muted: 167 180 200; /* #A7B4C8 */
+  --trams-sidebar-accent: 67 217 245; /* #43D9F5 */
+  --trams-sidebar-active-icon: 196 240 0; /* #C4F000 */
+  --trams-sidebar-active-bar-to: 196 240 0;
 
   --trams-charcoal: 24 41 68;
   --trams-obsidian: 8 15 27;
@@ -108,18 +477,16 @@
   --trams-accent-soft: 28 51 94; /* #1C335E */
   --trams-accent-border: 52 94 168; /* #345EA8 */
 
-  --trams-brand-lime: 196 240 0; /* #C4F000 */
-  --trams-orange: 232 121 50; /* #E87932 */
   --trams-orange-text: 251 169 116; /* #FBA974 */
-
-  --trams-success: 41 151 100; /* #299764 */
   --trams-success-text: 74 222 155; /* #4ADE9B */
   --trams-info: 96 165 250; /* #60A5FA */
   --trams-info-text: 147 197 253; /* #93C5FD */
-  --trams-warning: 230 162 60; /* #E6A23C */
   --trams-warning-text: 251 191 92; /* #FBBF5C */
-  --trams-danger: 217 76 76; /* #D94C4C */
   --trams-danger-text: 252 165 165; /* #FCA5A5 */
+
+  --trams-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --trams-shadow-card-hover: 0 3px 10px rgba(0, 0, 0, 0.34);
+  --trams-shadow-edge: rgba(0, 0, 0, 0.28);
 }
 
 @layer base {
@@ -149,13 +516,19 @@
     letter-spacing: normal;
   }
 
+  [data-theme='midnight-teal'],
   [data-theme='dark'],
   [data-theme='midnight-indigo'],
-  [data-theme='dark-obsidian'],
-  .trams-auth-scope {
+  [data-theme='dark-obsidian'] {
     color-scheme: dark;
   }
 
+  [data-theme='corporate-blue'],
+  [data-theme='glass-curve'],
+  [data-theme='aurora-indigo'],
+  [data-theme='industrial-lime'],
+  [data-theme='forest-green'],
+  [data-theme='minimal-slate'],
   [data-theme='light'],
   [data-theme='corporate-slate'],
   [data-theme='ocean-teal'],
@@ -220,10 +593,174 @@
   }
 }
 
-/* Keep the navigation shell anchored to its dedicated corporate navy tokens */
+/* ============================================================================
+   Theme-Driven Sidebar Appearance
+   ============================================================================ */
 .trams-sidebar-shell {
   background-color: rgb(var(--trams-sidebar)) !important;
   color: rgb(var(--trams-sidebar-text)) !important;
+}
+
+.trams-sidebar-panel {
+  border-top-right-radius: 26px;
+  border-bottom-right-radius: 26px;
+  background: linear-gradient(180deg, rgb(var(--trams-sidebar)) 0%, rgb(var(--trams-sidebar-deep)) 100%);
+  border-right: 1px solid rgb(var(--trams-sidebar-border));
+  box-shadow: 4px 0 18px -6px rgba(10, 19, 36, 0.18);
+}
+
+.trams-sidebar-header {
+  border-top-right-radius: 26px;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.trams-sidebar-footer {
+  border-bottom-right-radius: 26px;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.trams-sidebar-active-item {
+  background-color: rgb(var(--trams-sidebar-active));
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.trams-sidebar-active-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--trams-sidebar-accent)),
+    rgb(var(--trams-sidebar-active-bar-to))
+  );
+}
+
+/* Ocean Cyan & Legacy Glass Sidebars */
+[data-theme='glass-curve'] .trams-sidebar-panel {
+  border-right: 1px solid rgba(34, 211, 238, 0.2);
+  backdrop-filter: blur(12px);
+  background:
+    radial-gradient(125% 55% at 15% 0%, rgba(34, 211, 238, 0.16) 0%, rgba(34, 211, 238, 0) 62%),
+    radial-gradient(90% 45% at 100% 100%, rgba(8, 145, 178, 0.16) 0%, rgba(8, 145, 178, 0) 68%),
+    linear-gradient(174deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 48%, rgb(var(--trams-sidebar-deep)) 100%);
+  box-shadow:
+    10px 0 30px -10px rgba(7, 32, 45, 0.36),
+    inset -1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .trams-sidebar-panel,
+[data-theme='dark'] .trams-sidebar-panel {
+  border-right: 1px solid rgba(67, 217, 245, 0.16);
+  backdrop-filter: blur(12px);
+  background:
+    radial-gradient(120% 55% at 15% 0%, rgba(67, 217, 245, 0.12) 0%, rgba(67, 217, 245, 0) 62%),
+    radial-gradient(90% 45% at 100% 100%, rgba(79, 140, 255, 0.1) 0%, rgba(79, 140, 255, 0) 68%),
+    linear-gradient(174deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 46%, rgb(var(--trams-sidebar-deep)) 100%);
+  box-shadow:
+    10px 0 30px -10px rgba(10, 19, 36, 0.34),
+    inset -1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+[data-theme='glass-curve'] .trams-sidebar-header,
+[data-theme='light'] .trams-sidebar-header,
+[data-theme='dark'] .trams-sidebar-header,
+[data-theme='glass-curve'] .trams-sidebar-footer,
+[data-theme='light'] .trams-sidebar-footer,
+[data-theme='dark'] .trams-sidebar-footer {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+[data-theme='glass-curve'] .trams-sidebar-active-item {
+  border-color: rgba(34, 211, 238, 0.28);
+  background: linear-gradient(
+    90deg,
+    rgba(25, 92, 120, 0.96) 0%,
+    rgba(18, 72, 95, 0.86) 68%,
+    rgba(34, 211, 238, 0.18) 100%
+  );
+  box-shadow:
+    0 6px 16px -6px rgba(34, 211, 238, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+[data-theme='light'] .trams-sidebar-active-item,
+[data-theme='dark'] .trams-sidebar-active-item {
+  border-color: rgba(67, 217, 245, 0.25);
+  background: linear-gradient(
+    90deg,
+    rgba(38, 63, 93, 0.96) 0%,
+    rgba(30, 56, 88, 0.84) 68%,
+    rgba(67, 217, 245, 0.14) 100%
+  );
+  box-shadow:
+    0 6px 16px -6px rgba(67, 217, 245, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Aurora Indigo: soft restrained navigation gradient */
+[data-theme='aurora-indigo'] .trams-sidebar-panel {
+  background:
+    radial-gradient(110% 45% at 15% 0%, rgba(139, 92, 246, 0.16) 0%, rgba(139, 92, 246, 0) 64%),
+    linear-gradient(178deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 56%, rgb(var(--trams-sidebar-deep)) 100%);
+}
+
+[data-theme='aurora-indigo'] .trams-sidebar-active-item {
+  border-color: rgba(139, 92, 246, 0.34);
+  background: linear-gradient(
+    90deg,
+    rgba(99, 91, 255, 0.34) 0%,
+    rgba(139, 92, 246, 0.18) 100%
+  );
+}
+
+/* Industrial Lime: selective lime highlight border on charcoal */
+[data-theme='industrial-lime'] .trams-sidebar-active-item {
+  border-color: rgba(196, 240, 0, 0.28);
+  background: linear-gradient(
+    90deg,
+    rgba(36, 43, 48, 0.98) 0%,
+    rgba(196, 240, 0, 0.11) 100%
+  );
+}
+
+/* Forest Green: soft sage highlight border on forest */
+[data-theme='forest-green'] .trams-sidebar-active-item {
+  border-color: rgba(168, 184, 154, 0.28);
+  background-color: rgb(var(--trams-sidebar-surface));
+}
+
+/* Minimal Slate: crisp distraction-free contrast */
+[data-theme='minimal-slate'] .trams-sidebar-active-item {
+  border-color: rgba(203, 213, 225, 0.22);
+  background-color: rgb(var(--trams-sidebar-surface));
+}
+
+/* Midnight Teal: dark teal accent selection */
+[data-theme='midnight-teal'] .trams-sidebar-active-item {
+  border-color: rgba(20, 184, 166, 0.3);
+  background: linear-gradient(
+    90deg,
+    rgba(19, 32, 54, 0.98) 0%,
+    rgba(20, 184, 166, 0.16) 100%
+  );
+}
+
+.trams-sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.trams-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgb(var(--trams-sidebar-muted) / 0.28);
+  border-radius: 9999px;
+}
+
+.trams-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--trams-sidebar-accent) / 0.45);
 }
 
 @layer utilities {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -18,7 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { DataTable, type ColumnDef } from '@/components/common';
-import { Badge, Button, StatCard } from '@/components/ui';
+import { Badge, StatCard } from '@/components/ui';
 import { EmptyState, Spinner } from '@/components/feedback';
 import { ROUTES } from '@/constants';
 import {
@@ -97,9 +97,13 @@ export const DashboardPage: React.FC = () => {
   const expensePct =
     totalRevenue > 0 ? Math.min(100, Math.round((totalExpenses / totalRevenue) * 100)) : 0;
 
-  const sortedCategories = [...(expenseSummary?.byCategory ?? [])]
-    .sort((a, b) => b.totalAmount - a.totalAmount)
-    .slice(0, 6);
+  const sortedCategories = useMemo(
+    () =>
+      [...(expenseSummary?.byCategory ?? [])]
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .slice(0, 6),
+    [expenseSummary?.byCategory]
+  );
   const totalCategorySpend = expenseSummary?.totalAmount ?? 0;
   const hasExpenseChartData = sortedCategories.length > 0 && totalCategorySpend > 0;
 
@@ -122,7 +126,7 @@ export const DashboardPage: React.FC = () => {
       header: 'Vehicle',
       render: (r) => (
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-accent text-white text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+          <span className="w-7 h-7 rounded-full bg-accent text-accent-ink text-[11px] font-bold inline-flex items-center justify-center shrink-0">
             {(r.vehicleNumber || 'V').slice(0, 2).toUpperCase()}
           </span>
           <span className="font-mono text-xs font-semibold text-heading">{r.vehicleNumber}</span>
@@ -275,23 +279,26 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Link to={ROUTES.VEHICLES}>
-              <Button variant="outline" size="sm">
-                <Truck className="w-3.5 h-3.5" />
-                {t('Vehicles')}
-              </Button>
+            <Link
+              to={ROUTES.VEHICLES}
+              className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+            >
+              <Truck className="w-3.5 h-3.5" />
+              {t('Vehicles')}
             </Link>
-            <Link to={ROUTES.EXPENSES}>
-              <Button variant="outline" size="sm">
-                <Receipt className="w-3.5 h-3.5" />
-                {t('Record Expense')}
-              </Button>
+            <Link
+              to={ROUTES.EXPENSES}
+              className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              {t('Record Expense')}
             </Link>
-            <Link to={ROUTES.JOBS}>
-              <Button size="sm">
-                <Plus className="w-3.5 h-3.5" />
-                {t('Create Job')}
-              </Button>
+            <Link
+              to={ROUTES.JOBS}
+              className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent bg-accent text-accent-ink hover:bg-accent-hover min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('Create Job')}
             </Link>
           </div>
         </div>
@@ -387,7 +394,7 @@ export const DashboardPage: React.FC = () => {
               </Link>
               <Link
                 to={ROUTES.JOBS}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent text-accent-ink text-xs font-semibold hover:bg-accent-hover transition-colors"
               >
                 <Eye className="w-3 h-3" />
                 {t('View All')}
@@ -405,10 +412,11 @@ export const DashboardPage: React.FC = () => {
                   title="No jobs recorded yet"
                   description="Create a dispatch job to track readings, waiting charges, and customer billing."
                   action={
-                    <Link to={ROUTES.JOBS}>
-                      <Button size="sm" variant="outline">
-                        Create Job
-                      </Button>
+                    <Link
+                      to={ROUTES.JOBS}
+                      className="inline-flex items-center justify-center text-center font-semibold leading-snug rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:ring-accent border border-line bg-surface text-ink hover:bg-elevated hover:border-line-strong min-h-[34px] px-3 py-1.5 text-[13px] gap-1.5"
+                    >
+                      {t('Create Job')}
                     </Link>
                   }
                 />
@@ -441,10 +449,10 @@ export const DashboardPage: React.FC = () => {
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
                                   isDone
-                                    ? 'bg-success/12 text-success-text'
+                                    ? 'bg-success/10 text-success-text'
                                     : isCancelled
-                                      ? 'bg-danger/12 text-danger-text'
-                                      : 'bg-orange/12 text-orange-text'
+                                      ? 'bg-danger/10 text-danger-text'
+                                      : 'bg-orange/10 text-orange-text'
                                 }`}
                               >
                                 {j.jobKey}
@@ -547,14 +555,14 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center gap-1.5 shrink-0">
               <Link
                 to={ROUTES.EXPENSES}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent text-accent-ink text-xs font-semibold hover:bg-accent-hover transition-colors"
               >
                 <Eye className="w-3 h-3" />
                 {t('View All')}
               </Link>
               <Link
                 to={ROUTES.EXPENSES}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning text-heading text-xs font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning text-obsidian text-xs font-semibold hover:opacity-90 transition-opacity"
               >
                 <Plus className="w-3 h-3" />
                 {t('Add')}
@@ -624,15 +632,15 @@ export const DashboardPage: React.FC = () => {
                   onClick={() => setActivityTab(opt.key)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
                     active
-                      ? 'bg-accent text-white font-semibold'
+                      ? 'bg-accent text-accent-ink font-semibold'
                       : 'text-secondary hover:text-heading hover:bg-surface'
                   }`}
                 >
                   <span>{t(opt.label)}</span>
                   {opt.count !== undefined && (
                     <span
-                      className={`px-1.5 py-0.2 rounded text-[10px] tabular-nums ${
-                        active ? 'bg-white/20 text-white' : 'bg-subtle text-secondary'
+                      className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums ${
+                        active ? 'bg-accent-ink/15 text-accent-ink' : 'bg-subtle text-secondary'
                       }`}
                     >
                       {opt.count}

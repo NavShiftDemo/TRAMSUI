@@ -8,4 +8,5 @@ export * from './QuickCreateVehicleTypeModal';
 export * from './DraftNoticeBanner';
 export * from './GeneratedCodeBanner';
 export * from './PreferenceControls';
+export * from './ThemeSelectorPanel';
 export * from '../CarLoader';

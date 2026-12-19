@@ -1,6 +1,7 @@
 export const APP_NAME = 'TRAMS';
 export const APP_FULL_NAME = 'Transport & Machinery Asset Management System';
 export const LOGO_SRC = '/assets/trams-logo.webp';
+export const LOGO_WORDMARK_SRC = '/assets/trams-wordmark.png';
 export const VIDEO_SRC = '/videos/fleet-highway.mp4';
 export const POSTER_SRC = '/videos/poster.jpg';
 
@@ -100,3 +101,14 @@ export const IS_NGROK_API =
   (typeof window !== 'undefined' &&
     API_BASE_URL.startsWith('/') &&
     /ngrok/i.test(window.location.hostname));
+
+export {
+  ALL_THEMES,
+  CLASSIC_THEMES,
+  DARK_THEMES,
+  DEFAULT_THEME,
+  SAAS_THEMES,
+  VALID_THEMES,
+  resolveThemeDefinition,
+  type ThemeDefinition,
+} from './themes';

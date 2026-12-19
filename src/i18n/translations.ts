@@ -1,4 +1,5 @@
-import { AppLanguage, AppTheme } from '../types';
+import { AppLanguage } from '../types';
+import { ALL_THEMES, type ThemeDefinition } from '@/constants/themes';
 
 export const APP_LANGUAGES: Array<{ code: AppLanguage; label: string; nativeLabel: string; voiceCode: string }> = [
   { code: 'en', label: 'English', nativeLabel: 'English', voiceCode: 'en-IN' },
@@ -6,16 +7,7 @@ export const APP_LANGUAGES: Array<{ code: AppLanguage; label: string; nativeLabe
   { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', voiceCode: 'hi-IN' },
 ];
 
-export const APP_THEMES: Array<{
-  id: AppTheme;
-  label: string;
-  swatch: string;
-  sidebarSwatch: string;
-  mode: 'light' | 'dark';
-}> = [
-  { id: 'light', label: 'Corporate Light', swatch: '#3478F6', sidebarSwatch: '#112139', mode: 'light' },
-  { id: 'dark', label: 'Corporate Dark Navy', swatch: '#3478F6', sidebarSwatch: '#0E1B30', mode: 'dark' },
-];
+export const APP_THEMES: ThemeDefinition[] = ALL_THEMES;
 
 type TranslationDict = Record<string, { en: string; ta: string; hi: string }>;
 
@@ -73,8 +65,24 @@ export const UI_TRANSLATIONS: TranslationDict = {
   // Header Controls & Preferences
   'Language': { en: 'Language', ta: 'மொழி', hi: 'भाषा' },
   'Theme': { en: 'Theme', ta: 'தீம்', hi: 'थीम' },
+  'Themes': { en: 'Themes', ta: 'தீம்கள்', hi: 'थीम्स' },
+  'SaaS Themes': { en: 'SaaS Themes', ta: 'SaaS தீம்கள்', hi: 'SaaS थीम्स' },
+  'Classic': { en: 'Classic', ta: 'பாரம்பரியம்', hi: 'क्लासिक' },
+  'Default': { en: 'Default', ta: 'இயல்புநிலை', hi: 'डिफ़ॉल्ट' },
+  'Selected': { en: 'Selected', ta: 'தேர்ந்தெடுக்கப்பட்டது', hi: 'चयनित' },
   'Light': { en: 'Light', ta: 'ஒளி', hi: 'लाइट' },
   'Dark': { en: 'Dark', ta: 'இருள்', hi: 'डार्क' },
+  'Corporate Blue': { en: 'Corporate Blue', ta: 'கார்ப்பரேட் நீலம்', hi: 'कॉर्पोरेट ब्लू' },
+  'Ocean Cyan': { en: 'Ocean Cyan', ta: 'கடல் சியான்', hi: 'ओशन सियान' },
+  'Royal Indigo': { en: 'Royal Indigo', ta: 'ராயல் இண்டிகோ', hi: 'रॉयल इंडिगो' },
+  'Carbon Lime': { en: 'Carbon Lime', ta: 'கார்பன் லைம்', hi: 'कार्बन लाइम' },
+  'Forest Green': { en: 'Forest Green', ta: 'வனப் பச்சை', hi: 'फ़ॉरेस्ट ग्रीन' },
+  'Cool Slate': { en: 'Cool Slate', ta: 'கூல் ஸ்லேட்', hi: 'कूल स्लेट' },
+  'Midnight Teal': { en: 'Midnight Teal', ta: 'மிட்நைட் டீல்', hi: 'मिडनाइट टील' },
+  'Glass Curve': { en: 'Glass Curve', ta: 'கிளாஸ் கர்வ்', hi: 'ग्लास कर्व' },
+  'Aurora Indigo': { en: 'Aurora Indigo', ta: 'அரோரா இண்டிகோ', hi: 'ऑरोरा इंडिगो' },
+  'Industrial Lime': { en: 'Industrial Lime', ta: 'இண்டஸ்ட்ரியல் லைம்', hi: 'इंडस्ट्रियल लाइम' },
+  'Minimal Slate': { en: 'Minimal Slate', ta: 'மினிமல் ஸ்லேட்', hi: 'मिनिमल स्लेट' },
   'Corporate Light': { en: 'Corporate Light', ta: 'கார்ப்பரேட் ஒளி', hi: 'कॉर्पोरेट लाइट' },
   'Corporate Dark Navy': { en: 'Corporate Dark Navy', ta: 'கார்ப்பரேட் அடர் நீலம்', hi: 'कॉर्पोरेट डार्क नेवी' },
   'Neon Lime Light': { en: 'Neon Lime Light', ta: 'நியான் லைம் ஒளி', hi: 'नियॉन लाइम लाइट' },

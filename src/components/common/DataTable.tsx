@@ -340,7 +340,7 @@ export function DataTable<T>({
                     ))}
                     {hasActions && (
                       <th
-                        className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right whitespace-nowrap shadow-[-6px_0_12px_-6px_rgba(17,33,57,0.06)] ${
+                        className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right whitespace-nowrap shadow-[-6px_0_12px_-6px_var(--trams-shadow-edge)] ${
                           isEmbedded ? 'bg-table-subtle' : 'bg-table-sky'
                         }`}
                       >
@@ -388,7 +388,7 @@ export function DataTable<T>({
                           ))}
                           {hasActions && (
                             <td
-                              className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right align-middle whitespace-nowrap shadow-[-6px_0_12px_-6px_rgba(17,33,57,0.06)] transition-colors ${
+                              className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right align-middle whitespace-nowrap shadow-[-6px_0_12px_-6px_var(--trams-shadow-edge)] transition-colors ${
                                 isSelected
                                   ? 'bg-accent-soft'
                                   : 'bg-surface group-even:bg-table-stripe group-hover:bg-accent-soft/40'

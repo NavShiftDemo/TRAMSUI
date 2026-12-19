@@ -1,13 +1,15 @@
 import { create } from 'zustand';
 import { AppLanguage, AppTheme, VoiceLanguage } from '../types';
 import {
+  DARK_THEMES,
+  DEFAULT_THEME,
   LANGUAGE_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  VALID_THEMES,
   VOICE_LANG_STORAGE_KEY,
 } from '../constants';
 
 const VALID_LANGUAGES: AppLanguage[] = ['en', 'ta', 'hi'];
-const DARK_THEMES = new Set<AppTheme>(['dark', 'midnight-indigo', 'dark-obsidian']);
 const VALID_VOICE_LANGS: VoiceLanguage[] = ['auto', 'en-IN', 'ta-IN', 'hi-IN'];
 
 export function isDarkTheme(theme: AppTheme): boolean {
@@ -21,8 +23,10 @@ function readInitialLanguage(): AppLanguage {
 
 function readInitialTheme(): AppTheme {
   const saved = localStorage.getItem(THEME_STORAGE_KEY) as AppTheme | null;
-  if (saved && DARK_THEMES.has(saved)) return 'dark';
-  return 'light';
+  if (saved && VALID_THEMES.has(saved)) {
+    return saved;
+  }
+  return DEFAULT_THEME;
 }
 
 function readInitialVoiceLang(): VoiceLanguage {
@@ -64,9 +68,10 @@ export const usePreferencesStore = create<PreferencesState>((set, get) => ({
   },
 
   setTheme: (theme) => {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-    applyDomPreferences(get().language, theme);
-    set({ theme });
+    const safeTheme = VALID_THEMES.has(theme) ? theme : DEFAULT_THEME;
+    localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+    applyDomPreferences(get().language, safeTheme);
+    set({ theme: safeTheme });
   },
 
   setVoiceLang: (voiceLang) => {

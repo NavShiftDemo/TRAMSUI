@@ -32,11 +32,14 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const { t, enqueueStrings } = useTranslation();
   const [hoveredId, setHoveredId] = useState<number | null>(null);
 
+  const categoryKey = categories.map((c) => c.categoryName).join('\0');
+
   useEffect(() => {
     if (categories.length > 0) {
-      enqueueStrings(categories.map((c) => c.categoryName));
+      enqueueStrings(categoryKey.split('\0'));
     }
-  }, [categories, enqueueStrings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoryKey, enqueueStrings]);
 
   const safeTotal = totalAmount > 0 ? totalAmount : categories.reduce((acc, c) => acc + c.totalAmount, 0);
   const size = 180;
@@ -48,13 +51,15 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const segments = categories.map((cat, idx) => {
     const fraction = safeTotal > 0 ? cat.totalAmount / safeTotal : 0;
     const dashLength = Math.max(0, fraction * circumference);
-    const gap = categories.length > 1 ? Math.min(3, dashLength * 0.25) : 0;
-    const strokeDasharray = `${Math.max(1, dashLength - gap)} ${circumference}`;
+    const gap = categories.length > 1 && dashLength > 0 ? Math.min(3, dashLength * 0.25) : 0;
+    const strokeDasharray =
+      dashLength <= 0 ? `0 ${circumference}` : `${Math.max(0.5, dashLength - gap)} ${circumference}`;
     const strokeDashoffset = -cumulativeFraction * circumference;
     cumulativeFraction += fraction;
 
     return {
       ...cat,
+      hasArc: dashLength > 0,
       sharePct: Math.round(fraction * 100),
       color: SLICE_COLORS[idx % SLICE_COLORS.length],
       strokeDasharray,
@@ -65,9 +70,9 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const activeItem = segments.find((s) => s.expenseCategoryId === hoveredId);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+    <div className="flex flex-col items-center gap-4">
       {/* SVG Donut Visualization */}
-      <div className="md:col-span-5 flex flex-col items-center justify-center">
+      <div className="flex flex-col items-center justify-center">
         <div className="relative w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${size} ${size}`}
@@ -83,7 +88,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
               stroke="rgb(var(--trams-subtle))"
               strokeWidth={strokeWidth}
             />
-            {segments.map((seg) => {
+            {segments.filter((seg) => seg.hasArc).map((seg) => {
               const isHovered = hoveredId === seg.expenseCategoryId;
               const isDimmed = hoveredId !== null && !isHovered;
               return (
@@ -127,7 +132,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
       </div>
 
       {/* Category Breakdown Legend */}
-      <div className="md:col-span-7 space-y-2">
+      <div className="w-full space-y-2">
         {segments.map((seg) => {
           const isHovered = hoveredId === seg.expenseCategoryId;
           return (

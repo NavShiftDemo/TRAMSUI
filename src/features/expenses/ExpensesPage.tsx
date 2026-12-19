@@ -306,7 +306,12 @@ export const ExpensesPage: React.FC = () => {
     void loadSummaryAndCategories();
   }, [loadSummaryAndCategories, tab, activeTenantId]);
 
+  const expenseFilterMountedRef = useRef(false);
   useEffect(() => {
+    if (!expenseFilterMountedRef.current) {
+      expenseFilterMountedRef.current = true;
+      return;
+    }
     expensesResource.updateFilter({
       ExpenseCategoryId: filterCategoryId ? Number(filterCategoryId) : undefined,
       VehicleId: filterVehicleId ? Number(filterVehicleId) : undefined,
@@ -1148,7 +1153,7 @@ export const ExpensesPage: React.FC = () => {
                         <div className="flex flex-col gap-1.5">
                           <span className="text-xs font-semibold text-secondary uppercase tracking-wider">
                             {t('Expense For')}
-                            <span className="text-rose-600 font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
+                            <span className="text-danger-text font-bold text-sm leading-none ml-0.5" title={t('Required')} aria-hidden="true">
                               *
                             </span>
                           </span>

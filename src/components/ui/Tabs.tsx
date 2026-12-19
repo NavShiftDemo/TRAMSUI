@@ -74,7 +74,7 @@ export const Tabs: React.FC<TabsProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded-full text-[11px] font-medium leading-none tabular-nums ${
                         active
-                          ? 'bg-accent text-white'
+                          ? 'bg-accent text-accent-ink'
                           : 'bg-subtle text-secondary'
                       }`}
                     >

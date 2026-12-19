@@ -8,9 +8,33 @@ import { AuthUser } from '../types';
 import { authService } from '../services/auth.service';
 import { useCacheStore } from './cacheStore';
 
+function safeGetItem(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetItem(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore storage errors in restricted environments
+  }
+}
+
+function safeRemoveItem(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore storage errors in restricted environments
+  }
+}
+
 function readStoredUser(): AuthUser | null {
   try {
-    const raw = localStorage.getItem(USER_STORAGE_KEY);
+    const raw = safeGetItem(USER_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as AuthUser) : null;
   } catch {
     return null;
@@ -19,7 +43,7 @@ function readStoredUser(): AuthUser | null {
 
 function readStoredActiveTenantId(): number | null {
   try {
-    const raw = localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY);
+    const raw = safeGetItem(ACTIVE_TENANT_STORAGE_KEY);
     if (raw === null || raw === '') return null;
     const parsed = Number(raw);
     return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
@@ -49,11 +73,11 @@ interface AuthState {
   isActiveSystemDeveloper: () => boolean;
 }
 
-const initialToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+const initialToken = safeGetItem(TOKEN_STORAGE_KEY);
 const initialUser = readStoredUser();
 const initialActiveTenant = checkIsActiveSystemDeveloper(initialUser) ? readStoredActiveTenantId() : null;
 if (!checkIsActiveSystemDeveloper(initialUser)) {
-  localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+  safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -64,12 +88,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   activeTenantId: initialActiveTenant,
 
   setSession: (token, user) => {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    safeSetItem(TOKEN_STORAGE_KEY, token);
+    safeSetItem(USER_STORAGE_KEY, JSON.stringify(user));
     useCacheStore.getState().invalidate();
     const canSwitch = checkIsActiveSystemDeveloper(user);
     if (!canSwitch) {
-      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
     }
     set({
       token,
@@ -81,13 +105,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   setUser: (user) => {
     if (user) {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      safeSetItem(USER_STORAGE_KEY, JSON.stringify(user));
     } else {
-      localStorage.removeItem(USER_STORAGE_KEY);
+      safeRemoveItem(USER_STORAGE_KEY);
     }
     const canSwitch = checkIsActiveSystemDeveloper(user);
     if (!canSwitch) {
-      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
     }
     set({
       user,
@@ -98,24 +122,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   setActiveTenantId: (tenantId) => {
     if (!get().isActiveSystemDeveloper()) {
-      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
       set({ activeTenantId: null });
       return;
     }
 
     if (tenantId === null) {
-      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
     } else {
-      localStorage.setItem(ACTIVE_TENANT_STORAGE_KEY, String(tenantId));
+      safeSetItem(ACTIVE_TENANT_STORAGE_KEY, String(tenantId));
     }
     useCacheStore.getState().invalidate();
     set({ activeTenantId: tenantId });
   },
 
   hydrateSession: async () => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    const token = safeGetItem(TOKEN_STORAGE_KEY);
     if (!token) {
-      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
       set({ user: null, token: null, isAuthenticated: false, hydrating: false, activeTenantId: null });
       return;
     }
@@ -124,10 +148,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const res = await authService.getCurrentUser();
       if (res.success && res.data) {
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.data));
+        safeSetItem(USER_STORAGE_KEY, JSON.stringify(res.data));
         const canSwitch = checkIsActiveSystemDeveloper(res.data);
         if (!canSwitch) {
-          localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+          safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
         }
         set({
           user: res.data,
@@ -140,18 +164,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         throw new Error('Failed to load profile');
       }
     } catch {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      localStorage.removeItem(USER_STORAGE_KEY);
-      localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+      safeRemoveItem(TOKEN_STORAGE_KEY);
+      safeRemoveItem(USER_STORAGE_KEY);
+      safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
       set({ user: null, token: null, isAuthenticated: false, hydrating: false, activeTenantId: null });
     }
   },
 
   logout: async () => {
     await authService.logout();
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    localStorage.removeItem(USER_STORAGE_KEY);
-    localStorage.removeItem(ACTIVE_TENANT_STORAGE_KEY);
+    safeRemoveItem(TOKEN_STORAGE_KEY);
+    safeRemoveItem(USER_STORAGE_KEY);
+    safeRemoveItem(ACTIVE_TENANT_STORAGE_KEY);
     useCacheStore.getState().invalidate();
     set({ user: null, token: null, isAuthenticated: false, activeTenantId: null });
   },

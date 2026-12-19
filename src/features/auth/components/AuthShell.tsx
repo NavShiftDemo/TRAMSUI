@@ -50,25 +50,25 @@ export const AuthShell: React.FC<AuthShellProps> = ({
   const isWideCard = cardMaxWidth === 'max-w-2xl';
 
   return (
-    <div className="min-h-screen bg-[#0E1B30] p-0 sm:p-3 lg:p-4 flex items-stretch">
-      <div className="relative w-full bg-[#112139] rounded-none sm:rounded-xl overflow-x-clip shadow-lg border-0 sm:border sm:border-[#223858] flex flex-col">
+    <div className="min-h-screen bg-obsidian p-0 sm:p-3 lg:p-4 flex items-stretch">
+      <div className="relative w-full bg-sidebar rounded-none sm:rounded-xl overflow-x-clip shadow-lg border-0 sm:border sm:border-sidebar-border flex flex-col">
         <div className="relative z-10 flex flex-col flex-1 p-3.5 sm:p-5 lg:p-6 xl:p-8 gap-4 sm:gap-6 lg:gap-8">
           <Navbar />
 
           {/* Responsive Split Grid */}
           <div className="flex-1 my-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 xl:gap-12 items-start lg:items-center">
-            {/* Left Section: Dark Navy Brand Showcase */}
+            {/* Left Section: Brand Showcase */}
             <div
-              className={`text-[#E8EEF6] space-y-3 sm:space-y-5 min-w-0 ${
+              className={`text-sidebar-text space-y-3 sm:space-y-5 min-w-0 ${
                 isWideCard ? 'lg:col-span-5' : 'lg:col-span-7'
               }`}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#162947] border border-[#223858] text-xs font-medium text-[#E8EEF6]">
-                  <span className="w-2 h-2 rounded-full bg-[#C4F000] shrink-0" />
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-sidebar-surface border border-sidebar-border text-xs font-medium text-sidebar-text">
+                  <span className="w-2 h-2 rounded-full bg-sidebar-active-icon shrink-0" />
                   <span>{t(badgeText)}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1B304B] border border-[#284266] text-xs font-semibold text-white">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sidebar-hover border border-sidebar-border text-xs font-semibold text-sidebar-text">
                   <img
                     src={LOGO_SRC}
                     alt={`${APP_NAME} ${t('logo')}`}
@@ -78,14 +78,14 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 </span>
               </div>
 
-              <h1 className="text-2xl min-[400px]:text-3xl sm:text-4xl lg:text-[2.5rem] font-bold text-white leading-tight tracking-tight">
+              <h1 className="text-2xl min-[400px]:text-3xl sm:text-4xl lg:text-[2.5rem] font-bold text-sidebar-text leading-tight tracking-tight">
                 {t(headlineTop)}
                 <br />
                 {t(headlineBottom)}
-                <span className="text-[#C4F000]">{t(headlineAccent)}</span>.
+                <span className="text-sidebar-active-icon">{t(headlineAccent)}</span>.
               </h1>
 
-              <p className="text-sm xl:text-base text-[#9CABBF] leading-relaxed max-w-xl">
+              <p className="text-sm xl:text-base text-sidebar-muted leading-relaxed max-w-xl">
                 {t(subtext)}
               </p>
 
@@ -93,21 +93,21 @@ export const AuthShell: React.FC<AuthShellProps> = ({
                 {highlights.map(({ icon: Icon, title, desc }) => (
                   <div
                     key={title}
-                    className="flex items-start gap-3 bg-[#162947] border border-[#223858] rounded-xl p-3.5"
+                    className="flex items-start gap-3 bg-sidebar-surface border border-sidebar-border rounded-xl p-3.5"
                   >
-                    <div className="p-2 rounded-lg bg-[#203B59] text-[#C4F000] border border-[#2D4D73] shrink-0">
+                    <div className="p-2 rounded-lg bg-sidebar-active text-sidebar-active-icon border border-sidebar-border shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white">{t(title)}</p>
-                      <p className="text-xs text-[#9CABBF] mt-0.5 leading-snug">{t(desc)}</p>
+                      <p className="text-xs font-semibold text-sidebar-text">{t(title)}</p>
+                      <p className="text-xs text-sidebar-muted mt-0.5 leading-snug">{t(desc)}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Right Section: Corporate Form Card (theme-aware #FFFFFF light / #132036 dark) */}
+            {/* Right Section: Form Card (theme-aware surface) */}
             <div
               className={`w-full ${cardMaxWidth} mx-auto ${
                 isWideCard
@@ -129,21 +129,21 @@ export const AuthShell: React.FC<AuthShellProps> = ({
               {highlights.map(({ icon: Icon, title, desc }) => (
                 <div
                   key={title}
-                  className="flex items-start gap-2.5 bg-[#162947] border border-[#223858] rounded-xl p-3.5"
+                  className="flex items-start gap-2.5 bg-sidebar-surface border border-sidebar-border rounded-xl p-3.5"
                 >
-                  <div className="p-2 rounded-lg bg-[#203B59] text-[#C4F000] border border-[#2D4D73] shrink-0">
+                  <div className="p-2 rounded-lg bg-sidebar-active text-sidebar-active-icon border border-sidebar-border shrink-0">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white">{t(title)}</p>
-                    <p className="text-xs text-[#9CABBF] mt-0.5 leading-snug">{t(desc)}</p>
+                    <p className="text-xs font-semibold text-sidebar-text">{t(title)}</p>
+                    <p className="text-xs text-sidebar-muted mt-0.5 leading-snug">{t(desc)}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <footer className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-[#9CABBF] border-t border-[#223858] pt-3">
+          <footer className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-sidebar-muted border-t border-sidebar-border pt-3">
             <span>{t(APP_FULL_NAME)}</span>
             <span>{t('Secured with JWT Bearer Auth, Audit Trail & Encrypted Credentials')}</span>
           </footer>

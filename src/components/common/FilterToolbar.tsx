@@ -106,24 +106,24 @@ const BADGE_PILL_STYLES: Record<
   { active: string; idle: string }
 > = {
   dark: {
-    active: 'bg-sidebar text-white border-sidebar shadow-sm',
+    active: 'bg-sidebar text-sidebar-text border-sidebar shadow-sm',
     idle: 'bg-subtle text-heading border-line hover:bg-line/70',
   },
   blue: {
-    active: 'bg-accent text-white border-accent shadow-sm',
+    active: 'bg-accent text-accent-ink border-accent shadow-sm',
     idle: 'bg-accent-soft text-accent-text border-accent-border hover:bg-accent/15',
   },
   amber: {
-    active: 'bg-warning text-heading border-warning shadow-sm',
+    active: 'bg-warning text-obsidian border-warning shadow-sm',
     idle: 'bg-warning/15 text-warning-text border-warning/30 hover:bg-warning/25',
   },
   green: {
     active: 'bg-success text-white border-success shadow-sm',
-    idle: 'bg-success/12 text-success-text border-success/25 hover:bg-success/20',
+    idle: 'bg-success/10 text-success-text border-success/25 hover:bg-success/20',
   },
   red: {
     active: 'bg-danger text-white border-danger shadow-sm',
-    idle: 'bg-danger/12 text-danger-text border-danger/25 hover:bg-danger/20',
+    idle: 'bg-danger/10 text-danger-text border-danger/25 hover:bg-danger/20',
   },
 };
 
@@ -258,7 +258,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                       onClick={() => onStatusChange(pill.key)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1 whitespace-nowrap ${
                         active
-                          ? 'bg-accent text-white font-semibold shadow-sm'
+                          ? 'bg-accent text-accent-ink font-semibold shadow-sm'
                           : 'text-secondary hover:text-heading'
                       }`}
                     >
@@ -266,7 +266,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                       {pill.count !== undefined && (
                         <span
                           className={`text-[11px] tabular-nums ${
-                            active ? 'text-white/95' : 'text-muted'
+                            active ? 'text-accent-ink/85' : 'text-muted'
                           }`}
                         >
                           ({pill.count})
@@ -360,7 +360,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
               <Filter className="w-3.5 h-3.5 shrink-0" />
               <span>{t('Filters')}</span>
               {activeFilterCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-accent text-white text-[10px] leading-tight tabular-nums">
+                <span className="px-1.5 py-0.5 rounded-full bg-accent text-accent-ink text-[10px] leading-tight tabular-nums">
                   {activeFilterCount}
                 </span>
               )}
@@ -397,15 +397,15 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                 onClick={() => onCategoryChange(chip.key)}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-sidebar text-white border-sidebar shadow-sm'
+                    ? 'bg-sidebar text-sidebar-text border-sidebar shadow-sm'
                     : 'bg-elevated text-secondary border-line hover:text-heading hover:border-line-strong'
                 }`}
               >
                 <span className="uppercase tracking-wide">{t(chip.label)}</span>
                 {chip.count !== undefined && (
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-surface text-heading border border-line'
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
+                      active ? 'bg-white/20 text-sidebar-text' : 'bg-surface text-heading border border-line'
                     }`}
                   >
                     {chip.count}
