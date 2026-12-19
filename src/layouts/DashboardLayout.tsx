@@ -50,7 +50,7 @@ const directNavItems: NavLeafItem[] = [
 const accordionGroups: NavAccordionGroup[] = [
   {
     id: 'fleet',
-    title: 'Fleet Portal',
+    title: 'Vehicle Management',
     icon: Truck,
     items: [
       {
@@ -70,7 +70,7 @@ const accordionGroups: NavAccordionGroup[] = [
   },
   {
     id: 'operations',
-    title: 'Operations',
+    title: 'Work Management',
     icon: FolderKanban,
     items: [
       {

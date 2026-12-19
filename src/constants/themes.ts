@@ -23,7 +23,7 @@ export interface ThemeDefinition {
   isDefault?: boolean;
 }
 
-export const DEFAULT_THEME: AppTheme = 'corporate-blue';
+export const DEFAULT_THEME: AppTheme = 'glass-curve';
 
 export const SAAS_THEMES: ThemeDefinition[] = [
   {
@@ -38,7 +38,6 @@ export const SAAS_THEMES: ThemeDefinition[] = [
     workspaceSwatch: '#F4F6F9',
     surfaceSwatch: '#FFFFFF',
     borderSwatch: '#E1E6ED',
-    isDefault: true,
   },
   {
     id: 'glass-curve',
@@ -53,6 +52,7 @@ export const SAAS_THEMES: ThemeDefinition[] = [
     surfaceSwatch: '#FFFFFF',
     borderSwatch: '#D4E8EF',
     hasGlassSidebar: true,
+    isDefault: true,
   },
   {
     id: 'aurora-indigo',
@@ -184,5 +184,5 @@ export function resolveThemeDefinition(theme: AppTheme): ThemeDefinition {
   if (direct) return direct;
   if (DARK_THEMES.has(theme)) return CLASSIC_THEMES[1];
   if (VALID_THEMES.has(theme)) return CLASSIC_THEMES[0];
-  return SAAS_THEMES[0];
+  return SAAS_THEMES.find((item) => item.id === DEFAULT_THEME) ?? SAAS_THEMES[0];
 }

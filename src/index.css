@@ -3,9 +3,8 @@
 @tailwind utilities;
 
 /* ============================================================================
-   Theme 1: Corporate Blue (Default for new users)
+   Theme 1: Corporate Blue
    ============================================================================ */
-:root,
 [data-theme='corporate-blue'] {
   --trams-bg: 244 246 249; /* #F4F6F9 */
   --trams-surface: 255 255 255; /* #FFFFFF */
@@ -70,8 +69,9 @@
 }
 
 /* ============================================================================
-   Theme 2: Ocean Cyan (Frosted Glass Sidebar)
+   Theme 2: Ocean Cyan (Default — Frosted Glass Sidebar)
    ============================================================================ */
+:root,
 [data-theme='glass-curve'] {
   --trams-bg: 238 248 250; /* #EEF8FA */
   --trams-surface: 255 255 255; /* #FFFFFF */
@@ -771,5 +771,108 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@keyframes tramsRouteDash {
+  0% {
+    stroke-dashoffset: 56;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tramsAmbientFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes tramsCometFlow {
+  0% {
+    stroke-dashoffset: 420;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tramsAmbientFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes tramsBeaconRipple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.72;
+  }
+  75%,
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes tramsGlassShimmer {
+  0%,
+  35% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  68%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.trams-route-dash {
+  animation: tramsRouteDash 3.6s linear infinite;
+}
+
+.trams-comet-stream {
+  animation: tramsCometFlow 4.2s linear infinite;
+}
+
+.trams-ambient-float {
+  animation: tramsAmbientFloat 6.5s ease-in-out infinite;
+}
+
+.trams-ambient-float-slow {
+  animation: tramsAmbientFloatSlow 8.2s ease-in-out infinite;
+}
+
+.trams-beacon-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tramsBeaconRipple 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.trams-glass-shimmer {
+  animation: tramsGlassShimmer 7.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trams-route-dash,
+  .trams-comet-stream,
+  .trams-ambient-float,
+  .trams-ambient-float-slow,
+  .trams-beacon-ripple,
+  .trams-glass-shimmer {
+    animation: none !important;
   }
 }

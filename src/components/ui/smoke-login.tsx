@@ -1,8 +1,7 @@
 /**
- * TRAMS Fleet Login Page.
- * Split sign-in experience with a cinematic heavy machinery & fleet showcase on the left
- * and the workspace authentication form on the right.
- * Respects prefers-reduced-motion and supports Light / Dark themes.
+ * TRAMS Enterprise Tractor Rental & Accounts Login Experience.
+ * Theme-aware full-bleed split layout sharing AuthSplitLayout and elevated card framing
+ * with live 7-theme multi-selection preview before sign-in.
  */
 'use client';
 
@@ -12,20 +11,23 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Palette } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  LogIn,
+  Mail,
+} from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
-import { ThemeSelectorPanel, useFloatingPopover } from '@/components/common/ThemeSelectorPanel';
-import { LOGO_SRC, resolveThemeDefinition } from '@/constants';
+import { AuthSplitLayout } from '@/features/auth/components/AuthShowcase';
 import { useTranslation } from '@/hooks/useTranslation';
-import { APP_LANGUAGES } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
 import { isDarkTheme, usePreferencesStore } from '@/store';
-import { AppLanguage } from '@/types';
 import { translateReactNode } from '@/utils/translateNode';
-import fleetShowcaseImg from '@/assets/images/fleet-showcase.jpg';
 
 export type SmokeLoginProvider = 'apple' | 'google';
 type Theme = 'light' | 'dark';
@@ -46,18 +48,18 @@ export type SmokeLoginProps = {
   signUpHref?: string;
   defaultTheme?: Theme;
   className?: string;
-  /** Small print under the form. */
+  /** Small print under the card. */
   footer?: ReactNode;
 };
 
 export function SmokeLogin({
   brand = 'TRAMS',
-  brandSubtitle = 'Transport & Machinery Asset Management System',
-  headline = 'Operate every asset. Scale with ',
-  headlineAccent = 'precision.',
-  heroDescription = 'Manage your fleet, machinery, drivers, maintenance and financial operations from one unified platform.',
+  brandSubtitle = 'Tractor Rental and Accounts Management System',
+  headline = '',
+  headlineAccent = '',
+  heroDescription = '',
   title = 'Welcome back',
-  subtitle = 'Sign in with your organization credentials to manage assets and dispatch.',
+  subtitle = '',
   error,
   onSubmit,
   onProviderSignIn,
@@ -68,12 +70,9 @@ export function SmokeLogin({
 }: SmokeLoginProps) {
   const { t, language, setLanguage } = useTranslation();
   const globalTheme = usePreferencesStore((s) => s.theme);
-  const setGlobalTheme = usePreferencesStore((s) => s.setTheme);
-  const activeThemeDef = resolveThemeDefinition(globalTheme);
   const dark = isDarkTheme(globalTheme);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState<null | 'form' | SmokeLoginProvider>(null);
-  const themePopover = useFloatingPopover(336);
   const reduce = useReducedMotion();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -102,333 +101,198 @@ export function SmokeLogin({
   };
 
   const rise = (i: number) => ({
-    initial: reduce ? { opacity: 0 } : { opacity: 0, y: 10, filter: 'blur(8px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-    transition: { duration: 0.75, delay: 0.08 + i * 0.05, ease: [0.22, 1, 0.36, 1] as const },
+    initial: reduce ? { opacity: 0 } : { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    transition: {
+      duration: reduce ? 0.15 : 0.4,
+      delay: reduce ? 0 : 0.03 + i * 0.04,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
   });
 
-  return (
-    <div
-      className={cn(
-        'relative grid min-h-dvh w-full grid-cols-[minmax(0,1fr)] gap-3 overflow-x-clip bg-canvas p-3 font-sans text-ink transition-colors duration-300 lg:grid-cols-[1.08fr_1fr]',
-        className
-      )}
-    >
-      {/* ---- left: heavy machinery & fleet showcase ---- */}
-      <section className="relative z-[1] min-h-[300px] min-[400px]:min-h-[330px] sm:min-h-[380px] lg:min-h-0">
-        <div
-          className="relative h-full overflow-hidden rounded-xl bg-sidebar border border-sidebar-border shadow-card"
-        >
-          {/* Photorealistic Heavy Machinery & Fleet Showcase */}
-          <motion.div
-            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.02 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 flex items-center justify-center p-2 sm:p-4 lg:p-6"
-          >
-            <img
-              src={fleetShowcaseImg}
-              alt={t('TRAMS fleet showcase featuring an agricultural tractor, heavy-duty transport truck, hydraulic excavator, and trailer')}
-              className="w-full h-full object-contain object-center select-none opacity-85"
-            />
-          </motion.div>
-
-          {/* Subtle Top & Bottom Scrims for Headline Contrast */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-sidebar/75"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-sidebar/85"
-          />
-
-          <motion.div {...rise(0)} className="absolute left-4 right-4 top-4 sm:left-7 sm:right-7 sm:top-7 flex items-center gap-2.5 sm:gap-3 z-10 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-sidebar-border overflow-hidden shrink-0">
-              <img
-                src={LOGO_SRC}
-                alt={`${brand} ${t('logo')}`}
-                className="w-full h-full object-contain rounded-full"
-              />
-            </div>
-            <div className="leading-tight min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm sm:text-[15px] font-bold tracking-tight block text-sidebar-text">
-                  {brand}
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-sidebar-active-icon shrink-0" aria-hidden="true" />
-              </div>
-              <span className="text-[11px] font-medium text-sidebar-muted block max-w-[270px] leading-snug">
-                {t(brandSubtitle)}
-              </span>
-            </div>
-          </motion.div>
-
-          <motion.div
-            {...rise(1)}
-            className="absolute inset-x-4 bottom-4 sm:inset-x-7 sm:bottom-7 max-w-[27rem] z-10"
-          >
-            <p className="text-xl min-[400px]:text-2xl sm:text-[28px] font-bold leading-tight tracking-tight text-sidebar-text">
-              {t(headline)}{' '}
-              <span className="text-sidebar-active-icon">{t(headlineAccent)}</span>
-            </p>
-            <p className="mt-2 text-xs sm:text-[13px] leading-relaxed text-sidebar-muted">
-              {t(heroDescription)}
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ---- right: theme-aware workspace login surface ---- */}
-      <section className="relative z-[1] flex items-center justify-center rounded-xl bg-surface border border-line px-4 pt-16 pb-8 sm:px-10 sm:pt-20 sm:pb-14 lg:py-14 shadow-card">
-        <div className="absolute right-3 top-3 sm:right-6 sm:top-6 flex items-center gap-2 max-w-[calc(100%-1.5rem)]">
-          <div className="relative flex items-center">
-            <Globe className="w-3.5 h-3.5 text-secondary absolute left-2.5 pointer-events-none" />
-            <select
-              aria-label={t('Language')}
-              title={t('Language')}
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-              className="pl-7 pr-6 h-9 rounded-lg border border-input-border bg-input-bg text-[13px] font-medium text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-            >
-              {APP_LANGUAGES.map((lang) => (
-                <option key={lang.code} value={lang.code}>
-                  {lang.nativeLabel}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            ref={themePopover.triggerRef}
-            type="button"
-            onClick={() => themePopover.setOpen((v) => !v)}
-            aria-haspopup="dialog"
-            aria-expanded={themePopover.open}
-            title={`${t('Theme')}: ${t(activeThemeDef.label)}`}
-            aria-label={`${t('Theme')}: ${t(activeThemeDef.label)}`}
-            className={cn(
-              'relative flex h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shrink-0',
-              themePopover.open
-                ? 'bg-accent-soft border-accent text-accent-text'
-                : 'border-input-border bg-input-bg text-ink hover:bg-elevated hover:border-line-strong'
-            )}
-          >
-            <Palette className="size-4 text-accent-text shrink-0" />
-            <span
-              className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
-              style={{ backgroundColor: activeThemeDef.swatch }}
-            />
-            <span className="hidden sm:inline truncate max-w-[115px]">
-              {t(activeThemeDef.label)}
-            </span>
-          </button>
-        </div>
-
-        {themePopover.open &&
-          themePopover.pos &&
-          createPortal(
-            <div
-              ref={themePopover.popoverRef}
-              role="dialog"
-              aria-label={t('Theme')}
-              style={{
-                position: 'fixed',
-                top: themePopover.pos.openUp ? undefined : themePopover.pos.top,
-                bottom: themePopover.pos.openUp
-                  ? window.innerHeight - themePopover.pos.top
-                  : undefined,
-                left: themePopover.pos.left,
-                width: themePopover.pos.width,
-                maxHeight: themePopover.pos.maxHeight,
-              }}
-              className="bg-surface border border-line rounded-xl shadow-lg p-3.5 z-[70] text-ink overflow-y-auto"
-            >
-              <ThemeSelectorPanel theme={globalTheme} onSelect={setGlobalTheme} t={t} />
-            </div>,
-            document.body
-          )}
-
-        {busy && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl p-6 bg-surface/90">
-            <CarLoader
-              dark={dark}
-              accentColor="rgb(var(--trams-accent))"
-              speed={1.2}
-              label={busy === 'form' ? 'Signing in to TRAMS...' : 'Authenticating account...'}
-            />
-          </div>
-        )}
-
-        <div className="w-full max-w-[380px]">
-          <motion.div {...rise(2)} className="mb-4 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-line overflow-hidden shrink-0">
-              <img
-                src={LOGO_SRC}
-                alt={`${brand} ${t('logo')}`}
-                className="w-full h-full object-contain rounded-full"
-              />
-            </div>
-            <div className="min-w-0 leading-tight">
-              <span className="text-sm font-bold tracking-tight text-heading block">
-                {brand}
-              </span>
-              <span className="text-[11px] font-medium text-secondary block truncate">
-                {t(brandSubtitle)}
-              </span>
-            </div>
-          </motion.div>
-
-          <motion.div
-            {...rise(2)}
-            className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-accent-text"
-          >
-            <span className="w-2 h-2 rounded-full bg-accent" />
-            <span>{t('Workspace Sign In')}</span>
-          </motion.div>
-
-          <motion.h1
-            {...rise(2)}
-            className="text-[26px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-heading break-words"
-          >
-            {t(title)}
-          </motion.h1>
-          <motion.p {...rise(3)} className="mt-2.5 text-sm leading-relaxed text-secondary">
-            {t(subtitle)}
-          </motion.p>
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-5 flex items-start gap-2.5 rounded-lg border border-danger/35 bg-danger/10 px-3.5 py-2.5 text-xs font-medium text-danger-text"
-            >
-              <AlertCircle className="size-4 shrink-0 mt-0.5" />
-              <span className="break-words">{t(error)}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} noValidate className="mt-7 space-y-4">
-            <motion.div {...rise(4)}>
-              <Label htmlFor="email">{t('Email')}</Label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="operator@company.com"
-                className={fieldCls}
-              />
-            </motion.div>
-
-            <motion.div {...rise(5)}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label htmlFor="password">{t('Password')}</Label>
-                <Link
-                  to={forgotPasswordHref}
-                  className="inline-flex items-center min-h-[36px] py-1 -my-1.5 text-[12px] font-medium text-secondary transition-colors hover:text-ink"
-                >
-                  {t('Forgot password?')}
-                </Link>
-              </div>
-              <div className="relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPw ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  className={cn(fieldCls, 'pr-12')}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? t('Hide password') : t('Show password')}
-                  className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[10px] text-secondary transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  {showPw ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
-                </button>
-              </div>
-            </motion.div>
-
-            <motion.div {...rise(6)} className="pt-2">
-              <button
-                type="submit"
-                disabled={!!busy}
-                className="group relative flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {busy === 'form' ? (
-                  <span>{t('Signing in...')}</span>
-                ) : (
-                  <>
-                    <span>{t('Sign In')}</span>
-                    <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 shrink-0" />
-                  </>
-                )}
-              </button>
-            </motion.div>
-          </form>
-
-          {onProviderSignIn && (
-            <>
-              <motion.div
-                {...rise(7)}
-                className="my-7 flex items-center gap-3 text-[12px] text-secondary"
-              >
-                <span className="h-px flex-1 bg-line" />
-                {t('Or')}
-                <span className="h-px flex-1 bg-line" />
-              </motion.div>
-
-              <motion.div {...rise(8)} className="grid grid-cols-2 gap-3">
-                <ProviderButton
-                  onClick={() => provider('apple')}
-                  busy={busy === 'apple'}
-                  busyLabel={t('Connecting...')}
-                  disabled={!!busy}
-                >
-                  <AppleIcon className="size-[17px]" /> Apple
-                </ProviderButton>
-                <ProviderButton
-                  onClick={() => provider('google')}
-                  busy={busy === 'google'}
-                  busyLabel={t('Connecting...')}
-                  disabled={!!busy}
-                >
-                  <GoogleIcon className="size-[17px]" /> Google
-                </ProviderButton>
-              </motion.div>
-            </>
-          )}
-
-          <motion.p {...rise(9)} className="mt-7 text-center text-[13px] text-secondary">
-            {t('New organization?')}{' '}
-            <Link
-              to={signUpHref}
-              className="inline-flex items-center min-h-[36px] py-1 -my-1.5 font-semibold text-accent-text underline-offset-4 hover:underline"
-            >
-              {t('Register organization')}
-            </Link>
-          </motion.p>
-
-          {footer && (
-            <motion.div {...rise(10)} className="mt-8 text-center text-[12px] text-secondary">
-              {translateReactNode(footer, t)}
-            </motion.div>
-          )}
-        </div>
-      </section>
+  const loaderOverlay = busy ? (
+    <div className="absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-surface/90 p-6 backdrop-blur-[2px]">
+      <CarLoader
+        dark={dark}
+        accentColor="rgb(var(--trams-accent))"
+        speed={1.2}
+        label={busy === 'form' ? 'Signing in to TRAMS...' : 'Authenticating account...'}
+      />
     </div>
+  ) : undefined;
+
+  return (
+    <AuthSplitLayout
+      brand={brand}
+      brandSubtitle={brandSubtitle}
+      headline={headline}
+      headlineAccent={headlineAccent}
+      heroDescription={heroDescription}
+      cardWidth="compact"
+      language={language}
+      onLanguageChange={setLanguage}
+      t={t}
+      cardOverlay={loaderOverlay}
+      belowCard={footer ? translateReactNode(footer, t) : undefined}
+      className={className}
+    >
+      {/* Unified Card Header */}
+      <motion.div
+        {...rise(0)}
+        className="flex items-start sm:items-center gap-3 pb-4 mb-5 border-b border-line"
+      >
+        <div className="w-9 h-9 rounded-lg bg-accent text-accent-ink flex items-center justify-center shrink-0">
+          <LogIn className="w-4 h-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold tracking-tight text-heading leading-snug break-words">
+            {t(title)}
+          </h1>
+          {subtitle && (
+            <p className="text-xs text-secondary leading-snug break-words mt-0.5">
+              {t(subtitle)}
+            </p>
+          )}
+        </div>
+      </motion.div>
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-lg border border-danger/35 bg-danger/10 px-3.5 py-2.5 text-xs font-medium text-danger-text"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <span className="break-words">{t(error)}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <motion.div {...rise(1)}>
+          <Label htmlFor="email">{t('Email')}</Label>
+          <div className="relative mt-1.5">
+            <Mail
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary"
+              aria-hidden="true"
+            />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="operator@company.com"
+              className={cn(fieldCls, 'pl-9 pr-3')}
+            />
+          </div>
+        </motion.div>
+
+        <motion.div {...rise(2)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="password">{t('Password')}</Label>
+            <Link
+              to={forgotPasswordHref}
+              className="inline-flex min-h-[32px] -my-1 items-center py-0.5 text-[12px] font-medium text-accent-text underline-offset-4 transition-colors hover:underline"
+            >
+              {t('Forgot password?')}
+            </Link>
+          </div>
+          <div className="relative mt-1.5">
+            <Lock
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary"
+              aria-hidden="true"
+            />
+            <input
+              id="password"
+              name="password"
+              type={showPw ? 'text' : 'password'}
+              required
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className={cn(fieldCls, 'pl-9 pr-10')}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw((v) => !v)}
+              aria-label={showPw ? t('Hide password') : t('Show password')}
+              className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-secondary transition-colors hover:bg-subtle hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
+        </motion.div>
+
+        <motion.div {...rise(3)} className="pt-1">
+          <button
+            type="submit"
+            disabled={!!busy}
+            className="group relative flex h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {busy === 'form' ? (
+              <span>{t('Signing in...')}</span>
+            ) : (
+              <>
+                <span>{t('Sign In')}</span>
+                <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </>
+            )}
+          </button>
+        </motion.div>
+      </form>
+
+      {onProviderSignIn && (
+        <>
+          <motion.div
+            {...rise(4)}
+            className="my-5 flex items-center gap-3 text-[12px] text-secondary"
+          >
+            <span className="h-px flex-1 bg-line" />
+            {t('Or')}
+            <span className="h-px flex-1 bg-line" />
+          </motion.div>
+
+          <motion.div {...rise(5)} className="grid grid-cols-2 gap-3">
+            <ProviderButton
+              onClick={() => provider('apple')}
+              busy={busy === 'apple'}
+              busyLabel={t('Connecting...')}
+              disabled={!!busy}
+            >
+              <AppleIcon className="size-[17px]" /> Apple
+            </ProviderButton>
+            <ProviderButton
+              onClick={() => provider('google')}
+              busy={busy === 'google'}
+              busyLabel={t('Connecting...')}
+              disabled={!!busy}
+            >
+              <GoogleIcon className="size-[17px]" /> Google
+            </ProviderButton>
+          </motion.div>
+        </>
+      )}
+
+      <motion.div
+        {...rise(6)}
+        className="mt-5 pt-4 border-t border-line text-center text-xs text-secondary"
+      >
+        {t('New organization?')}{' '}
+        <Link
+          to={signUpHref}
+          className="inline-flex items-center font-semibold text-accent-text underline-offset-4 hover:underline"
+        >
+          {t('Register organization')}
+        </Link>
+      </motion.div>
+    </AuthSplitLayout>
   );
 }
 
 const fieldCls =
-  'mt-1.5 h-11 w-full rounded-lg border border-input-border bg-input-bg px-3.5 text-sm text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20';
+  'h-[42px] w-full rounded-lg border border-input-border bg-input-bg text-sm text-ink outline-none transition-colors placeholder:text-muted hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20';
 
 function Label({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="text-[13px] font-medium text-ink">
+    <label htmlFor={htmlFor} className="block text-[13px] font-medium text-ink">
       {children}
     </label>
   );
@@ -444,7 +308,7 @@ function ProviderButton({
     <button
       type="button"
       {...props}
-      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-input-bg text-sm font-medium text-ink transition hover:bg-elevated disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="flex h-[42px] items-center justify-center gap-2 rounded-lg border border-line bg-input-bg text-sm font-medium text-ink transition hover:bg-elevated disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {busy ? <span>{busyLabel}</span> : children}
     </button>
@@ -452,7 +316,7 @@ function ProviderButton({
 }
 
 /* ---------------------------------------------------------------------------
- * Brand glyphs
+ * Brand glyphs (preserved for optional provider prop compatibility)
  * ------------------------------------------------------------------------- */
 
 type IconProps = { className?: string };
