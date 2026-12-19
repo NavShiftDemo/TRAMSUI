@@ -1640,7 +1640,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                                   onClick={() =>
                                     void resolveCrewWage(logIdx, cIdx, crew.userId, crew.crewRoleType)
                                   }
-                                  className="text-accent hover:underline font-medium"
+                                  className="text-accent-text hover:underline font-medium"
                                 >
                                   {t('Auto-fill from rule')}
                                 </button>

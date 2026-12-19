@@ -14,6 +14,8 @@ interface CacheState {
 }
 
 const DEFAULT_TTL_MS = 2 * 60 * 1000;
+const inFlightRequests = new Map<string, Promise<unknown>>();
+let cacheGeneration = 0;
 
 export const useCacheStore = create<CacheState>((set, get) => ({
   entries: {},
@@ -22,11 +24,6 @@ export const useCacheStore = create<CacheState>((set, get) => ({
     const entry = get().entries[key];
     if (!entry) return null;
     if (Date.now() > entry.expiresAt) {
-      set((state) => {
-        const next = { ...state.entries };
-        delete next[key];
-        return { entries: next };
-      });
       return null;
     }
     return entry.data as T;
@@ -46,15 +43,41 @@ export const useCacheStore = create<CacheState>((set, get) => ({
     if (existing !== null) {
       return existing;
     }
-    const fresh = await fetcher();
-    get().setCached(key, fresh, ttlMs);
-    return fresh;
+
+    const pending = inFlightRequests.get(key) as Promise<T> | undefined;
+    if (pending) {
+      return pending;
+    }
+
+    const reqGen = cacheGeneration;
+    const promise = fetcher()
+      .then((fresh) => {
+        if (reqGen === cacheGeneration) {
+          get().setCached(key, fresh, ttlMs);
+        }
+        return fresh;
+      })
+      .finally(() => {
+        if (inFlightRequests.get(key) === promise) {
+          inFlightRequests.delete(key);
+        }
+      });
+
+    inFlightRequests.set(key, promise);
+    return promise;
   },
 
   invalidate: (prefix) => {
     if (!prefix) {
+      cacheGeneration += 1;
+      inFlightRequests.clear();
       set({ entries: {} });
       return;
+    }
+    for (const k of Array.from(inFlightRequests.keys())) {
+      if (k.startsWith(prefix)) {
+        inFlightRequests.delete(k);
+      }
     }
     set((state) => {
       const next: Record<string, CacheEntry<unknown>> = {};

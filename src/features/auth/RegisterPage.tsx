@@ -228,7 +228,7 @@ export const RegisterPage: React.FC = () => {
         )}
 
       {step === 'form' ? (
-        <form onSubmit={(e) => void handleRegister(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-2.5">
+        <form noValidate onSubmit={(e) => void handleRegister(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-2.5">
           <Input
             compact
             label="Business Name"

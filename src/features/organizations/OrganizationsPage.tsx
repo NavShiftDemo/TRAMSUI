@@ -9,7 +9,7 @@ import { Badge, Button } from '@/components/ui';
 import { tenantsService } from '@/services/modules.service';
 import { TenantDto } from '@/types';
 import { useAuth, usePermissions, useTranslation } from '@/hooks';
-import { formatDateTime } from '@/utils';
+import { formatDateTime, parseApiDateMs } from '@/utils';
 
 function getOrgInitials(name?: string | null): string {
   const parts = (name || 'OR').trim().split(/\s+/).filter(Boolean);
@@ -68,7 +68,7 @@ export const OrganizationsPage: React.FC = () => {
           {
             value: 'newest',
             label: 'Date (Newest)',
-            compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+            compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
           },
         ]}
         csvFilename="trams-organizations"

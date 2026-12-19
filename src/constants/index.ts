@@ -1,6 +1,7 @@
 export const APP_NAME = 'TRAMS';
 export const APP_FULL_NAME = 'Transport & Machinery Asset Management System';
 export const LOGO_SRC = '/assets/trams-logo.webp';
+export const LOGO_WORDMARK_SRC = '/assets/trams-wordmark.png';
 export const VIDEO_SRC = '/videos/fleet-highway.mp4';
 export const POSTER_SRC = '/videos/poster.jpg';
 

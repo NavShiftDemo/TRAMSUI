@@ -33,6 +33,7 @@ import {
   formatCurrency,
   formatDigitsInput,
   formatUpperCodeInput,
+  parseApiDateMs,
   formatVehicleOptionLabel,
   todayInputDate,
   validateBankAccountNo,
@@ -157,21 +158,32 @@ export const FinancialsPage: React.FC = () => {
   }, [talliesSnapshot, unsettledCrew]);
 
   useEffect(() => {
-    Promise.all([
+    let active = true;
+    void Promise.allSettled([
       getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       getOrFetch('lookup:implements', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-    ])
-      .then(([u, v, vt, impl]) => {
-        setUsers(u);
-        setVehicles(v);
-        setVehicleTypes(vt);
-        setImplementsList(impl);
-      })
-      .catch((err) => useToastStore.getState().error(extractErrorMessage(err, 'Could not load directory lookups.')));
+    ]).then(([uRes, vRes, vtRes, implRes]) => {
+      if (!active) return;
+      if (uRes.status === 'fulfilled') setUsers(uRes.value);
+      if (vRes.status === 'fulfilled') setVehicles(vRes.value);
+      if (vtRes.status === 'fulfilled') setVehicleTypes(vtRes.value);
+      if (implRes.status === 'fulfilled') setImplementsList(implRes.value);
+      if (
+        uRes.status === 'rejected' &&
+        vRes.status === 'rejected' &&
+        vtRes.status === 'rejected' &&
+        implRes.status === 'rejected'
+      ) {
+        useToastStore.getState().error(extractErrorMessage(uRes.reason, 'Could not load directory lookups.'));
+      }
+    });
 
     void loadUnsettledCrew();
+    return () => {
+      active = false;
+    };
   }, [getOrFetch, loadUnsettledCrew]);
 
   const salaryExtraQuery = useMemo(() => {
@@ -287,7 +299,7 @@ export const FinancialsPage: React.FC = () => {
             {
               value: 'newest',
               label: 'Date (Newest)',
-              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+              compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
             },
             {
               value: 'amountDesc',

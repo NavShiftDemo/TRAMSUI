@@ -119,11 +119,11 @@ const BADGE_PILL_STYLES: Record<
   },
   green: {
     active: 'bg-success text-white border-success shadow-sm',
-    idle: 'bg-success/12 text-success-text border-success/25 hover:bg-success/20',
+    idle: 'bg-success/10 text-success-text border-success/25 hover:bg-success/20',
   },
   red: {
     active: 'bg-danger text-white border-danger shadow-sm',
-    idle: 'bg-danger/12 text-danger-text border-danger/25 hover:bg-danger/20',
+    idle: 'bg-danger/10 text-danger-text border-danger/25 hover:bg-danger/20',
   },
 };
 
@@ -360,7 +360,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
               <Filter className="w-3.5 h-3.5 shrink-0" />
               <span>{t('Filters')}</span>
               {activeFilterCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-accent text-accent-ink text-[10px] leading-tight tabular-nums">
+                <span className="px-1.5 py-0.5 rounded-full bg-accent text-accent-ink text-[10px] leading-tight tabular-nums">
                   {activeFilterCount}
                 </span>
               )}
@@ -404,7 +404,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                 <span className="uppercase tracking-wide">{t(chip.label)}</span>
                 {chip.count !== undefined && (
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
                       active ? 'bg-white/20 text-sidebar-text' : 'bg-surface text-heading border border-line'
                     }`}
                   >

@@ -103,19 +103,19 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
     setPwdError('');
 
     if (!currentPassword) {
-      setPwdError('Enter your current password.');
+      setPwdError(t('Enter your current password.'));
       return;
     }
     if (newPassword.length < 8) {
-      setPwdError('New password must be at least 8 characters long.');
+      setPwdError(t('New password must be at least 8 characters long.'));
       return;
     }
     if (newPassword === currentPassword) {
-      setPwdError('New password must be different from your current password.');
+      setPwdError(t('New password must be different from your current password.'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPwdError('New password and confirmation password do not match.');
+      setPwdError(t('New password and confirmation password do not match.'));
       return;
     }
 

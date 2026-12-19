@@ -208,7 +208,7 @@ export function SmokeLogin({
             title={`${t('Theme')}: ${t(activeThemeDef.label)}`}
             aria-label={`${t('Theme')}: ${t(activeThemeDef.label)}`}
             className={cn(
-              'relative flex h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shrink-0',
+              'relative flex h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shrink-0',
               themePopover.open
                 ? 'bg-accent-soft border-accent text-accent-text'
                 : 'border-input-border bg-input-bg text-ink hover:bg-elevated hover:border-line-strong'
@@ -345,7 +345,7 @@ export function SmokeLogin({
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
                   aria-label={showPw ? t('Hide password') : t('Show password')}
-                  className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[10px] text-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-[10px] text-secondary transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {showPw ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
                 </button>
@@ -356,7 +356,7 @@ export function SmokeLogin({
               <button
                 type="submit"
                 disabled={!!busy}
-                className="group relative flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="group relative flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {busy === 'form' ? (
                   <span>{t('Signing in...')}</span>
@@ -444,7 +444,7 @@ function ProviderButton({
     <button
       type="button"
       {...props}
-      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-input-bg text-sm font-medium text-ink transition hover:bg-elevated disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-input-bg text-sm font-medium text-ink transition hover:bg-elevated disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {busy ? <span>{busyLabel}</span> : children}
     </button>

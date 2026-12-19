@@ -432,8 +432,7 @@
    ============================================================================ */
 [data-theme='dark'],
 [data-theme='midnight-indigo'],
-[data-theme='dark-obsidian'],
-.trams-auth-scope {
+[data-theme='dark-obsidian'] {
   --trams-bg: 11 21 36; /* #0B1524 */
   --trams-surface: 19 32 54; /* #132036 */
   --trams-elevated: 24 41 68; /* #182944 */
@@ -520,8 +519,7 @@
   [data-theme='midnight-teal'],
   [data-theme='dark'],
   [data-theme='midnight-indigo'],
-  [data-theme='dark-obsidian'],
-  .trams-auth-scope {
+  [data-theme='dark-obsidian'] {
     color-scheme: dark;
   }
 
