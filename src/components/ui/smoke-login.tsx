@@ -7,8 +7,6 @@
 'use client';
 
 import {
-  useEffect,
-  useRef,
   useState,
   type ButtonHTMLAttributes,
   type FormEvent,
@@ -17,13 +15,10 @@ import {
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Globe, Moon, Palette } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Palette } from 'lucide-react';
 import { CarLoader } from '@/components/CarLoader';
-import {
-  LOGO_SRC,
-  SAAS_THEMES,
-  resolveThemeDefinition,
-} from '@/constants';
+import { ThemeSelectorPanel, useFloatingPopover } from '@/components/common/ThemeSelectorPanel';
+import { LOGO_SRC, resolveThemeDefinition } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { APP_LANGUAGES } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
@@ -78,46 +73,8 @@ export function SmokeLogin({
   const dark = isDarkTheme(globalTheme);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState<null | 'form' | SmokeLoginProvider>(null);
-  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null);
-  const themeBtnRef = useRef<HTMLButtonElement>(null);
-  const themePopoverRef = useRef<HTMLDivElement>(null);
+  const themePopover = useFloatingPopover(336);
   const reduce = useReducedMotion();
-
-  useEffect(() => {
-    if (!themeMenuOpen) return;
-    const syncPos = () => {
-      const btn = themeBtnRef.current;
-      if (!btn) return;
-      const rect = btn.getBoundingClientRect();
-      const width = Math.min(312, window.innerWidth - 16);
-      const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
-      setMenuPos({ top: rect.bottom + 8, left, width });
-    };
-    syncPos();
-    const handleOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        themeBtnRef.current &&
-        !themeBtnRef.current.contains(target) &&
-        themePopoverRef.current &&
-        !themePopoverRef.current.contains(target)
-      ) {
-        setThemeMenuOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setThemeMenuOpen(false);
-    };
-    window.addEventListener('resize', syncPos);
-    document.addEventListener('mousedown', handleOutside);
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      window.removeEventListener('resize', syncPos);
-      document.removeEventListener('mousedown', handleOutside);
-      window.removeEventListener('keydown', handleKey);
-    };
-  }, [themeMenuOpen]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -243,15 +200,21 @@ export function SmokeLogin({
           </div>
 
           <button
-            ref={themeBtnRef}
+            ref={themePopover.triggerRef}
             type="button"
-            onClick={() => setThemeMenuOpen((v) => !v)}
+            onClick={() => themePopover.setOpen((v) => !v)}
             aria-haspopup="dialog"
-            aria-expanded={themeMenuOpen}
-            aria-label={t('Theme')}
-            className="flex h-9 items-center gap-2 rounded-lg border border-input-border bg-input-bg px-2.5 text-[13px] font-medium text-ink transition hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shrink-0"
+            aria-expanded={themePopover.open}
+            title={`${t('Theme')}: ${t(activeThemeDef.label)}`}
+            aria-label={`${t('Theme')}: ${t(activeThemeDef.label)}`}
+            className={cn(
+              'relative flex h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shrink-0',
+              themePopover.open
+                ? 'bg-accent-soft border-accent text-accent-text'
+                : 'border-input-border bg-input-bg text-ink hover:bg-elevated hover:border-line-strong'
+            )}
           >
-            <Palette className="size-3.5 text-secondary shrink-0" />
+            <Palette className="size-4 text-accent-text shrink-0" />
             <span
               className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
               style={{ backgroundColor: activeThemeDef.swatch }}
@@ -262,55 +225,26 @@ export function SmokeLogin({
           </button>
         </div>
 
-        {themeMenuOpen &&
-          menuPos &&
+        {themePopover.open &&
+          themePopover.pos &&
           createPortal(
             <div
-              ref={themePopoverRef}
+              ref={themePopover.popoverRef}
               role="dialog"
               aria-label={t('Theme')}
               style={{
                 position: 'fixed',
-                top: menuPos.top,
-                left: menuPos.left,
-                width: menuPos.width,
+                top: themePopover.pos.openUp ? undefined : themePopover.pos.top,
+                bottom: themePopover.pos.openUp
+                  ? window.innerHeight - themePopover.pos.top
+                  : undefined,
+                left: themePopover.pos.left,
+                width: themePopover.pos.width,
+                maxHeight: themePopover.pos.maxHeight,
               }}
-              className="bg-surface border border-line rounded-xl shadow-lg p-3 z-[70] space-y-2 text-ink max-h-[80vh] overflow-y-auto"
+              className="bg-surface border border-line rounded-xl shadow-lg p-3.5 z-[70] text-ink overflow-y-auto"
             >
-              <p className="text-xs font-semibold text-heading">{t('Theme')}</p>
-              <div className="grid grid-cols-1 gap-1.5">
-                {SAAS_THEMES.map((item) => {
-                  const selected = activeThemeDef.id === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setGlobalTheme(item.id)}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-left transition ${
-                        selected
-                          ? 'bg-accent-soft border-accent text-accent-text font-semibold'
-                          : 'bg-surface border-line text-ink hover:bg-elevated'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="w-6 h-4 rounded border flex overflow-hidden shrink-0"
-                          style={{ borderColor: item.borderSwatch }}
-                        >
-                          <span
-                            className="w-2.5 h-full rounded-r-[3px]"
-                            style={{ backgroundColor: item.sidebarSwatch }}
-                          />
-                          <span className="flex-1 h-full" style={{ backgroundColor: item.workspaceSwatch }} />
-                        </span>
-                        <span className="text-xs truncate">{t(item.label)}</span>
-                        {item.mode === 'dark' && <Moon className="w-3 h-3 shrink-0 opacity-70" />}
-                      </span>
-                      {selected && <Check className="w-3.5 h-3.5 text-accent-text shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
+              <ThemeSelectorPanel theme={globalTheme} onSelect={setGlobalTheme} t={t} />
             </div>,
             document.body
           )}
