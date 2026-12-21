@@ -3,11 +3,12 @@ import { Tags, Wrench } from 'lucide-react';
 import { CrudPanel } from '@/components/common';
 import { Badge, DatePicker, Select, Tabs } from '@/components/ui';
 import {
+  implementAssetsService,
   maintenanceRecordsService,
   maintenanceTypesService,
   vehiclesService,
 } from '@/services/modules.service';
-import { MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
+import { ImplementAssetDto, MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
 import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
@@ -36,10 +37,12 @@ export const MaintenancePage: React.FC = () => {
   const toastError = useToastStore((s) => s.error);
 
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
+  const [implementAssets, setImplementAssets] = useState<ImplementAssetDto[]>([]);
   const [types, setTypes] = useState<MaintenanceTypeDto[]>([]);
 
   // Maintenance record server filters
   const [filterVehicleId, setFilterVehicleId] = useState('');
+  const [filterImplementAssetId, setFilterImplementAssetId] = useState('');
   const [filterTypeId, setFilterTypeId] = useState('');
   const [filterFromDate, setFilterFromDate] = useState('');
   const [filterToDate, setFilterToDate] = useState('');
@@ -47,20 +50,23 @@ export const MaintenancePage: React.FC = () => {
   const recordsExtraQuery = useMemo(
     () => ({
       vehicleId: filterVehicleId ? Number(filterVehicleId) : undefined,
+      implementAssetId: filterImplementAssetId ? Number(filterImplementAssetId) : undefined,
       maintenanceTypeId: filterTypeId ? Number(filterTypeId) : undefined,
       fromDate: toApiDateOnly(filterFromDate),
       toDate: toApiDateOnly(filterToDate),
     }),
-    [filterVehicleId, filterTypeId, filterFromDate, filterToDate]
+    [filterVehicleId, filterImplementAssetId, filterTypeId, filterFromDate, filterToDate]
   );
 
   const loadLookups = useCallback(async () => {
     try {
-      const [v, t] = await Promise.all([
+      const [v, imp, t] = await Promise.all([
         getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+        getOrFetch('lookup:implements', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
         getOrFetch('lookup:maint-types', () => maintenanceTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       ]);
       setVehicles(v);
+      setImplementAssets(imp);
       setTypes(t);
     } catch (err) {
       toastError(extractErrorMessage(err, 'Could not load maintenance lookup options.'));
@@ -111,10 +117,34 @@ export const MaintenancePage: React.FC = () => {
                   clearable
                   placeholder="All Vehicles"
                   value={filterVehicleId}
-                  onChange={(e) => setFilterVehicleId(e.target.value)}
+                  onChange={(e) => {
+                    setFilterVehicleId(e.target.value);
+                    if (e.target.value) setFilterImplementAssetId('');
+                  }}
                   options={vehicles.map((v) => ({
                     value: v.vehicleId,
                     label: formatVehicleOptionLabel(v),
+                  }))}
+                />
+              ),
+            },
+            {
+              key: 'implement',
+              label: 'Implement Asset',
+              node: (
+                <Select
+                  compact
+                  pill
+                  clearable
+                  placeholder="All Implements"
+                  value={filterImplementAssetId}
+                  onChange={(e) => {
+                    setFilterImplementAssetId(e.target.value);
+                    if (e.target.value) setFilterVehicleId('');
+                  }}
+                  options={implementAssets.map((i) => ({
+                    value: i.implementAssetId,
+                    label: `${i.implementCode}${i.name ? ` - ${i.name}` : ''}${i.implementationName ? ` (${i.implementationName})` : ''}`,
                   }))}
                 />
               ),
@@ -166,9 +196,10 @@ export const MaintenancePage: React.FC = () => {
               ),
             },
           ]}
-          activeFilterCount={[filterVehicleId, filterTypeId, filterFromDate, filterToDate].filter(Boolean).length}
+          activeFilterCount={[filterVehicleId, filterImplementAssetId, filterTypeId, filterFromDate, filterToDate].filter(Boolean).length}
           onClearFilters={() => {
             setFilterVehicleId('');
+            setFilterImplementAssetId('');
             setFilterTypeId('');
             setFilterFromDate('');
             setFilterToDate('');
@@ -190,7 +221,14 @@ export const MaintenancePage: React.FC = () => {
           ]}
           csvFilename="trams-maintenance-records"
           csvColumns={[
-            { header: 'Vehicle', value: (r) => r.vehicleNumber || `#${r.vehicleId}` },
+            { header: 'Asset Type', value: (r) => (r.implementAssetId ? 'Implement' : 'Vehicle') },
+            {
+              header: 'Vehicle / Implement',
+              value: (r) =>
+                r.implementAssetId
+                  ? `${r.implementCode || `#${r.implementAssetId}`}${r.implementName ? ` - ${r.implementName}` : ''}`
+                  : r.vehicleNumber || (r.vehicleId ? `#${r.vehicleId}` : ''),
+            },
             { header: 'Service Type', value: (r) => r.maintenanceName || `#${r.maintenanceTypeId}` },
             { header: 'Service Date', value: (r) => r.serviceDate },
             { header: 'Reading', value: (r) => r.serviceReading ?? '' },
@@ -200,21 +238,85 @@ export const MaintenancePage: React.FC = () => {
             { header: 'Notes', value: (r) => r.description || '' },
           ]}
           columns={[
-            { key: 'veh', header: 'Vehicle', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber || `#${r.vehicleId}`}</span> },
+            {
+              key: 'asset',
+              header: 'Vehicle / Implement',
+              render: (r) =>
+                r.implementAssetId ? (
+                  <div className="flex flex-col">
+                    <span className="font-mono font-semibold text-ink">
+                      {r.implementCode || `#${r.implementAssetId}`}
+                    </span>
+                    <span className="text-[11px] text-secondary">
+                      Implement{r.implementName ? ` • ${r.implementName}` : ''}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col">
+                    <span className="font-mono font-semibold text-ink">
+                      {r.vehicleNumber || (r.vehicleId ? `#${r.vehicleId}` : '-')}
+                    </span>
+                    <span className="text-[11px] text-secondary">Vehicle</span>
+                  </div>
+                ),
+            },
             { key: 'type', header: 'Service Type', render: (r) => <Badge color="amber">{r.maintenanceName || `#${r.maintenanceTypeId}`}</Badge> },
             { key: 'date', header: 'Service Date', render: (r) => r.serviceDate },
             { key: 'read', header: 'Reading', render: (r) => r.serviceReading ?? '-' },
             { key: 'next', header: 'Next Reading', render: (r) => r.nextServiceReading ?? '-' },
             { key: 'perf', header: 'Performed By', render: (r) => r.servicePerformedBy || r.serviceProviderName || '-' },
           ]}
+          mapRowToForm={(row) => ({
+            assetType: row.implementAssetId ? 'implement' : 'vehicle',
+            vehicleId: row.vehicleId ?? '',
+            implementAssetId: row.implementAssetId ?? '',
+            maintenanceTypeId: row.maintenanceTypeId ?? '',
+            serviceDate: toInputDateOnly(row.serviceDate) || todayInputDate(),
+            serviceReading: row.serviceReading ?? '',
+            nextServiceReading: row.nextServiceReading ?? '',
+            servicePerformedBy: row.servicePerformedBy ?? '',
+            serviceProviderName: row.serviceProviderName ?? '',
+            description: row.description ?? '',
+          })}
           fields={[
+            {
+              name: 'assetType',
+              label: 'Maintenance For',
+              type: 'toggle',
+              required: true,
+              defaultValue: 'vehicle',
+              excludeFromPayload: true,
+              options: [
+                { value: 'vehicle', label: 'Vehicle' },
+                { value: 'implement', label: 'Implement' },
+              ],
+              onChangeEffect: (nextVal) =>
+                nextVal === 'implement' ? { vehicleId: '' } : { implementAssetId: '' },
+            },
             {
               name: 'vehicleId',
               label: 'Vehicle',
               type: 'select',
               numericSelect: true,
-              required: true,
+              searchable: true,
+              clearable: true,
+              hiddenWhen: (form) => form.assetType === 'implement',
+              requiredWhen: (form) => form.assetType !== 'implement',
               options: vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
+            },
+            {
+              name: 'implementAssetId',
+              label: 'Implement Asset',
+              type: 'select',
+              numericSelect: true,
+              searchable: true,
+              clearable: true,
+              hiddenWhen: (form) => form.assetType !== 'implement',
+              requiredWhen: (form) => form.assetType === 'implement',
+              options: implementAssets.map((i) => ({
+                value: i.implementAssetId,
+                label: `${i.implementCode}${i.name ? ` - ${i.name}` : ''}${i.implementationName ? ` (${i.implementationName})` : ''}`,
+              })),
             },
             {
               name: 'maintenanceTypeId',

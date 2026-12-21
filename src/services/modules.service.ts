@@ -166,6 +166,20 @@ export const maintenanceRecordsService = {
     );
     return res.data.data;
   },
+  async getByImplement(
+    implementAssetId: number,
+    filter?: Omit<VehicleMaintenanceFilter, 'implementAssetId'>
+  ): Promise<PagedResult<VehicleMaintenanceRecordDto>> {
+    const res = await api.get<ApiResponse<PagedResult<VehicleMaintenanceRecordDto>>>(
+      `/vehicle-maintenance-records${buildQueryParams({
+        pageNumber: 1,
+        pageSize: 100,
+        ...filter,
+        implementAssetId,
+      })}`
+    );
+    return res.data.data;
+  },
 };
 
 export const expenseCategoriesService = createCrudService<ExpenseCategoryDto>('/expense-categories');
