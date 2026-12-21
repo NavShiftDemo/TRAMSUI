@@ -434,8 +434,11 @@ export interface MaintenanceTypeDto {
 export interface VehicleMaintenanceRecordDto {
   vehicleMaintenanceRecordId: number;
   tenantId: number;
-  vehicleId: number;
+  vehicleId?: number | null;
   vehicleNumber?: string | null;
+  implementAssetId?: number | null;
+  implementCode?: string | null;
+  implementName?: string | null;
   maintenanceTypeId: number;
   maintenanceName?: string | null;
   serviceDate: string;
@@ -449,6 +452,7 @@ export interface VehicleMaintenanceRecordDto {
 
 export interface VehicleMaintenanceFilter extends PaginationQuery {
   vehicleId?: number;
+  implementAssetId?: number;
   maintenanceTypeId?: number;
   fromDate?: string;
   toDate?: string;
