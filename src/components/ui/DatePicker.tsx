@@ -9,6 +9,7 @@ export interface DatePickerProps {
   label?: string;
   value?: string;
   onChange?: (isoDate: string) => void;
+  minDate?: string;
   placeholder?: string;
   error?: string;
   required?: boolean;
@@ -63,6 +64,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   label,
   value = '',
   onChange,
+  minDate,
   placeholder = 'Select date',
   error,
   required = false,
@@ -78,6 +80,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   const today = useMemo(() => new Date(), []);
   const todayIso = toIso(today.getFullYear(), today.getMonth(), today.getDate());
   const selectedParsed = useMemo(() => parseIsoDate(value), [value]);
+  const minParsed = useMemo(() => parseIsoDate(minDate), [minDate]);
+  const minIso = minParsed ? toIso(minParsed.y, minParsed.m, minParsed.d) : null;
 
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(selectedParsed?.y ?? today.getFullYear());
@@ -159,7 +163,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     return cells;
   }, [viewYear, viewMonth]);
 
+  const canGoPrevMonth = !minParsed || viewYear > minParsed.y || (viewYear === minParsed.y && viewMonth > minParsed.m);
+
   const prevMonth = () => {
+    if (!canGoPrevMonth) return;
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((y) => y - 1);
@@ -179,10 +186,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
   const yearOptions = useMemo(() => {
     const current = today.getFullYear();
+    const minYear = minParsed ? minParsed.y : current - 40;
     const list: number[] = [];
-    for (let y = current - 40; y <= current + 15; y++) list.push(y);
+    for (let y = minYear; y <= current + 15; y++) list.push(y);
     return list;
-  }, [today]);
+  }, [today, minParsed]);
 
   const displayValue = formatReadableDate(value, t);
 
@@ -272,8 +280,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             <div className="flex items-center justify-between gap-1.5 pb-3 border-b border-line">
               <button
                 type="button"
+                disabled={!canGoPrevMonth}
                 onClick={prevMonth}
-                className="p-1.5 rounded-lg text-secondary hover:bg-subtle hover:text-ink transition-colors shrink-0"
+                className="p-1.5 rounded-lg text-secondary hover:bg-subtle hover:text-ink disabled:opacity-30 disabled:pointer-events-none transition-colors shrink-0"
                 aria-label={t('Previous month')}
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -286,16 +295,25 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   aria-label={t('Month')}
                   className="min-w-0 flex-1 max-w-[130px] px-2 py-1 text-xs font-semibold text-ink bg-elevated border border-line rounded-lg focus:outline-none focus:border-accent-border"
                 >
-                  {MONTH_NAMES.map((mName, idx) => (
-                    <option key={mName} value={idx}>
-                      {t(mName)}
-                    </option>
-                  ))}
+                  {MONTH_NAMES.map((mName, idx) => {
+                    if (minParsed && viewYear === minParsed.y && idx < minParsed.m) return null;
+                    return (
+                      <option key={mName} value={idx}>
+                        {t(mName)}
+                      </option>
+                    );
+                  })}
                 </select>
 
                 <select
                   value={viewYear}
-                  onChange={(e) => setViewYear(Number(e.target.value))}
+                  onChange={(e) => {
+                    const nextY = Number(e.target.value);
+                    setViewYear(nextY);
+                    if (minParsed && nextY === minParsed.y && viewMonth < minParsed.m) {
+                      setViewMonth(minParsed.m);
+                    }
+                  }}
                   aria-label={t('Year')}
                   className="shrink-0 px-2 py-1 text-xs font-semibold text-ink bg-elevated border border-line rounded-lg tabular-nums focus:outline-none focus:border-accent-border"
                 >
@@ -333,6 +351,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   return <div key={`empty-${idx}`} className="h-9 sm:h-8" />;
                 }
                 const cellIso = toIso(viewYear, viewMonth, day);
+                if (minIso && cellIso < minIso) {
+                  return <div key={cellIso} className="h-9 sm:h-8" aria-hidden="true" />;
+                }
                 const isSelected = cellIso === value;
                 const isToday = cellIso === todayIso;
 
@@ -359,16 +380,20 @@ export const DatePicker: React.FC<DatePickerProps> = ({
 
             {/* Footer Shortcuts */}
             <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-line text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  onChange?.(todayIso);
-                  setOpen(false);
-                }}
-                className="font-semibold text-accent-text hover:bg-accent-soft px-2 py-1 rounded-lg transition-colors"
-              >
-                {t('Today')}
-              </button>
+              {(!minIso || todayIso >= minIso) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange?.(todayIso);
+                    setOpen(false);
+                  }}
+                  className="font-semibold text-accent-text hover:bg-accent-soft px-2 py-1 rounded-lg transition-colors"
+                >
+                  {t('Today')}
+                </button>
+              ) : (
+                <span />
+              )}
               {clearable && (
                 <button
                   type="button"

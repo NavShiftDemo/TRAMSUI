@@ -487,6 +487,8 @@ export interface ExpenseDto {
   isForVehicle: boolean;
   vehicleId?: number | null;
   vehicleNumber?: string | null;
+  implementMasterId?: number | null;
+  implementationName?: string | null;
   implementAssetId?: number | null;
   implementCode?: string | null;
   implementName?: string | null;
@@ -557,6 +559,8 @@ export interface RateCardDto {
   vehicleTypeName?: string | null;
   vehicleId?: number | null;
   vehicleNumber?: string | null;
+  implementMasterId?: number | null;
+  implementationName?: string | null;
   implementAssetId?: number | null;
   implementCode?: string | null;
   implementName?: string | null;
@@ -574,6 +578,7 @@ export interface RateCardMutationPayload {
   rateCardName: string;
   vehicleTypeId?: number | null;
   vehicleId?: number | null;
+  implementMasterId?: number | null;
   implementAssetId?: number | null;
   customerId?: number | null;
   waitingChargePerHour?: number | null;
@@ -645,6 +650,26 @@ export interface UpsertJobCrewAssignmentRequest {
   bataAllowance?: number | null;
 }
 
+export interface JobWaitingChargeDto {
+  waitingId: number;
+  tenantId: number;
+  jobId: number;
+  jobVehicleLogId?: number | null;
+  waitingStartTime: string;
+  waitingEndTime: string;
+  amount: number;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface UpsertJobWaitingChargeRequest {
+  waitingId?: number | null;
+  waitingStartTime: string;
+  waitingEndTime: string;
+  amount?: number | null;
+  reason?: string | null;
+}
+
 export interface JobVehicleLogDto {
   jobVehicleLogId: number;
   tenantId: number;
@@ -664,6 +689,7 @@ export interface JobVehicleLogDto {
   lineTotalAmount: number;
   remarks?: string | null;
   billingItems: JobBillingItemDto[];
+  waitingCharges?: JobWaitingChargeDto[];
   crewAssignments: JobCrewAssignmentDto[];
   createdAt: string;
 }
@@ -680,6 +706,7 @@ export interface UpsertJobVehicleLogRequest {
   endTime?: string | null;
   remarks?: string | null;
   billingItems: UpsertJobBillingItemRequest[];
+  waitingCharges?: UpsertJobWaitingChargeRequest[];
   crewAssignments: UpsertJobCrewAssignmentRequest[];
 }
 
@@ -697,6 +724,8 @@ export interface JobDto {
   subtotalAmount: number;
   additionalAmount: number;
   totalAmount: number;
+  paidAmount?: number;
+  balanceAmount?: number;
   notes?: string | null;
   vehicleSummary?: string | null;
   crewSummary?: string | null;
@@ -836,6 +865,8 @@ export interface SalaryConfigDto {
   vehicleTypeName?: string | null;
   vehicleId?: number | null;
   vehicleNumber?: string | null;
+  implementMasterId?: number | null;
+  implementationName?: string | null;
   implementAssetId?: number | null;
   implementCode?: string | null;
   salaryBasis: SalaryBasisType;
@@ -993,6 +1024,13 @@ export interface CachedClientError {
 
 export type AppLanguage = 'en' | 'ta' | 'hi';
 export type AppTheme =
+  | 'corporate-blue'
+  | 'glass-curve'
+  | 'aurora-indigo'
+  | 'industrial-lime'
+  | 'forest-green'
+  | 'minimal-slate'
+  | 'midnight-teal'
   | 'light'
   | 'corporate-slate'
   | 'ocean-teal'

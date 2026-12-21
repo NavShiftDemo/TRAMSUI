@@ -18,7 +18,7 @@ import {
 } from '@/types';
 import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage } from '@/utils';
+import { extractErrorMessage, parseApiDateMs } from '@/utils';
 
 function computeNextImplementCode(items: ImplementAssetDto[]): string {
   let max = 0;
@@ -63,28 +63,31 @@ export const ImplementsPage: React.FC = () => {
   const [filterOwnership, setFilterOwnership] = useState('');
 
   const loadLookups = useCallback(async () => {
-    try {
-      const [m, vt, c, assetsRes, nextCode] = await Promise.all([
-        getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
-        implementAssetsService
-          .getNextCode()
-          .catch(() =>
-            implementAssetsService
-              .getAll({ pageNumber: 1, pageSize: 100 })
-              .then((r) => computeNextImplementCode(r.items))
-              .catch(() => 'IMP-0001')
-          ),
-      ]);
-      setMasters(m);
-      setVehicleTypes(vt);
-      setCategories(c);
-      setAllAssets(assetsRes);
-      if (nextCode) setNextImplementCode(nextCode);
-    } catch (err) {
-      toastError(extractErrorMessage(err, 'Could not load implement lookup options.'));
+    const [mRes, vtRes, cRes, assetsRes, nextCodeRes] = await Promise.allSettled([
+      getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicle-types', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:vehicle-categories', () => vehicleCategoriesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      implementAssetsService
+        .getNextCode()
+        .catch(() =>
+          implementAssetsService
+            .getAll({ pageNumber: 1, pageSize: 100 })
+            .then((r) => computeNextImplementCode(r.items))
+            .catch(() => 'IMP-0001')
+        ),
+    ]);
+    if (mRes.status === 'fulfilled') setMasters(mRes.value);
+    if (vtRes.status === 'fulfilled') setVehicleTypes(vtRes.value);
+    if (cRes.status === 'fulfilled') setCategories(cRes.value);
+    if (assetsRes.status === 'fulfilled') setAllAssets(assetsRes.value);
+    if (nextCodeRes.status === 'fulfilled' && nextCodeRes.value) setNextImplementCode(nextCodeRes.value);
+    if (
+      mRes.status === 'rejected' &&
+      vtRes.status === 'rejected' &&
+      cRes.status === 'rejected'
+    ) {
+      toastError(extractErrorMessage(mRes.reason, 'Could not load implement lookup options.'));
     }
   }, [getOrFetch, toastError]);
 
@@ -278,7 +281,7 @@ export const ImplementsPage: React.FC = () => {
           }}
           sortOptions={[
             { value: 'codeAsc', label: 'Code (A–Z)', compare: (a, b) => a.implementCode.localeCompare(b.implementCode) },
-            { value: 'newest', label: 'Date (Newest)', compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() },
+            { value: 'newest', label: 'Date (Newest)', compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt) },
           ]}
           csvFilename="trams-implements"
           csvColumns={[

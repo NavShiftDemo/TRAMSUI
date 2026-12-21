@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calculator,
   CheckCircle2,
@@ -17,8 +17,8 @@ import {
 } from '@/components/common';
 import { Badge, Button, ConfirmDialog, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import {
-  additionalJobsService,
   implementAssetsService,
+  implementationMastersService,
   jobPaymentsService,
   jobsService,
   rateCardsService,
@@ -27,10 +27,10 @@ import {
   vehicleTypesService,
 } from '@/services/modules.service';
 import {
-  AdditionalJobDto,
   CrewCandidateDropdownDto,
   CustomerDropdownDto,
   ImplementAssetDto,
+  ImplementationMasterDto,
   JobDto,
   JobPaymentDto,
   JobStatusType,
@@ -45,8 +45,8 @@ import {
   exportRowsToCsv,
   extractErrorMessage,
   formatCurrency,
-  formatDateTime,
   formatVehicleOptionLabel,
+  parseApiDateMs,
   toIsoDateBoundary,
   validateCurrencyAmount,
 } from '@/utils';
@@ -69,7 +69,6 @@ export const JobsPage: React.FC = () => {
   const tabDefs = useMemo(
     () => [
       { key: 'jobs', label: 'Jobs', menuKey: 'jobs', icon: <ClipboardList className="w-4 h-4" /> },
-      { key: 'waiting', label: 'Waiting Charges', menuKey: 'waiting_charges', icon: <Clock className="w-4 h-4" /> },
       { key: 'rate-cards', label: 'Rate Cards', menuKey: 'rate_cards', icon: <Calculator className="w-4 h-4" /> },
       { key: 'payments', label: 'Job Payments', menuKey: 'job_payments', icon: <CreditCard className="w-4 h-4" /> },
     ],
@@ -81,6 +80,7 @@ export const JobsPage: React.FC = () => {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [customers, setCustomers] = useState<CustomerDropdownDto[]>([]);
   const [crewCandidates, setCrewCandidates] = useState<CrewCandidateDropdownDto[]>([]);
+  const [implementMasters, setImplementMasters] = useState<ImplementationMasterDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [jobsList, setJobsList] = useState<JobDto[]>([]);
   const [rateCardsList, setRateCardsList] = useState<RateCardDto[]>([]);
@@ -103,14 +103,14 @@ export const JobsPage: React.FC = () => {
   // Rate card filters & modal state
   const [rateFilterVehicleTypeId, setRateFilterVehicleTypeId] = useState('');
   const [rateFilterVehicleId, setRateFilterVehicleId] = useState('');
+  const [rateFilterImplementMasterId, setRateFilterImplementMasterId] = useState('');
   const [rateFilterImplementId, setRateFilterImplementId] = useState('');
   const [rateSortBy, setRateSortBy] = useState('nameAsc');
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
   const [deletingRateCard, setDeletingRateCard] = useState<RateCardDto | null>(null);
 
-  // Waiting & Payment filters
-  const [waitingFilterJobId, setWaitingFilterJobId] = useState('');
+  // Payment filters
   const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
 
   const jobsResource = usePaginatedResource<JobDto>(jobsService.getAll);
@@ -118,21 +118,23 @@ export const JobsPage: React.FC = () => {
 
   const loadLookups = useCallback(async () => {
     try {
-      const [v, vt, c, crew, impl, j, rc] = await Promise.all([
-        getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-        getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleTypeDto[]),
-        getOrFetch('lookup:users:customers', () => jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as CustomerDropdownDto[]),
-        getOrFetch('lookup:crew-candidates', () => jobsService.getCrewCandidates()).catch(() => [] as CrewCandidateDropdownDto[]),
-        getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
-        getOrFetch('lookup:jobs', () => jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as JobDto[]),
-        getOrFetch('lookup:rate-cards', () => rateCardsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as RateCardDto[]),
-      ]);
+      const [v, vt, c, crew, im, impl, j, rc] = await Promise.all([
+          getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleDto[]),
+          getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleTypeDto[]),
+          getOrFetch('lookup:users:customers', () => jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as CustomerDropdownDto[]),
+          getOrFetch('lookup:crew-candidates', () => jobsService.getCrewCandidates()).catch(() => [] as CrewCandidateDropdownDto[]),
+          getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementationMasterDto[]),
+          getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
+          getOrFetch('lookup:jobs', () => jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as JobDto[]),
+          getOrFetch('lookup:rate-cards', () => rateCardsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as RateCardDto[]),
+        ]);
       // Ensure non-empty fallback for user list cache warm
       void getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => []);
       setVehicles(v);
       setVehicleTypes(vt);
       setCustomers(c);
       setCrewCandidates(crew);
+      setImplementMasters(im);
       setImplementsList(impl);
       setJobsList(j);
       setRateCardsList(rc);
@@ -145,8 +147,13 @@ export const JobsPage: React.FC = () => {
     void loadLookups();
   }, [loadLookups, tab]);
 
-  // Sync Jobs filters into jobsResource
+  // Sync Jobs filters into jobsResource (skip initial mount to avoid double fetch)
+  const jobsFilterMountedRef = useRef(false);
   useEffect(() => {
+    if (!jobsFilterMountedRef.current) {
+      jobsFilterMountedRef.current = true;
+      return;
+    }
     jobsResource.updateFilter({
       vehicleId: jobFilterVehicle ? Number(jobFilterVehicle) : undefined,
       implementAssetId: jobFilterImplement ? Number(jobFilterImplement) : undefined,
@@ -167,20 +174,21 @@ export const JobsPage: React.FC = () => {
     jobFilterToDate,
   ]);
 
-  // Sync RateCard filters into rateCardsResource
+  // Sync RateCard filters into rateCardsResource (skip initial mount to avoid double fetch)
+  const rateFilterMountedRef = useRef(false);
   useEffect(() => {
+    if (!rateFilterMountedRef.current) {
+      rateFilterMountedRef.current = true;
+      return;
+    }
     rateCardsResource.updateFilter({
       vehicleTypeId: rateFilterVehicleTypeId ? Number(rateFilterVehicleTypeId) : undefined,
       vehicleId: rateFilterVehicleId ? Number(rateFilterVehicleId) : undefined,
+      implementMasterId: rateFilterImplementMasterId ? Number(rateFilterImplementMasterId) : undefined,
       implementAssetId: rateFilterImplementId ? Number(rateFilterImplementId) : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rateFilterVehicleTypeId, rateFilterVehicleId, rateFilterImplementId]);
-
-  const waitingExtraQuery = useMemo(
-    () => ({ jobId: waitingFilterJobId ? Number(waitingFilterJobId) : undefined }),
-    [waitingFilterJobId]
-  );
+  }, [rateFilterVehicleTypeId, rateFilterVehicleId, rateFilterImplementMasterId, rateFilterImplementId]);
 
   const paymentExtraQuery = useMemo(
     () => ({ settlementStatus: paymentFilterSettlement ? Number(paymentFilterSettlement) : undefined }),
@@ -209,12 +217,14 @@ export const JobsPage: React.FC = () => {
   const activeRateFilterCount = [
     rateFilterVehicleTypeId,
     rateFilterVehicleId,
+    rateFilterImplementMasterId,
     rateFilterImplementId,
   ].filter(Boolean).length;
 
   const clearRateFilters = () => {
     setRateFilterVehicleTypeId('');
     setRateFilterVehicleId('');
+    setRateFilterImplementMasterId('');
     setRateFilterImplementId('');
   };
 
@@ -240,7 +250,7 @@ export const JobsPage: React.FC = () => {
     if (!jobsResource.data) return null;
     const items = [...jobsResource.data.items].sort((a, b) => {
       if (jobSortBy === 'oldest') {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        return parseApiDateMs(a.createdAt) - parseApiDateMs(b.createdAt);
       }
       if (jobSortBy === 'amountDesc') {
         return Number(b.totalAmount || 0) - Number(a.totalAmount || 0);
@@ -248,7 +258,7 @@ export const JobsPage: React.FC = () => {
       if (jobSortBy === 'amountAsc') {
         return Number(a.totalAmount || 0) - Number(b.totalAmount || 0);
       }
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      return parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt);
     });
     return { ...jobsResource.data, items };
   }, [jobsResource.data, jobSortBy]);
@@ -260,7 +270,7 @@ export const JobsPage: React.FC = () => {
         return Number(b.waitingChargePerHour || 0) - Number(a.waitingChargePerHour || 0);
       }
       if (rateSortBy === 'newest') {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt);
       }
       return (a.rateCardName || '').localeCompare(b.rateCardName || '');
     });
@@ -411,6 +421,7 @@ export const JobsPage: React.FC = () => {
         <div className="flex flex-wrap gap-1">
           {r.vehicleNumber && <Badge color="blue">{r.vehicleNumber}</Badge>}
           {r.vehicleTypeName && <Badge color="info">{r.vehicleTypeName}</Badge>}
+          {r.implementationName && <Badge color="amber">{r.implementationName}</Badge>}
           {r.implementCode && <Badge color="slate">{r.implementCode}</Badge>}
         </div>
       ),
@@ -608,7 +619,6 @@ export const JobsPage: React.FC = () => {
               { value: 'amountDesc', label: 'Amount: High to Low' },
               { value: 'amountAsc', label: 'Amount: Low to High' },
             ]}
-            filtersAlwaysOpen
             activeFilterCount={activeJobFilterCount}
             onClearFilters={clearJobFilters}
             filterSlots={[
@@ -753,6 +763,7 @@ export const JobsPage: React.FC = () => {
             rateCards={rateCardsList}
             customers={customers}
             crewCandidates={crewCandidates}
+            existingJobs={jobsList}
             onClose={() => setJobModalOpen(false)}
             onSaved={(saved, isEdit) => {
               if (!isEdit) setLastCreatedJob(saved);
@@ -772,156 +783,6 @@ export const JobsPage: React.FC = () => {
         </div>
       )}
 
-      {tab === 'waiting' && (
-        <CrudPanel<AdditionalJobDto>
-          title="Waiting & Additional Charges"
-          addLabel="Add Waiting Charge"
-          service={additionalJobsService}
-          rowKey={(r) => r.waitingId}
-          canCreate={canAction('waiting_charges', 'Create')}
-          canEdit={canAction('waiting_charges', 'Edit')}
-          canDelete={canAction('waiting_charges', 'Delete')}
-          cacheInvalidatePrefix="lookup:jobs"
-          extraQuery={waitingExtraQuery}
-          importantNotes={[
-            'Waiting end time must be on or after waiting start time.',
-            'Attach an optional Vehicle Log entry when a job involves multiple vehicles or dates.',
-          ]}
-          procedureSteps={[
-            'Select the scheduled Job Key and enter start/end timestamps.',
-            'Enter the waiting charge amount and brief operational reason.',
-            'Submit to update job waiting totals automatically.',
-          ]}
-          onSaved={() => {
-            jobsResource.refresh();
-            void loadLookups();
-          }}
-          filterSlots={[
-            {
-              key: 'jobId',
-              label: 'Job Order',
-              node: (
-                <Select
-                  compact
-                  pill
-                  clearable
-                  placeholder="All Jobs"
-                  value={waitingFilterJobId}
-                  onChange={(e) => setWaitingFilterJobId(e.target.value)}
-                  options={jobsList.map((j) => ({
-                    value: j.jobId,
-                    label: `${j.jobKey}${j.vehicleSummary ? ` (${j.vehicleSummary})` : ''}`,
-                  }))}
-                />
-              ),
-            },
-          ]}
-          activeFilterCount={waitingFilterJobId ? 1 : 0}
-          onClearFilters={() => setWaitingFilterJobId('')}
-          sortOptions={[
-            {
-              value: 'newest',
-              label: 'Date (Newest)',
-              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-            },
-            {
-              value: 'amountDesc',
-              label: 'Amount: High to Low',
-              compare: (a, b) => Number(b.amount || 0) - Number(a.amount || 0),
-            },
-          ]}
-          csvFilename="trams-waiting-charges"
-          csvColumns={[
-            { header: 'Job Key', value: (r) => r.jobKey || `Job #${r.jobId}` },
-            { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
-            { header: 'Work Date', value: (r) => r.workDate || '' },
-            { header: 'Start Time', value: (r) => formatDateTime(r.waitingStartTime) },
-            { header: 'End Time', value: (r) => formatDateTime(r.waitingEndTime) },
-            { header: 'Amount', value: (r) => r.amount },
-            { header: 'Reason', value: (r) => r.reason || '' },
-          ]}
-          columns={[
-            { key: 'job', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey || `Job #${r.jobId}`}</span> },
-            {
-              key: 'log',
-              header: 'Vehicle / Date',
-              render: (r) =>
-                r.vehicleNumber ? (
-                  <span className="text-xs text-ink">
-                    {r.vehicleNumber}
-                    {r.workDate ? ` • ${r.workDate}` : ''}
-                  </span>
-                ) : (
-                  '-'
-                ),
-            },
-            { key: 'start', header: 'Start Time', render: (r) => formatDateTime(r.waitingStartTime) },
-            { key: 'end', header: 'End Time', render: (r) => formatDateTime(r.waitingEndTime) },
-            { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-warning-text tabular-nums">{formatCurrency(r.amount)}</span> },
-            { key: 'reason', header: 'Reason', render: (r) => r.reason || '-' },
-          ]}
-          fields={[
-            {
-              name: 'jobId',
-              label: 'Job',
-              type: 'select',
-              numericSelect: true,
-              required: true,
-              disabledOnEdit: true,
-              omitOnEdit: true,
-              onChangeEffect: () => ({ jobVehicleLogId: '' }),
-              options: jobsList.map((j) => ({
-                value: j.jobId,
-                label: `${j.jobKey}${j.vehicleSummary ? ` (${j.vehicleSummary})` : ''}`,
-              })),
-            },
-            {
-              name: 'jobVehicleLogId',
-              label: 'Vehicle Log (Optional)',
-              type: 'select',
-              numericSelect: true,
-              clearable: true,
-              placeholder: 'Specific Vehicle / Date Log',
-              options: (form) => {
-                const job = jobsList.find((j) => j.jobId === Number(form.jobId));
-                return (job?.vehicleLogs || []).map((vl) => ({
-                  value: vl.jobVehicleLogId,
-                  label: `${vl.workDate} — ${vl.vehicleNumber || `#${vl.vehicleId}`}`,
-                }));
-              },
-            },
-            {
-              name: 'amount',
-              label: 'Waiting Charge Amount',
-              type: 'number',
-              inputMode: 'decimal',
-              required: true,
-              min: 0,
-              max: 999999999999.99,
-              placeholder: 'e.g. 300.00',
-              validate: validateCurrencyAmount,
-            },
-            { name: 'waitingStartTime', label: 'Waiting Start Time', type: 'datetime', required: true },
-            {
-              name: 'waitingEndTime',
-              label: 'Waiting End Time',
-              type: 'datetime',
-              required: true,
-              validate: (value, form) => {
-                if (!value || !form.waitingStartTime) return null;
-                const startMs = new Date(String(form.waitingStartTime)).getTime();
-                const endMs = new Date(String(value)).getTime();
-                if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs < startMs) {
-                  return 'Waiting end time must be on or after start time.';
-                }
-                return null;
-              },
-            },
-            { name: 'reason', label: 'Reason', type: 'textarea', maxLength: 255, placeholder: 'e.g. Site loading / unloading delay' },
-          ]}
-        />
-      )}
-
       {tab === 'rate-cards' && (
         <div className="space-y-4">
           <FilterToolbarCard
@@ -936,7 +797,6 @@ export const JobsPage: React.FC = () => {
               { value: 'waitDesc', label: 'Waiting Charge: High to Low' },
               { value: 'newest', label: 'Date (Newest)' },
             ]}
-            filtersAlwaysOpen
             activeFilterCount={activeRateFilterCount}
             onClearFilters={clearRateFilters}
             filterSlots={[
@@ -971,14 +831,32 @@ export const JobsPage: React.FC = () => {
                 ),
               },
               {
-                key: 'implement',
-                label: 'Implement',
+                key: 'implementMaster',
+                label: 'Implement Master',
                 node: (
                   <Select
                     compact
                     pill
                     clearable
-                    placeholder="All Implements"
+                    placeholder="All Implement Masters"
+                    value={rateFilterImplementMasterId}
+                    onChange={(e) => setRateFilterImplementMasterId(e.target.value)}
+                    options={implementMasters.map((m) => ({
+                      value: m.implementationMasterId,
+                      label: m.typeName ? `${m.implementationName} (${m.typeName})` : m.implementationName,
+                    }))}
+                  />
+                ),
+              },
+              {
+                key: 'implement',
+                label: 'Implement Asset',
+                node: (
+                  <Select
+                    compact
+                    pill
+                    clearable
+                    placeholder="All Implement Assets"
                     value={rateFilterImplementId}
                     onChange={(e) => setRateFilterImplementId(e.target.value)}
                     options={allImplementOptions}
@@ -992,7 +870,8 @@ export const JobsPage: React.FC = () => {
                 { header: 'Client', value: (r) => r.customerName || '' },
                 { header: 'Vehicle Type', value: (r) => r.vehicleTypeName || '' },
                 { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
-                { header: 'Implement', value: (r) => r.implementCode || '' },
+                { header: 'Implement Master', value: (r) => r.implementationName || '' },
+                { header: 'Implement Asset', value: (r) => r.implementCode || '' },
                 {
                   header: 'Rates',
                   value: (r) =>
@@ -1039,6 +918,7 @@ export const JobsPage: React.FC = () => {
             editing={editingRateCard}
             vehicleTypes={vehicleTypes}
             vehicles={vehicles}
+            implementMasters={implementMasters}
             implementsList={implementsList}
             customers={customers}
             onClose={() => {
@@ -1072,8 +952,14 @@ export const JobsPage: React.FC = () => {
           canCreate={canAction('job_payments', 'Create')}
           canEdit={canAction('job_payments', 'Edit')}
           canDelete={canAction('job_payments', 'Delete')}
+          cacheInvalidatePrefix="lookup:jobs"
           extraQuery={paymentExtraQuery}
+          onSaved={() => {
+            jobsResource.refresh();
+            void loadLookups();
+          }}
           statusFilter={{
+            label: 'Settlement',
             variant: 'badges',
             activeKey: paymentFilterSettlement,
             onChange: setPaymentFilterSettlement,
@@ -1087,7 +973,7 @@ export const JobsPage: React.FC = () => {
             {
               value: 'newest',
               label: 'Date (Newest)',
-              compare: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+              compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
             },
             {
               value: 'collectedDesc',
@@ -1139,10 +1025,18 @@ export const JobsPage: React.FC = () => {
               type: 'select',
               numericSelect: true,
               required: true,
-              options: jobsList.map((j) => ({
-                value: j.jobId,
-                label: `${j.jobKey}${j.vehicleSummary ? ` • ${j.vehicleSummary}` : ''} (${formatCurrency(j.totalAmount)})`,
-              })),
+              options: (form) =>
+                jobsList
+                  .filter(
+                    (j) =>
+                      j.jobId === Number(form.jobId) ||
+                      (j.jobStatus !== JobStatusType.Cancelled &&
+                        Number(j.balanceAmount ?? j.totalAmount) > 0.01)
+                  )
+                  .map((j) => ({
+                    value: j.jobId,
+                    label: `${j.jobKey}${j.vehicleSummary ? ` • ${j.vehicleSummary}` : ''} (${formatCurrency(j.balanceAmount ?? j.totalAmount)} due)`,
+                  })),
             },
             {
               name: 'collectedAmount',

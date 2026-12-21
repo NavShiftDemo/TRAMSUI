@@ -1,6 +1,6 @@
 import React, { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import { AuthShell } from './components/AuthShell';
 import { Button, Input } from '@/components/ui';
 import { Alert } from '@/components/feedback';
@@ -90,25 +90,22 @@ export const ForgotPasswordPage: React.FC = () => {
 
   return (
     <AuthShell
-      badgeText="Account Recovery"
-      headlineTop="Secure recovery."
-      headlineBottom="Back on route "
-      headlineAccent="fast"
-      subtext="Verify your identity via a time-limited 6-digit OTP and set a new password with signed token verification."
+      headlineTop="Account Recovery,"
+      headlineAccent="Simplified."
     >
-      <div className="flex items-start sm:items-center justify-between gap-2.5 pb-4 mb-4 border-b border-line">
+      <div className="flex items-start sm:items-center justify-between gap-2.5 pb-4 mb-5 border-b border-line">
         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
           <div className="w-9 h-9 rounded-lg bg-accent text-accent-ink flex items-center justify-center shrink-0">
             {step === 'reset' ? <ShieldCheck className="w-4 h-4" /> : <KeyRound className="w-4 h-4" />}
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-heading leading-snug">{t('Reset Password')}</h2>
-            <p className="text-xs text-secondary leading-relaxed break-words mt-0.5">
+            <h2 className="text-xl font-bold tracking-tight text-heading leading-snug">{t('Reset Password')}</h2>
+            <p className="text-xs text-secondary leading-snug break-words mt-0.5">
               {step === 'email'
-                ? t('Request email verification OTP')
+                ? t('Enter your registered email')
                 : step === 'otp'
-                  ? t('Validate 6-digit OTP code')
-                  : t('Choose a new strong password')}
+                  ? t('Enter 6-digit OTP code')
+                  : t('Enter a new password')}
             </p>
           </div>
         </div>
@@ -139,11 +136,13 @@ export const ForgotPasswordPage: React.FC = () => {
         )}
 
       {step === 'email' && (
-        <form onSubmit={(e) => void handleSendOtp(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleSendOtp(e)} className="space-y-4">
           <Input
             label="Account Email"
             type="email"
             required
+            enableVoice={false}
+            leftIcon={<Mail className="w-4 h-4 text-secondary shrink-0" />}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@company.com"
@@ -155,7 +154,7 @@ export const ForgotPasswordPage: React.FC = () => {
       )}
 
       {step === 'otp' && (
-        <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4">
           <Input
             label="6-Digit OTP Code"
             inputMode="numeric"
@@ -188,7 +187,7 @@ export const ForgotPasswordPage: React.FC = () => {
       )}
 
       {step === 'reset' && (
-        <form onSubmit={(e) => void handleReset(e)} className="space-y-4">
+        <form noValidate onSubmit={(e) => void handleReset(e)} className="space-y-4">
           <Input
             label="New Password"
             type="password"
@@ -214,8 +213,8 @@ export const ForgotPasswordPage: React.FC = () => {
       )}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-line text-center">
-        <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1.5 text-xs font-medium text-secondary hover:text-ink">
+      <div className="mt-5 pt-4 border-t border-line text-center">
+        <Link to={ROUTES.LOGIN} className="inline-flex items-center py-1 text-xs font-medium text-secondary hover:text-ink">
           {t('← Back to Sign In')}
         </Link>
       </div>

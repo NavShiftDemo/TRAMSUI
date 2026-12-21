@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ChevronsUpDown,
   Mic,
@@ -44,6 +44,19 @@ interface DataTableProps<T> {
   pageSizeOptions?: number[];
   flat?: boolean;
   hideToolbar?: boolean;
+  /** Pin table toolbar & desktop column header while scrolling (defaults to true). */
+  stickyHeader?: boolean;
+}
+
+function getDataTableStickyTopPx(el: HTMLElement | null): number {
+  if (typeof window === 'undefined') return 56;
+  const target = el ?? document.documentElement;
+  const cs = getComputedStyle(target);
+  const headerH = parseFloat(cs.getPropertyValue('--trams-header-h')) || 56;
+  const tabsH = parseFloat(cs.getPropertyValue('--trams-tabs-h')) || 0;
+  const toolbarH = parseFloat(cs.getPropertyValue('--trams-toolbar-h')) || 0;
+  const sectionBarH = parseFloat(cs.getPropertyValue('--trams-section-bar-h')) || 0;
+  return headerH + tabsH + toolbarH + sectionBarH;
 }
 
 export function DataTable<T>({
@@ -71,9 +84,25 @@ export function DataTable<T>({
   pageSizeOptions = [5, 10, 20, 50, 100],
   flat = false,
   hideToolbar = false,
+  stickyHeader = true,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const [localSearch, setLocalSearch] = useState(search);
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const dtToolbarRef = useRef<HTMLDivElement | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const stickyHeadScrollRef = useRef<HTMLDivElement | null>(null);
+  const theadRef = useRef<HTMLTableSectionElement | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const syncingScrollRef = useRef<'body' | 'head' | null>(null);
+
+  const [colWidths, setColWidths] = useState<number[]>([]);
+  const [tableWidth, setTableWidth] = useState<number>(0);
+  const [dtToolbarH, setDtToolbarH] = useState<number>(0);
+  const [canStickDtToolbar, setCanStickDtToolbar] = useState<boolean>(false);
+  const [isDtToolbarStuck, setIsDtToolbarStuck] = useState<boolean>(false);
+  const [isHeadStuck, setIsHeadStuck] = useState<boolean>(false);
 
   const {
     isSupported: isVoiceSupported,
@@ -108,6 +137,143 @@ export function DataTable<T>({
 
   const primaryCol = columns[0];
   const detailCols = columns.slice(1);
+
+  const hasInnerToolbar = Boolean(!hideToolbar && (onSearchChange || onPageSizeChange || filters));
+
+  const measureColumns = useCallback(() => {
+    const thead = theadRef.current;
+    const table = tableRef.current;
+    if (!thead || !table) return;
+    const ths = Array.from(thead.querySelectorAll<HTMLTableCellElement>('tr > th'));
+    if (ths.length === 0) return;
+    const widths = ths.map((th) => th.getBoundingClientRect().width);
+    const total = table.getBoundingClientRect().width;
+    setColWidths((prev) =>
+      prev.length === widths.length && prev.every((w, i) => Math.abs(w - widths[i]) < 0.5)
+        ? prev
+        : widths
+    );
+    setTableWidth((prev) => (Math.abs(prev - total) < 0.5 ? prev : total));
+  }, []);
+
+  const recomputeSticky = useCallback(() => {
+    if (!stickyHeader || typeof window === 'undefined') {
+      setCanStickDtToolbar(false);
+      setIsDtToolbarStuck(false);
+      setIsHeadStuck(false);
+      setDtToolbarH(0);
+      return;
+    }
+
+    const isMdUp = window.innerWidth >= 768;
+    const baseTop = getDataTableStickyTopPx(cardRef.current);
+
+    let effectiveDtToolbarH = 0;
+    const dtBarEl = dtToolbarRef.current;
+    if (hasInnerToolbar && dtBarEl && isMdUp) {
+      const barRect = dtBarEl.getBoundingClientRect();
+      const allowBar = baseTop + barRect.height <= window.innerHeight * 0.5;
+      setCanStickDtToolbar(allowBar);
+      effectiveDtToolbarH = allowBar ? Math.round(barRect.height) : 0;
+      setDtToolbarH(effectiveDtToolbarH);
+      setIsDtToolbarStuck(allowBar && barRect.top <= baseTop + 2 && window.scrollY > 2);
+    } else {
+      setCanStickDtToolbar(false);
+      setDtToolbarH(0);
+      setIsDtToolbarStuck(false);
+    }
+
+    const thead = theadRef.current;
+    const table = tableRef.current;
+    if (!isMdUp || !thead || !table || items.length === 0) {
+      setIsHeadStuck(false);
+      return;
+    }
+
+    const headOffset = baseTop + effectiveDtToolbarH;
+    const gapOffset = flat ? 0 : 8;
+    const theadRect = thead.getBoundingClientRect();
+    const tableRect = table.getBoundingClientRect();
+    const shouldStickHead =
+      theadRect.height > 0 &&
+      theadRect.top < headOffset + gapOffset &&
+      tableRect.bottom > headOffset + gapOffset + theadRect.height + 28;
+    setIsHeadStuck(shouldStickHead);
+  }, [stickyHeader, hasInnerToolbar, items.length, flat]);
+
+  useEffect(() => {
+    measureColumns();
+    recomputeSticky();
+
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            measureColumns();
+            recomputeSticky();
+          })
+        : null;
+
+    if (ro) {
+      if (tableRef.current) ro.observe(tableRef.current);
+      if (tableScrollRef.current) ro.observe(tableScrollRef.current);
+      if (dtToolbarRef.current) ro.observe(dtToolbarRef.current);
+      if (cardRef.current) ro.observe(cardRef.current);
+    }
+
+    const mo =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => recomputeSticky())
+        : null;
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    if (cardRef.current && mo) {
+      mo.observe(cardRef.current, { attributes: true, attributeFilter: ['style'] });
+    }
+
+    window.addEventListener('scroll', recomputeSticky, { passive: true });
+    window.addEventListener('resize', measureColumns);
+    window.addEventListener('resize', recomputeSticky);
+
+    return () => {
+      ro?.disconnect();
+      mo?.disconnect();
+      window.removeEventListener('scroll', recomputeSticky);
+      window.removeEventListener('resize', measureColumns);
+      window.removeEventListener('resize', recomputeSticky);
+    };
+  }, [measureColumns, recomputeSticky, columns, items.length, loading, hasActions]);
+
+  useLayoutEffect(() => {
+    if (isHeadStuck) {
+      measureColumns();
+      if (stickyHeadScrollRef.current && tableScrollRef.current) {
+        stickyHeadScrollRef.current.scrollLeft = tableScrollRef.current.scrollLeft;
+      }
+    }
+  }, [isHeadStuck, measureColumns, colWidths]);
+
+  const handleBodyScroll = () => {
+    if (syncingScrollRef.current === 'head') return;
+    const bodyEl = tableScrollRef.current;
+    const headEl = stickyHeadScrollRef.current;
+    if (!bodyEl || !headEl) return;
+    syncingScrollRef.current = 'body';
+    headEl.scrollLeft = bodyEl.scrollLeft;
+    requestAnimationFrame(() => {
+      syncingScrollRef.current = null;
+    });
+  };
+
+  const handleStickyHeadScroll = () => {
+    if (syncingScrollRef.current === 'body') return;
+    const headEl = stickyHeadScrollRef.current;
+    const bodyEl = tableScrollRef.current;
+    if (!headEl || !bodyEl) return;
+    syncingScrollRef.current = 'head';
+    bodyEl.scrollLeft = headEl.scrollLeft;
+    requestAnimationFrame(() => {
+      syncingScrollRef.current = null;
+    });
+  };
 
   const pageNumbers: number[] = [];
   const startPage = Math.max(1, pageNumber - 1);
@@ -158,15 +324,39 @@ export function DataTable<T>({
 
   return (
     <div
+      ref={cardRef}
+      style={
+        canStickDtToolbar
+          ? ({ '--trams-dt-toolbar-h': `${dtToolbarH}px` } as React.CSSProperties)
+          : undefined
+      }
       className={
         flat
-          ? 'bg-surface overflow-hidden'
-          : 'bg-surface border border-line rounded-xl shadow-card overflow-hidden'
+          ? 'bg-surface overflow-x-clip'
+          : 'bg-surface border border-line rounded-xl shadow-card overflow-x-clip'
       }
     >
       {/* DataTables-style Clean Top Controls (Show X entries / Search:) */}
-      {!hideToolbar && (onSearchChange || onPageSizeChange || filters) && (
-        <div className="px-4 py-3.5 space-y-3 bg-surface">
+      {hasInnerToolbar && (
+        <div
+          ref={dtToolbarRef}
+          style={
+            canStickDtToolbar
+              ? {
+                  top: 'calc(var(--trams-header-h, 56px) + var(--trams-tabs-h, 0px) + var(--trams-toolbar-h, 0px) + var(--trams-section-bar-h, 0px))',
+                }
+              : undefined
+          }
+          className={`px-4 py-3.5 space-y-3 bg-surface ${
+            !flat ? 'rounded-t-xl' : ''
+          } ${
+            canStickDtToolbar
+              ? `sticky z-[12] ${
+                  isDtToolbarStuck ? 'border-b border-line shadow-sm' : ''
+                }`
+              : ''
+          }`}
+        >
           {(onSearchChange || onPageSizeChange) && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               {onPageSizeChange ? (
@@ -245,6 +435,94 @@ export function DataTable<T>({
           </div>
         )}
 
+        {items.length > 0 && stickyHeader && (
+          <div
+            aria-hidden={!isHeadStuck}
+            style={{
+              top: 'calc(var(--trams-header-h, 56px) + var(--trams-tabs-h, 0px) + var(--trams-toolbar-h, 0px) + var(--trams-section-bar-h, 0px) + var(--trams-dt-toolbar-h, 0px))',
+            }}
+            className={`hidden md:block sticky z-[11] h-0 overflow-visible pointer-events-none transition-opacity duration-100 ${
+              isHeadStuck ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div className={flat ? '' : 'pt-2 bg-canvas'}>
+              <div
+                className={`overflow-hidden ${
+                  isEmbedded
+                    ? 'bg-surface border-b border-line shadow-sm'
+                    : flat
+                      ? 'bg-table-sky border-b border-line shadow-sm'
+                      : 'rounded-t-xl border border-line bg-table-sky shadow-md'
+                } ${isHeadStuck ? 'pointer-events-auto' : 'pointer-events-none'}`}
+              >
+                <div
+                  ref={stickyHeadScrollRef}
+                  onScroll={handleStickyHeadScroll}
+                  className={`overflow-x-auto no-scrollbar ${isEmbedded ? 'px-4' : ''}`}
+                >
+                  <table
+                    style={
+                      tableWidth > 0
+                        ? { width: `${tableWidth}px`, minWidth: '100%' }
+                        : undefined
+                    }
+                    className={`w-full text-left border-collapse table-fixed ${
+                      isEmbedded ? 'border border-line rounded-t-lg overflow-hidden' : ''
+                    }`}
+                  >
+                    {colWidths.length > 0 && (
+                      <colgroup>
+                        {colWidths.map((w, idx) => (
+                          <col
+                            key={idx}
+                            style={{
+                              width: `${w}px`,
+                              minWidth: `${w}px`,
+                              maxWidth: `${w}px`,
+                            }}
+                          />
+                        ))}
+                      </colgroup>
+                    )}
+                    <thead>
+                      <tr
+                        className={
+                          isEmbedded
+                            ? 'bg-table-subtle text-[11px] font-semibold uppercase tracking-wide text-secondary'
+                            : 'bg-table-sky text-[13px] font-semibold text-heading'
+                        }
+                      >
+                        {columns.map((col) => (
+                          <th
+                            key={`sticky-${col.key}`}
+                            className={`px-3.5 lg:px-4 py-3 whitespace-nowrap leading-snug ${col.className || ''}`}
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              <span>{t(col.header)}</span>
+                              {isEmbedded && (
+                                <ChevronsUpDown className="w-3 h-3 text-muted/65 shrink-0" />
+                              )}
+                            </span>
+                          </th>
+                        ))}
+                        {hasActions && (
+                          <th
+                            className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right whitespace-nowrap shadow-[-6px_0_12px_-6px_var(--trams-shadow-edge)] ${
+                              isEmbedded ? 'bg-table-subtle' : 'bg-table-sky'
+                            }`}
+                          >
+                            {t('Actions')}
+                          </th>
+                        )}
+                      </tr>
+                    </thead>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {items.length === 0 && !loading && !isEmbedded ? (
           <EmptyState title={emptyTitle} />
         ) : (
@@ -277,7 +555,7 @@ export function DataTable<T>({
                               <span className="block text-[11px] font-medium text-secondary">
                                 {t(primaryCol.header)}
                               </span>
-                              <div className="text-sm font-medium text-heading mt-0.5 break-words">
+                              <div className="text-sm font-medium text-heading mt-0.5 break-words [overflow-wrap:anywhere]">
                                 {translateReactNode(primaryCol.render(row), t)}
                               </div>
                             </>
@@ -295,7 +573,7 @@ export function DataTable<T>({
                               <dt className="text-[11px] font-medium text-secondary break-words">
                                 {t(col.header)}
                               </dt>
-                              <dd className="text-[13px] text-ink mt-0.5 break-words">
+                              <dd className="text-[13px] text-ink mt-0.5 break-words [overflow-wrap:anywhere]">
                                 {translateReactNode(col.render(row), t)}
                               </dd>
                             </div>
@@ -309,13 +587,20 @@ export function DataTable<T>({
             </div>
 
             {/* Tablet, Laptop & Desktop Table (>= 768px) */}
-            <div className={`hidden md:block overflow-x-auto ${isEmbedded ? 'px-4' : ''}`}>
+            <div
+              ref={tableScrollRef}
+              onScroll={handleBodyScroll}
+              className={`hidden md:block overflow-x-auto ${isEmbedded ? 'px-4' : ''} ${
+                !flat && hideToolbar ? 'rounded-t-[11px]' : ''
+              }`}
+            >
               <table
+                ref={tableRef}
                 className={`w-full text-left border-collapse ${
                   isEmbedded ? 'border border-line rounded-lg overflow-hidden' : ''
                 }`}
               >
-                <thead>
+                <thead ref={theadRef}>
                   <tr
                     className={
                       isEmbedded
@@ -340,7 +625,7 @@ export function DataTable<T>({
                     ))}
                     {hasActions && (
                       <th
-                        className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right whitespace-nowrap shadow-[-6px_0_12px_-6px_rgba(17,33,57,0.06)] ${
+                        className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right whitespace-nowrap shadow-[-6px_0_12px_-6px_var(--trams-shadow-edge)] ${
                           isEmbedded ? 'bg-table-subtle' : 'bg-table-sky'
                         }`}
                       >
@@ -388,7 +673,7 @@ export function DataTable<T>({
                           ))}
                           {hasActions && (
                             <td
-                              className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right align-middle whitespace-nowrap shadow-[-6px_0_12px_-6px_rgba(17,33,57,0.06)] transition-colors ${
+                              className={`sticky right-0 px-3.5 lg:px-4 py-3 text-right align-middle whitespace-nowrap shadow-[-6px_0_12px_-6px_var(--trams-shadow-edge)] transition-colors ${
                                 isSelected
                                   ? 'bg-accent-soft'
                                   : 'bg-surface group-even:bg-table-stripe group-hover:bg-accent-soft/40'
@@ -409,7 +694,11 @@ export function DataTable<T>({
       </div>
 
       {/* DataTables-style Clean White Footer */}
-      <div className="px-4 py-3.5 border-t border-line bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-secondary tabular-nums">
+      <div
+        className={`px-4 py-3.5 border-t border-line bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-secondary tabular-nums ${
+          !flat ? 'rounded-b-xl' : ''
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-3">
           {hideToolbar && onPageSizeChange && (
             <label className="inline-flex items-center gap-1.5 text-[12px] text-secondary shrink-0">

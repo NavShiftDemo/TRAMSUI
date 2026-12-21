@@ -1,4 +1,5 @@
-import { AppLanguage, AppTheme } from '../types';
+import { AppLanguage } from '../types';
+import { ALL_THEMES, type ThemeDefinition } from '@/constants/themes';
 
 export const APP_LANGUAGES: Array<{ code: AppLanguage; label: string; nativeLabel: string; voiceCode: string }> = [
   { code: 'en', label: 'English', nativeLabel: 'English', voiceCode: 'en-IN' },
@@ -6,16 +7,7 @@ export const APP_LANGUAGES: Array<{ code: AppLanguage; label: string; nativeLabe
   { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', voiceCode: 'hi-IN' },
 ];
 
-export const APP_THEMES: Array<{
-  id: AppTheme;
-  label: string;
-  swatch: string;
-  sidebarSwatch: string;
-  mode: 'light' | 'dark';
-}> = [
-  { id: 'light', label: 'Corporate Light', swatch: '#3478F6', sidebarSwatch: '#112139', mode: 'light' },
-  { id: 'dark', label: 'Corporate Dark Navy', swatch: '#3478F6', sidebarSwatch: '#0E1B30', mode: 'dark' },
-];
+export const APP_THEMES: ThemeDefinition[] = ALL_THEMES;
 
 type TranslationDict = Record<string, { en: string; ta: string; hi: string }>;
 
@@ -73,8 +65,24 @@ export const UI_TRANSLATIONS: TranslationDict = {
   // Header Controls & Preferences
   'Language': { en: 'Language', ta: 'மொழி', hi: 'भाषा' },
   'Theme': { en: 'Theme', ta: 'தீம்', hi: 'थीम' },
+  'Themes': { en: 'Themes', ta: 'தீம்கள்', hi: 'थीम्स' },
+  'SaaS Themes': { en: 'SaaS Themes', ta: 'SaaS தீம்கள்', hi: 'SaaS थीम्स' },
+  'Classic': { en: 'Classic', ta: 'பாரம்பரியம்', hi: 'क्लासिक' },
+  'Default': { en: 'Default', ta: 'இயல்புநிலை', hi: 'डिफ़ॉल्ट' },
+  'Selected': { en: 'Selected', ta: 'தேர்ந்தெடுக்கப்பட்டது', hi: 'चयनित' },
   'Light': { en: 'Light', ta: 'ஒளி', hi: 'लाइट' },
   'Dark': { en: 'Dark', ta: 'இருள்', hi: 'डार्क' },
+  'Corporate Blue': { en: 'Corporate Blue', ta: 'கார்ப்பரேட் நீலம்', hi: 'कॉर्पोरेट ब्लू' },
+  'Ocean Cyan': { en: 'Ocean Cyan', ta: 'கடல் சியான்', hi: 'ओशन सियान' },
+  'Royal Indigo': { en: 'Royal Indigo', ta: 'ராயல் இண்டிகோ', hi: 'रॉयल इंडिगो' },
+  'Carbon Lime': { en: 'Carbon Lime', ta: 'கார்பன் லைம்', hi: 'कार्बन लाइम' },
+  'Forest Green': { en: 'Forest Green', ta: 'வனப் பச்சை', hi: 'फ़ॉरेस्ट ग्रीन' },
+  'Cool Slate': { en: 'Cool Slate', ta: 'கூல் ஸ்லேட்', hi: 'कूल स्लेट' },
+  'Midnight Teal': { en: 'Midnight Teal', ta: 'மிட்நைட் டீல்', hi: 'मिडनाइट टील' },
+  'Glass Curve': { en: 'Glass Curve', ta: 'கிளாஸ் கர்வ்', hi: 'ग्लास कर्व' },
+  'Aurora Indigo': { en: 'Aurora Indigo', ta: 'அரோரா இண்டிகோ', hi: 'ऑरोरा इंडिगो' },
+  'Industrial Lime': { en: 'Industrial Lime', ta: 'இண்டஸ்ட்ரியல் லைம்', hi: 'इंडस्ट्रियल लाइम' },
+  'Minimal Slate': { en: 'Minimal Slate', ta: 'மினிமல் ஸ்லேட்', hi: 'मिनिमल स्लेट' },
   'Corporate Light': { en: 'Corporate Light', ta: 'கார்ப்பரேட் ஒளி', hi: 'कॉर्पोरेट लाइट' },
   'Corporate Dark Navy': { en: 'Corporate Dark Navy', ta: 'கார்ப்பரேட் அடர் நீலம்', hi: 'कॉर्पोरेट डार्क नेवी' },
   'Neon Lime Light': { en: 'Neon Lime Light', ta: 'நியான் லைம் ஒளி', hi: 'नियॉन लाइम लाइट' },
@@ -691,6 +699,11 @@ export const UI_TRANSLATIONS: TranslationDict = {
   'err': { en: 'err', ta: 'பிழை', hi: 'त्रुटि' },
   'logo': { en: 'logo', ta: 'லோகோ', hi: 'लोगो' },
   'N/A': { en: 'N/A', ta: 'பொருந்தாது', hi: 'लागू नहीं' },
+  'Tractor Rental and Accounts Management System': {
+    en: 'Tractor Rental and Accounts Management System',
+    ta: 'டிராக்டர் வாடகை மற்றும் கணக்கு மேலாண்மை அமைப்பு',
+    hi: 'ट्रैक्टर किराया और लेखा प्रबंधन प्रणाली',
+  },
   'Transport & Machinery Asset Management System': {
     en: 'Transport & Machinery Asset Management System',
     ta: 'போக்குவரத்து & இயந்திர சொத்து மேலாண்மை அமைப்பு',
@@ -1022,6 +1035,8 @@ export const UI_TRANSLATIONS: TranslationDict = {
 
   // INDEXER Layout, Navigation & Workspace Strings
   'Fleet Portal': { en: 'Fleet Portal', ta: 'வாகன தளம்', hi: 'फ्लीट पोर्टल' },
+  'Vehicle Management': { en: 'Vehicle Management', ta: 'வாகன மேலாண்மை', hi: 'वाहन प्रबंधन' },
+  'Work Management': { en: 'Work Management', ta: 'பணி மேலாண்மை', hi: 'कार्य प्रबंधन' },
   'Show': { en: 'Show', ta: 'காட்டு', hi: 'दिखाएँ' },
   'Search:': { en: 'Search:', ta: 'தேடு:', hi: 'खोजें:' },
   'Previous': { en: 'Previous', ta: 'முந்தைய', hi: 'पिछला' },
@@ -1123,6 +1138,102 @@ export const UI_TRANSLATIONS: TranslationDict = {
   '+ Log Meter / Time (Optional)': { en: '+ Log Meter / Time (Optional)', ta: '+ மீட்டர் / நேரம் (விருப்பம்)', hi: '+ मीटर / समय जोड़ें (वैकल्पिक)' },
   'Auto-matched / Choose Card': { en: 'Auto-matched / Choose Card', ta: 'தானியங்கி / அட்டை தேர்ந்தெடு', hi: 'स्वतः मिलान / कार्ड चुनें' },
   'Manual Rate Entry': { en: 'Manual Rate Entry', ta: 'கைமுறை கட்டண உள்ளீடு', hi: 'मैनुअल दर प्रविष्टि' },
+  'Manage Every Asset.': { en: 'Manage Every Asset.', ta: 'ஒவ்வொரு சொத்தையும் நிர்வகிக்கவும்.', hi: 'हर एसेट को प्रबंधित करें।' },
+  'Move Every Business Forward.': { en: 'Move Every Business Forward.', ta: 'ஒவ்வொரு வணிகத்தையும் முன்னெடுத்துச் செல்லுங்கள்.', hi: 'हर व्यवसाय को आगे बढ़ाएँ।' },
+  'Manage vehicles, machinery, drivers, jobs, maintenance, and finances from one connected business platform.': {
+    en: 'Manage vehicles, machinery, drivers, jobs, maintenance, and finances from one connected business platform.',
+    ta: 'வாகனங்கள், இயந்திரங்கள், ஓட்டுநர்கள், பணிகள், பராமரிப்பு மற்றும் நிதியை ஒரே தளத்தில் நிர்வகிக்கவும்.',
+    hi: 'एक ही प्लेटफ़ॉर्म से वाहन, मशीनरी, ड्राइवर, कार्य, रखरखाव और वित्त का प्रबंधन करें।',
+  },
+  'Connected Fleet Operations': { en: 'Connected Fleet Operations', ta: 'இணைக்கப்பட்ட கடற்படை செயல்பாடுகள்', hi: 'कनेक्टेड फ़्लीट संचालन' },
+  'Fleet • Machinery • Ledger': { en: 'Fleet • Machinery • Ledger', ta: 'வாகனம் • இயந்திரம் • கணக்கு', hi: 'फ़्लीट • मशीनरी • बहीखाता' },
+  'Fleet Dispatch': { en: 'Fleet Dispatch', ta: 'வாகன இயக்கம்', hi: 'फ़्लीट डिस्पैच' },
+  'Service Sync': { en: 'Service Sync', ta: 'பராமரிப்பு ஒத்திசைவு', hi: 'सर्विस सिंक' },
+  'Billing & Ledger': { en: 'Billing & Ledger', ta: 'பில்லிங் & கணக்கு', hi: 'बिलिंग और लेज़र' },
+  'Secure workspace access': { en: 'Secure workspace access', ta: 'பாதுகாப்பான பணியிட அணுகல்', hi: 'सुरक्षित कार्यक्षेत्र पहुंच' },
+  'Organization-based access': { en: 'Organization-based access', ta: 'நிறுவன அடிப்படையிலான அணுகல்', hi: 'संगठन-आधारित पहुंच' },
+  'Role-based permissions': { en: 'Role-based permissions', ta: 'பங்கு அடிப்படையிலான அனுமதிகள்', hi: 'भूमिका-आधारित अनुमतियाँ' },
+  'Choose your workspace theme': { en: 'Choose your workspace theme', ta: 'பணியிட தீமைத் தேர்ந்தெடுக்கவும்', hi: 'अपना कार्यक्षेत्र थीम चुनें' },
+  'Fleet Showcase': { en: 'Fleet Showcase', ta: 'வாகனக் காட்சி', hi: 'फ़्लीट शोकेस' },
+  'Tractor & Implement': { en: 'Tractor & Implement', ta: 'டிராக்டர் & கருவி', hi: 'ट्रैक्टर और उपकरण' },
+  'Heavy Cargo Lorry': { en: 'Heavy Cargo Lorry', ta: 'கனரக சரக்கு லாரி', hi: 'भारी मालवाहक लॉरी' },
+  'Hydraulic Excavator': { en: 'Hydraulic Excavator', ta: 'ஹைட்ராலிக் எக்ஸ்கவேட்டர்', hi: 'हाइड्रोलिक एक्सकेवेटर' },
+  'Fleet Service Car': { en: 'Fleet Service Car', ta: 'சேவை கார்', hi: 'फ़्लीट सर्विस कार' },
+  'Fleet Operations & Accounts,': {
+    en: 'Fleet Operations & Accounts,',
+    ta: 'வாகன செயல்பாடு & கணக்குகள்,',
+    hi: 'फ़्लीट संचालन और लेखा,',
+  },
+  'Unified.': { en: 'Unified.', ta: 'ஒன்றிணைக்கப்பட்டது.', hi: 'एकीकृत।' },
+  'Fleet & Implements': { en: 'Fleet & Implements', ta: 'வாகனங்கள் & கருவிகள்', hi: 'फ़्लीट और उपकरण' },
+  'Vehicles, attachments & meters': {
+    en: 'Vehicles, attachments & meters',
+    ta: 'வாகனங்கள், இணைப்புகள் & மீட்டர்கள்',
+    hi: 'वाहन, अटैचमेंट और मीटर',
+  },
+  'Trip & hourly billing': {
+    en: 'Trip & hourly billing',
+    ta: 'பயணம் & மணி நேர பில்லிங்',
+    hi: 'ट्रिप और घंटेवार बिलिंग',
+  },
+  'Ledger & Payroll': { en: 'Ledger & Payroll', ta: 'கணக்கு & சம்பளம்', hi: 'लेज़र और पेरोल' },
+  'Driver payouts & expenses': {
+    en: 'Driver payouts & expenses',
+    ta: 'ஓட்டுநர் ஊதியம் & செலவுகள்',
+    hi: 'ड्राइवर भुगतान और व्यय',
+  },
+  'Workspace Access': { en: 'Workspace Access', ta: 'பணியிட அணுகல்', hi: 'कार्यक्षेत्र पहुंच' },
+  'Sign in with your account credentials to continue.': {
+    en: 'Sign in with your account credentials to continue.',
+    ta: 'தொடர உங்கள் கணக்கு சான்றுகளுடன் உள்நுழையவும்.',
+    hi: 'जारी रखने के लिए अपने खाता विवरण से साइन इन करें।',
+  },
+  'Vehicle Operations & Accounts,': {
+    en: 'Vehicle Operations & Accounts,',
+    ta: 'வாகன செயல்பாடு & கணக்குகள்,',
+    hi: 'वाहन संचालन और लेखा,',
+  },
+  'Vehicles & Implements': {
+    en: 'Vehicles & Implements',
+    ta: 'வாகனங்கள் & கருவிகள்',
+    hi: 'वाहन और उपकरण',
+  },
+  'Service Car': { en: 'Service Car', ta: 'சேவை கார்', hi: 'सर्विस कार' },
+  'Vehicle Showcase': { en: 'Vehicle Showcase', ta: 'வாகனக் காட்சி', hi: 'वाहन शोकेस' },
+  'Account Recovery,': { en: 'Account Recovery,', ta: 'கணக்கு மீட்பு,', hi: 'खाता रिकवरी,' },
+  'Simplified.': { en: 'Simplified.', ta: 'எளிமைப்படுத்தப்பட்டது.', hi: 'सरल।' },
+  'Organization Setup,': { en: 'Organization Setup,', ta: 'நிறுவன அமைப்பு,', hi: 'संगठन सेटअप,' },
+  'Ready in Minutes.': { en: 'Ready in Minutes.', ta: 'சில நிமிடங்களில் தயார்.', hi: 'कुछ मिनटों में तैयार।' },
+  'Enter your registered email': {
+    en: 'Enter your registered email',
+    ta: 'பதிவுசெய்த மின்னஞ்சலை உள்ளிடவும்',
+    hi: 'अपना पंजीकृत ईमेल दर्ज करें',
+  },
+  'Enter 6-digit OTP code': {
+    en: 'Enter 6-digit OTP code',
+    ta: '6 இலக்க OTP குறியீட்டை உள்ளிடவும்',
+    hi: '6 अंकों का OTP कोड दर्ज करें',
+  },
+  'Enter a new password': {
+    en: 'Enter a new password',
+    ta: 'புதிய கடவுச்சொல்லை உள்ளிடவும்',
+    hi: 'नया पासवर्ड दर्ज करें',
+  },
+  'Company & owner account details': {
+    en: 'Company & owner account details',
+    ta: 'நிறுவனம் & உரிமையாளர் கணக்கு விவரங்கள்',
+    hi: 'कंपनी और मालिक खाता विवरण',
+  },
+  '6-digit OTP sent to': {
+    en: '6-digit OTP sent to',
+    ta: '6 இலக்க OTP அனுப்பப்பட்டது:',
+    hi: '6 अंकों का OTP भेजा गया:',
+  },
+  'Save your Tenant Code below': {
+    en: 'Save your Tenant Code below',
+    ta: 'கீழே உள்ள உங்கள் குறியீட்டை சேமிக்கவும்',
+    hi: 'नीचे अपना टेनेंट कोड सहेजें',
+  },
 };
 
 const NORMALIZED_LOOKUP: Record<AppLanguage, Map<string, string>> = {

@@ -22,7 +22,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { APP_NAME, LOGO_SRC, ROUTES } from '../constants';
+import { APP_NAME, LOGO_SRC, LOGO_WORDMARK_SRC, ROUTES } from '../constants';
 import { useAuth, usePermissions } from '../hooks';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from '@/components/common';
@@ -50,7 +50,7 @@ const directNavItems: NavLeafItem[] = [
 const accordionGroups: NavAccordionGroup[] = [
   {
     id: 'fleet',
-    title: 'Fleet Portal',
+    title: 'Vehicle Management',
     icon: Truck,
     items: [
       {
@@ -70,7 +70,7 @@ const accordionGroups: NavAccordionGroup[] = [
   },
   {
     id: 'operations',
-    title: 'Operations',
+    title: 'Work Management',
     icon: FolderKanban,
     items: [
       {
@@ -237,38 +237,38 @@ export const DashboardLayout: React.FC = () => {
         title={isCollapsed ? t(label) : undefined}
         aria-label={isCollapsed ? t(label) : undefined}
         className={({ isActive }) =>
-          `relative group flex items-center rounded-lg text-[13.5px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-            isCollapsed
-              ? 'justify-center px-2 py-2.5'
-              : nested
-                ? 'gap-2.5 pl-9 pr-3 py-2 text-[13px]'
-                : 'gap-3 px-3 py-2.5'
-          } ${
-            isActive
-              ? 'bg-sidebar-active text-white font-semibold before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-sm before:bg-brand-lime'
-              : 'text-sidebar-text hover:bg-sidebar-hover hover:text-white'
+          `relative group flex items-center rounded-xl font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed
+            ? 'justify-center w-11 h-10 mx-auto px-0'
+            : nested
+              ? 'gap-2.5 pl-3 pr-3 py-2 text-[13px]'
+              : 'gap-3 px-3 py-2.5 text-[13.5px]'
+          } ${isActive
+            ? 'trams-sidebar-active-item text-sidebar-text font-semibold'
+            : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/80 hover:border-white/[0.07] hover:text-sidebar-text'
           }`
         }
       >
         {({ isActive }) => (
           <>
             <Icon
-              className={`w-[17px] h-[17px] shrink-0 transition-colors ${
-                isActive ? 'text-brand-lime' : 'text-sidebar-muted group-hover:text-white'
-              }`}
+              className={`shrink-0 transition-colors duration-200 ${nested && !isCollapsed ? 'w-[15px] h-[15px]' : 'w-[17px] h-[17px]'
+                } ${isActive
+                  ? 'text-sidebar-active-icon'
+                  : 'text-sidebar-muted group-hover:text-sidebar-accent'
+                }`}
             />
             {!isCollapsed && (
               <span className="flex-1 leading-snug truncate">{t(label)}</span>
             )}
             {!isCollapsed && showErrorsBadge && (
-              <span className="px-1.5 py-0.5 rounded-full bg-orange text-white text-[10px] font-semibold leading-none tabular-nums">
+              <span className="px-1.5 py-0.5 rounded-full bg-orange text-white text-[10px] font-semibold leading-none tabular-nums shadow-sm">
                 {cachedErrorCount}
               </span>
             )}
             {isCollapsed && (
               <span
                 role="tooltip"
-                className="hidden lg:block pointer-events-none absolute left-full ml-2.5 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-md bg-sidebar-surface border border-sidebar-border px-2.5 py-1 text-xs font-medium text-white shadow-md opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity"
+                className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-xl bg-sidebar-surface/95 backdrop-blur-md border border-sidebar-accent/30 px-3 py-1.5 text-xs font-medium text-sidebar-text shadow-lg opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
               >
                 {t(label)}
               </span>
@@ -281,69 +281,74 @@ export const DashboardLayout: React.FC = () => {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div
-      className={`trams-sidebar-shell flex flex-col h-full bg-sidebar text-sidebar-text border-r border-sidebar-border transition-all duration-200 ${
-        isCollapsed ? 'w-[68px]' : 'w-60 max-w-[85vw]'
-      }`}
+      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${isCollapsed ? 'w-[74px]' : 'w-[244px] max-w-[84vw]'
+        }`}
     >
+      {/* Theme-Driven Sidebar Surface Backdrop */}
+      <div
+        className="trams-sidebar-panel pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      />
+
+      {/* Unified Sidebar Border Collapse/Expand Toggle */}
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        title={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+        aria-label={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
+        className="hidden lg:inline-flex items-center justify-center absolute -right-3.5 top-16 -translate-y-1/2 z-40 w-7 h-7 rounded-full bg-surface text-heading border border-line-strong shadow-md hover:bg-accent hover:text-accent-ink hover:border-accent hover:scale-105 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {isCollapsed ? (
+          <ChevronRight className="w-3.5 h-3.5" />
+        ) : (
+          <ChevronLeft className="w-3.5 h-3.5" />
+        )}
+      </button>
+
       {/* Brand Header */}
       <div
-        className={`relative h-[72px] flex items-center shrink-0 bg-[#12243B] border-b border-sidebar-border ${
-          isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3.5'
-        }`}
+        className={`trams-sidebar-header relative z-10 h-[70px] flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+          }`}
       >
         <Link
           to={ROUTES.DASHBOARD}
-          title={isCollapsed ? `${APP_NAME} ERP — Fleet & Accounts Management` : undefined}
-          aria-label={`${APP_NAME} ERP — Fleet & Accounts Management`}
-          className={`group/brand relative flex items-center min-w-0 rounded-lg transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C4F000] ${
-            isCollapsed ? 'justify-center p-1' : 'gap-3 flex-1 py-1 pr-1 hover:bg-white/[0.04]'
-          }`}
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-3 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
         >
-          <div
-            className={`rounded-full bg-white p-[3px] flex items-center justify-center border border-white/25 transition-colors duration-200 group-hover/brand:border-[#C4F000]/70 overflow-hidden shrink-0 ${
-              isCollapsed ? 'w-9 h-9' : 'w-10 h-10'
-            }`}
-          >
+          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
             <img
               src={LOGO_SRC}
               alt={`${APP_NAME} ${t('logo')}`}
-              className="w-full h-full object-contain rounded-full"
+              className="w-full h-full object-contain rounded-full select-none"
             />
           </div>
 
           {!isCollapsed && (
-            <div className="min-w-0 flex-1 flex flex-col justify-center">
-              <div className="flex items-center gap-2">
-                <span className="text-[18px] font-bold tracking-[0.06em] leading-none">
-                  <span className="text-[#C4F000]">{APP_NAME.slice(0, 1)}</span>
-                  <span className="text-white">{APP_NAME.slice(1)}</span>
-                </span>
-                <span className="inline-flex items-center px-1.5 py-[2.5px] rounded bg-[#C4F000]/15 border border-[#C4F000]/45 text-[#C4F000] text-[9.5px] font-bold tracking-[0.08em] uppercase leading-none shrink-0">
-                  ERP
-                </span>
-              </div>
-              <p className="mt-1 text-[10.5px] font-medium tracking-[0.01em] text-[#B8C5D6] leading-tight">
-                Fleet &amp; Accounts Management
-              </p>
+            <div className="min-w-0 flex-1 flex items-center">
+              <img
+                src={LOGO_WORDMARK_SRC}
+                alt={APP_NAME}
+                className="h-7 w-auto max-w-[144px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
+              />
             </div>
           )}
 
           {isCollapsed && (
             <span
               role="tooltip"
-              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-lg bg-[#12243B] border border-sidebar-border px-3 py-2 text-left shadow-lg opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100 transition-opacity duration-150"
+              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-xl bg-sidebar-surface/95 backdrop-blur-md border border-sidebar-accent/30 px-3 py-2 text-left shadow-lg opacity-0 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100 transition-opacity duration-150"
             >
-              <span className="flex items-center gap-1.5 text-xs font-bold leading-none">
+              <span className="flex items-center gap-1.5 text-xs font-bold leading-none text-sidebar-text">
                 <span>
-                  <span className="text-[#C4F000]">{APP_NAME.slice(0, 1)}</span>
-                  <span className="text-white">{APP_NAME.slice(1)}</span>
+                  <span className="text-sidebar-active-icon">{APP_NAME.slice(0, 1)}</span>
+                  <span>{APP_NAME.slice(1)}</span>
                 </span>
-                <span className="px-1.5 py-[2px] rounded bg-[#C4F000]/15 border border-[#C4F000]/45 text-[#C4F000] text-[9px] font-bold uppercase">
+                <span className="px-1.5 py-[2px] rounded bg-sidebar-active border border-sidebar-accent/35 text-sidebar-active-icon text-[9px] font-bold uppercase">
                   ERP
                 </span>
               </span>
-              <span className="mt-1 block text-[10.5px] font-medium text-[#B8C5D6] leading-none">
-                Fleet &amp; Accounts Management
+              <span className="mt-1 block text-[10.5px] font-medium text-sidebar-muted leading-none">
+                {t('NavShift System')}
               </span>
             </span>
           )}
@@ -353,7 +358,7 @@ export const DashboardLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-lg text-sidebar-muted hover:text-white hover:bg-sidebar-hover transition-colors shrink-0"
+            className="lg:hidden min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-xl text-sidebar-muted hover:text-sidebar-text hover:bg-sidebar-hover transition-colors"
             aria-label={t('Close navigation menu')}
           >
             <X className="w-4 h-4" />
@@ -362,14 +367,18 @@ export const DashboardLayout: React.FC = () => {
 
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-[#C4F000]/45 ${
-            isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
-          }`}
+          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-sidebar-accent/45 ${isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
+            }`}
         />
       </div>
 
-      {/* Accordion Navigation Links */}
-      <nav className="flex-1 px-2.5 py-4 space-y-1 overflow-y-auto overflow-x-visible no-scrollbar">
+      {/* Scrollable Navigation */}
+      <nav
+        className={`relative z-10 flex-1 py-3.5 ${isCollapsed
+          ? 'px-2 space-y-1 overflow-visible'
+          : 'px-3 space-y-1.5 overflow-y-auto trams-sidebar-scroll'
+          }`}
+      >
         {visibleDirectItems.map((item) => renderLeafLink(item, isCollapsed, false))}
 
         {visibleAccordions.map((group) => {
@@ -379,7 +388,7 @@ export const DashboardLayout: React.FC = () => {
 
           if (isCollapsed) {
             return (
-              <div key={group.id} className="pt-2 mt-2 border-t border-sidebar-border/60 space-y-1">
+              <div key={group.id} className="pt-2.5 mt-2.5 border-t border-white/[0.08] space-y-1">
                 {group.items.map((item) => renderLeafLink(item, true, false))}
               </div>
             );
@@ -391,50 +400,62 @@ export const DashboardLayout: React.FC = () => {
                 type="button"
                 onClick={() => toggleGroup(group.id)}
                 aria-expanded={isOpen}
-                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  hasActiveChild && !isOpen
-                    ? 'bg-sidebar-hover text-white'
-                    : 'text-sidebar-text hover:bg-sidebar-hover hover:text-white'
-                }`}
+                className={`group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${hasActiveChild
+                  ? 'bg-sidebar-hover/75 border-white/[0.08] text-sidebar-text'
+                  : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/65 hover:border-white/[0.06] hover:text-sidebar-text'
+                  }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <GroupIcon
-                    className={`w-[17px] h-[17px] shrink-0 ${
-                      hasActiveChild ? 'text-brand-lime' : 'text-sidebar-muted'
-                    }`}
+                    className={`w-[17px] h-[17px] shrink-0 transition-colors duration-200 ${hasActiveChild
+                      ? 'text-sidebar-active-icon'
+                      : 'text-sidebar-muted group-hover:text-sidebar-accent'
+                      }`}
                   />
                   <span className="truncate">{t(group.title)}</span>
                 </span>
                 <ChevronRight
-                  className={`w-3.5 h-3.5 shrink-0 text-sidebar-muted transition-transform duration-150 ${
-                    isOpen ? 'rotate-90 text-white' : ''
-                  }`}
+                  className={`w-3.5 h-3.5 shrink-0 text-sidebar-muted transition-transform duration-200 ${isOpen ? 'rotate-90 text-sidebar-accent' : 'group-hover:text-sidebar-text'
+                    }`}
                 />
               </button>
 
-              {isOpen && (
-                <div className="mt-0.5 space-y-0.5">
-                  {group.items.map((item) => renderLeafLink(item, false, true))}
+              <div
+                aria-hidden={!isOpen}
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100 mt-1 visible' : 'grid-rows-[0fr] opacity-0 pointer-events-none invisible'
+                  }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="ml-5 pl-2.5 py-0.5 space-y-0.5 border-l border-sidebar-accent/25">
+                    {group.items.map((item) => renderLeafLink(item, false, true))}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}
       </nav>
 
-      {/* Bottom Sign Out Link (Matching INDEXER Sidebar Footer) */}
-      <div className="px-2.5 py-3 border-t border-sidebar-border/70">
+      {/* Sidebar Footer */}
+      <div className="trams-sidebar-footer relative z-10 px-3 py-3 border-t shrink-0">
         <button
           type="button"
           onClick={() => void handleLogout()}
           title={isCollapsed ? t('Sign Out') : undefined}
           aria-label={t('Sign Out')}
-          className={`w-full flex items-center rounded-lg text-[13.5px] font-medium text-sidebar-text hover:bg-danger/90 hover:text-white transition-colors ${
-            isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
-          }`}
+          className={`group relative w-full flex items-center rounded-xl text-[13.5px] font-medium border border-transparent text-sidebar-muted hover:bg-danger/20 hover:border-danger/35 hover:text-sidebar-text transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed ? 'justify-center w-11 h-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
+            }`}
         >
-          <LogOut className="w-[17px] h-[17px] shrink-0 text-sidebar-muted group-hover:text-white" />
+          <LogOut className="w-[17px] h-[17px] shrink-0 text-sidebar-muted group-hover:text-danger-text transition-colors" />
           {!isCollapsed && <span>{t('Sign Out')}</span>}
+          {isCollapsed && (
+            <span
+              role="tooltip"
+              className="hidden lg:block pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap rounded-xl bg-sidebar-surface/95 backdrop-blur-md border border-sidebar-accent/30 px-3 py-1.5 text-xs font-medium text-sidebar-text shadow-lg opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
+            >
+              {t('Sign Out')}
+            </span>
+          )}
         </button>
       </div>
     </div>
@@ -455,14 +476,14 @@ export const DashboardLayout: React.FC = () => {
           aria-label={t('Navigation menu')}
           className="fixed inset-0 z-50 lg:hidden flex"
         >
-          <div className="fixed inset-0 bg-obsidian/65" onClick={() => setMobileOpen(false)} />
+          <div className="fixed inset-0 bg-obsidian/65 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
           <div className="relative z-10 h-full">{renderSidebar(false)}</div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean 2-Zone White Header Bar */}
+        {/* Clean 2-Zone Header Bar */}
         <header className="h-14 bg-surface border-b border-line px-3 sm:px-5 flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -472,20 +493,6 @@ export const DashboardLayout: React.FC = () => {
               aria-label={t('Open menu')}
             >
               <Menu className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              className="hidden lg:inline-flex w-8 h-8 items-center justify-center rounded-lg bg-accent-soft text-accent-text hover:bg-accent hover:text-white transition-colors shrink-0"
-              title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-              aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-            >
-              {collapsed ? (
-                <ChevronRight className="w-4 h-4" />
-              ) : (
-                <ChevronLeft className="w-4 h-4" />
-              )}
             </button>
 
             <div className="flex items-center gap-2 min-w-0">
@@ -506,7 +513,7 @@ export const DashboardLayout: React.FC = () => {
             {canAccessAny(['jobs']) && (
               <Link
                 to={ROUTES.JOBS}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent-soft text-accent-text hover:bg-accent hover:text-white transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent-soft text-accent-text hover:bg-accent hover:text-accent-ink transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('Jobs')}

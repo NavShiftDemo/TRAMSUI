@@ -139,6 +139,7 @@ interface CrudPanelProps<T> {
   useModuleHeader?: boolean;
   hideHeaderBar?: boolean;
   statusFilter?: {
+    label?: string;
     variant?: 'segmented' | 'badges';
     pills: StatusPillOption[];
     getKey?: (row: T) => string;
@@ -373,12 +374,17 @@ export function CrudPanel<T>({
     }
   };
 
+  const serializedExtraQuery = JSON.stringify(extraQuery);
+  const prevExtraQueryRef = useRef<string>(serializedExtraQuery);
+
   useEffect(() => {
+    if (prevExtraQueryRef.current === serializedExtraQuery) return;
+    prevExtraQueryRef.current = serializedExtraQuery;
     if (extraQuery) {
       resource.updateFilter(extraQuery);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(extraQuery)]);
+  }, [serializedExtraQuery]);
 
   const openCreate = () => {
     setEditing(null);
@@ -466,28 +472,31 @@ export function CrudPanel<T>({
 
     if (field.onAsyncEffect) {
       const currentSnapshot = snapshotForm ?? { ...formStateRef.current, [field.name]: processedVal };
-      void field.onAsyncEffect(processedVal, currentSnapshot, isEdit).then((result) => {
-        if (!result) return;
-        const latest = formStateRef.current;
-        if (String(latest[field.name] ?? '') !== String(processedVal ?? '')) {
-          return;
-        }
-        const patch = typeof result === 'function' ? result(latest) : result;
-        const patchedKeys = Object.keys(patch);
-        if (patchedKeys.length === 0) return;
-
-        setFormState((curr) => {
-          if (String(curr[field.name] ?? '') !== String(processedVal ?? '')) {
-            return curr;
+      void field
+        .onAsyncEffect(processedVal, currentSnapshot, isEdit)
+        .then((result) => {
+          if (!result) return;
+          const latest = formStateRef.current;
+          if (String(latest[field.name] ?? '') !== String(processedVal ?? '')) {
+            return;
           }
-          return { ...curr, ...patch };
-        });
-        setFieldErrors((prev) => {
-          const nextErrs = { ...prev };
-          patchedKeys.forEach((k) => delete nextErrs[k]);
-          return nextErrs;
-        });
-      });
+          const patch = typeof result === 'function' ? result(latest) : result;
+          const patchedKeys = Object.keys(patch);
+          if (patchedKeys.length === 0) return;
+
+          setFormState((curr) => {
+            if (String(curr[field.name] ?? '') !== String(processedVal ?? '')) {
+              return curr;
+            }
+            return { ...curr, ...patch };
+          });
+          setFieldErrors((prev) => {
+            const nextErrs = { ...prev };
+            patchedKeys.forEach((k) => delete nextErrs[k]);
+            return nextErrs;
+          });
+        })
+        .catch(() => undefined);
     }
   };
 
@@ -609,7 +618,12 @@ export function CrudPanel<T>({
       } else if (f.type === 'date') {
         payload[f.name] = toApiDateOnly(typeof val === 'string' ? val : undefined) ?? null;
       } else if (f.type === 'datetime') {
-        payload[f.name] = typeof val === 'string' && val ? new Date(val).toISOString() : null;
+        if (typeof val === 'string' && val) {
+          const parsed = new Date(val);
+          payload[f.name] = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+        } else {
+          payload[f.name] = null;
+        }
       } else if (f.type === 'checkbox') {
         payload[f.name] = Boolean(val);
       } else {
@@ -993,7 +1007,7 @@ export function CrudPanel<T>({
               <div className="p-4 sm:p-5 space-y-4">
                 {renderFormBody(formColumns)}
 
-                <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 pt-2">
                   <Button
                     type="button"
                     variant="secondary"
@@ -1124,6 +1138,7 @@ export function CrudPanel<T>({
         search={resource.search}
         searchPlaceholder={searchPlaceholder}
         onSearchChange={resource.handleSearchChange}
+        statusLabel={statusFilter?.label}
         statusPillVariant={statusFilter?.variant}
         statusPills={computedStatusPills}
         activeStatusKey={effectiveStatusKey}
