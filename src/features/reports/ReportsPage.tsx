@@ -258,17 +258,22 @@ export const ReportsPage: React.FC = () => {
               },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-financial-statement', filteredFinancialData?.items ?? [], [
-                { header: 'Job Key', value: (r) => r.jobKey },
-                { header: 'Date', value: (r) => formatDateTime(r.jobDate) },
-                { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
-                { header: 'Driver', value: (r) => r.driverName || '' },
-                { header: 'Job Amount', value: (r) => r.jobAmount },
-                { header: 'Waiting Charges', value: (r) => r.waitingCharges },
-                { header: 'Collected', value: (r) => r.collectedAmount },
-                { header: 'Balance', value: (r) => r.balanceAmount },
-                { header: 'Status', value: (r) => r.settlementStatus },
-              ])
+              exportRowsToCsv(
+                'trams-financial-statement',
+                filteredFinancialData?.items ?? [],
+                [
+                  { header: 'Job Key', value: (r) => r.jobKey },
+                  { header: 'Date', value: (r) => formatDateTime(r.jobDate) },
+                  { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+                  { header: 'Driver', value: (r) => r.driverName || '' },
+                  { header: 'Job Amount', value: (r) => r.jobAmount },
+                  { header: 'Waiting Charges', value: (r) => r.waitingCharges },
+                  { header: 'Collected', value: (r) => r.collectedAmount },
+                  { header: 'Balance', value: (r) => r.balanceAmount },
+                  { header: 'Status', value: (r) => r.settlementStatus },
+                ],
+                { startNumber: (Math.max(1, financial.pageNumber) - 1) * financial.pageSize + 1 }
+              )
             }
             exportDisabled={(filteredFinancialData?.items?.length ?? 0) === 0}
           />
@@ -387,15 +392,20 @@ export const ReportsPage: React.FC = () => {
               },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-vehicle-utilization-report', sortedVehiclesData?.items ?? [], [
-                { header: 'Vehicle Number', value: (r) => r.vehicleNumber },
-                { header: 'Model', value: (r) => r.modelName || '' },
-                { header: 'Jobs Count', value: (r) => r.jobsCount },
-                { header: 'Gross Revenue', value: (r) => r.totalJobRevenue },
-                { header: 'Expenses', value: (r) => r.totalExpenses },
-                { header: 'Services', value: (r) => r.maintenanceCount },
-                { header: 'Net Profit', value: (r) => r.netProfit },
-              ])
+              exportRowsToCsv(
+                'trams-vehicle-utilization-report',
+                sortedVehiclesData?.items ?? [],
+                [
+                  { header: 'Vehicle Number', value: (r) => r.vehicleNumber },
+                  { header: 'Model', value: (r) => r.modelName || '' },
+                  { header: 'Jobs Count', value: (r) => r.jobsCount },
+                  { header: 'Gross Revenue', value: (r) => r.totalJobRevenue },
+                  { header: 'Expenses', value: (r) => r.totalExpenses },
+                  { header: 'Services', value: (r) => r.maintenanceCount },
+                  { header: 'Net Profit', value: (r) => r.netProfit },
+                ],
+                { startNumber: (Math.max(1, vehicles.pageNumber) - 1) * vehicles.pageSize + 1 }
+              )
             }
             exportDisabled={(sortedVehiclesData?.items?.length ?? 0) === 0}
           />
@@ -507,16 +517,21 @@ export const ReportsPage: React.FC = () => {
               },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-driver-payroll-report', sortedDriversData?.items ?? [], [
-                { header: 'Driver Name', value: (r) => r.driverName },
-                { header: 'Phone', value: (r) => r.phoneNo },
-                { header: 'Pay Config', value: (r) => r.configuredSalary ?? '' },
-                { header: 'Completed Jobs', value: (r) => r.completedJobs },
-                { header: 'Earned Job Wages', value: (r) => r.totalEarnedWages },
-                { header: 'Paid Salary & Bonus', value: (r) => r.totalPaidSalaryAndBonuses },
-                { header: 'Incentives', value: (r) => r.totalIncentives },
-                { header: 'Fines / Withdrawals', value: (r) => r.totalDeductions },
-              ])
+              exportRowsToCsv(
+                'trams-driver-payroll-report',
+                sortedDriversData?.items ?? [],
+                [
+                  { header: 'Driver Name', value: (r) => r.driverName },
+                  { header: 'Phone', value: (r) => r.phoneNo },
+                  { header: 'Pay Config', value: (r) => r.configuredSalary ?? '' },
+                  { header: 'Completed Jobs', value: (r) => r.completedJobs },
+                  { header: 'Earned Job Wages', value: (r) => r.totalEarnedWages },
+                  { header: 'Paid Salary & Bonus', value: (r) => r.totalPaidSalaryAndBonuses },
+                  { header: 'Incentives', value: (r) => r.totalIncentives },
+                  { header: 'Fines / Withdrawals', value: (r) => r.totalDeductions },
+                ],
+                { startNumber: (Math.max(1, drivers.pageNumber) - 1) * drivers.pageSize + 1 }
+              )
             }
             exportDisabled={(sortedDriversData?.items?.length ?? 0) === 0}
           />

@@ -730,19 +730,27 @@ export const JobsPage: React.FC = () => {
               },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-jobs', sortedJobsData?.items ?? [], [
-                { header: 'Job Key', value: (r) => r.jobKey },
-                { header: 'Status', value: (r) => formatEnumLabel(r.jobStatusLabel, 'Scheduled') },
-                { header: 'Start Date', value: (r) => r.jobStartDate },
-                { header: 'End Date', value: (r) => r.jobEndDate || '' },
-                { header: 'Location', value: (r) => r.workLocation || '' },
-                { header: 'Vehicles', value: (r) => r.vehicleSummary || '' },
-                { header: 'Crew', value: (r) => r.crewSummary || '' },
-                { header: 'Client', value: (r) => r.customerName || `#${r.customerId}` },
-                { header: 'Work Subtotal', value: (r) => r.subtotalAmount },
-                { header: 'Waiting', value: (r) => r.additionalAmount },
-                { header: 'Total Amount', value: (r) => r.totalAmount },
-              ])
+              exportRowsToCsv(
+                'trams-jobs',
+                sortedJobsData?.items ?? [],
+                [
+                  { header: 'Job Key', value: (r) => r.jobKey },
+                  { header: 'Status', value: (r) => formatEnumLabel(r.jobStatusLabel, 'Scheduled') },
+                  { header: 'Start Date', value: (r) => r.jobStartDate },
+                  { header: 'End Date', value: (r) => r.jobEndDate || '' },
+                  { header: 'Location', value: (r) => r.workLocation || '' },
+                  { header: 'Vehicles', value: (r) => r.vehicleSummary || '' },
+                  { header: 'Crew', value: (r) => r.crewSummary || '' },
+                  { header: 'Client', value: (r) => r.customerName || `#${r.customerId}` },
+                  { header: 'Work Subtotal', value: (r) => r.subtotalAmount },
+                  { header: 'Waiting', value: (r) => r.additionalAmount },
+                  { header: 'Total Amount', value: (r) => r.totalAmount },
+                ],
+                {
+                  startNumber:
+                    (Math.max(1, jobsResource.pageNumber) - 1) * jobsResource.pageSize + 1,
+                }
+              )
             }
             exportDisabled={(sortedJobsData?.items?.length ?? 0) === 0}
             primaryAction={createJobButton}
@@ -891,23 +899,31 @@ export const JobsPage: React.FC = () => {
               },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-rate-cards', sortedRateCardsData?.items ?? [], [
-                { header: 'Rate Card', value: (r) => r.rateCardName },
-                { header: 'Client', value: (r) => r.customerName || '' },
-                { header: 'Vehicle Type', value: (r) => r.vehicleTypeName || '' },
-                { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
-                { header: 'Implement Master', value: (r) => r.implementationName || '' },
-                { header: 'Implement Asset', value: (r) => r.implementCode || '' },
+              exportRowsToCsv(
+                'trams-rate-cards',
+                sortedRateCardsData?.items ?? [],
+                [
+                  { header: 'Rate Card', value: (r) => r.rateCardName },
+                  { header: 'Client', value: (r) => r.customerName || '' },
+                  { header: 'Vehicle Type', value: (r) => r.vehicleTypeName || '' },
+                  { header: 'Vehicle', value: (r) => r.vehicleNumber || '' },
+                  { header: 'Implement Master', value: (r) => r.implementationName || '' },
+                  { header: 'Implement Asset', value: (r) => r.implementCode || '' },
+                  {
+                    header: 'Rates',
+                    value: (r) =>
+                      (r.items || [])
+                        .map((it) => `${formatEnumLabel(it.unitTypeLabel)}: ${it.unitRate}`)
+                        .join('; '),
+                  },
+                  { header: 'Waiting / Hr', value: (r) => r.waitingChargePerHour ?? '' },
+                  { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
+                ],
                 {
-                  header: 'Rates',
-                  value: (r) =>
-                    (r.items || [])
-                      .map((it) => `${formatEnumLabel(it.unitTypeLabel)}: ${it.unitRate}`)
-                      .join('; '),
-                },
-                { header: 'Waiting / Hr', value: (r) => r.waitingChargePerHour ?? '' },
-                { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
-              ])
+                  startNumber:
+                    (Math.max(1, rateCardsResource.pageNumber) - 1) * rateCardsResource.pageSize + 1,
+                }
+              )
             }
             exportDisabled={(sortedRateCardsData?.items?.length ?? 0) === 0}
             primaryAction={createRateCardButton}

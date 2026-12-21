@@ -70,52 +70,52 @@
 }
 
 /* ============================================================================
-   Theme 1: Corporate Blue
+   Theme 1: Copper Bronze (Warm Espresso & Burnt Copper)
    ============================================================================ */
 [data-theme='corporate-blue'] {
-  --trams-bg: 244 246 249; /* #F4F6F9 */
+  --trams-bg: 253 246 240; /* #FDF6F0 */
   --trams-surface: 255 255 255; /* #FFFFFF */
-  --trams-elevated: 248 250 252; /* #F8FAFC */
-  --trams-subtle: 238 242 247; /* #EEF2F7 */
-  --trams-table-header: 216 230 252; /* #D8E6FC */
-  --trams-table-sky: 216 230 252; /* #D8E6FC */
-  --trams-table-subtle: 241 245 250; /* #F1F5FA */
-  --trams-table-stripe: 249 251 253; /* #F9FBFD */
-  --trams-cancel-bg: 108 117 125; /* #6C757D */
+  --trams-elevated: 254 250 246; /* #FEFAF6 */
+  --trams-subtle: 249 239 229; /* #F9EFE5 */
+  --trams-table-header: 251 232 217; /* #FBE8D9 */
+  --trams-table-sky: 251 232 217; /* #FBE8D9 */
+  --trams-table-subtle: 253 245 238; /* #FDF5EE */
+  --trams-table-stripe: 254 251 248; /* #FEFBF8 */
+  --trams-cancel-bg: 120 105 95; /* #78695F */
 
-  --trams-sidebar: 22 52 92; /* #16345C */
-  --trams-sidebar-surface: 30 67 117; /* #1E4375 */
-  --trams-sidebar-deep: 22 52 92; /* #16345C */
-  --trams-sidebar-hover: 36 78 134; /* #244E86 */
-  --trams-sidebar-active: 41 88 150; /* #295896 */
-  --trams-sidebar-border: 47 93 153; /* #2F5D99 */
-  --trams-sidebar-text: 255 255 255; /* #FFFFFF */
-  --trams-sidebar-muted: 194 211 232; /* #C2D3E8 */
-  --trams-sidebar-accent: 96 165 250; /* #60A5FA */
-  --trams-sidebar-active-icon: 147 197 253; /* #93C5FD */
-  --trams-sidebar-active-bar-to: 52 120 246; /* #3478F6 */
+  --trams-sidebar: 51 27 18; /* #331B12 */
+  --trams-sidebar-surface: 71 38 26; /* #47261A */
+  --trams-sidebar-deep: 36 18 11; /* #24120B */
+  --trams-sidebar-hover: 84 46 32; /* #542E20 */
+  --trams-sidebar-active: 102 52 33; /* #663421 */
+  --trams-sidebar-border: 115 62 42; /* #733E2A */
+  --trams-sidebar-text: 255 250 246; /* #FFFAF6 */
+  --trams-sidebar-muted: 229 199 181; /* #E5C7B5 */
+  --trams-sidebar-accent: 251 146 60; /* #FB923C */
+  --trams-sidebar-active-icon: 253 186 116; /* #FDBA74 */
+  --trams-sidebar-active-bar-to: 234 88 12; /* #EA580C */
 
-  --trams-charcoal: 23 45 74; /* #172D4A */
-  --trams-obsidian: 11 22 39; /* #0B1627 */
+  --trams-charcoal: 59 35 24; /* #3B2318 */
+  --trams-obsidian: 33 17 10; /* #21110A */
 
-  --trams-heading: 23 45 74; /* #172D4A */
-  --trams-text: 38 52 73; /* #263449 */
-  --trams-text-secondary: 107 119 136; /* #6B7788 */
-  --trams-text-muted: 148 160 175; /* #94A0AF */
-  --trams-text-disabled: 170 178 189; /* #AAB2BD */
+  --trams-heading: 49 26 16; /* #311A10 */
+  --trams-text: 69 43 32; /* #452B20 */
+  --trams-text-secondary: 128 96 80; /* #806050 */
+  --trams-text-muted: 168 139 124; /* #A88B7C */
+  --trams-text-disabled: 194 172 160; /* #C2ACA0 */
 
-  --trams-border: 225 230 237; /* #E1E6ED */
-  --trams-border-strong: 203 213 225; /* #CBD5E1 */
+  --trams-border: 238 220 201; /* #EEDCC9 */
+  --trams-border-strong: 221 193 166; /* #DDC1A6 */
 
   --trams-input-bg: 255 255 255; /* #FFFFFF */
-  --trams-input-border: 213 220 230; /* #D5DCE6 */
+  --trams-input-border: 226 202 180; /* #E2CAB4 */
 
-  --trams-accent: 52 120 246; /* #3478F6 */
-  --trams-accent-hover: 37 99 235; /* #2563EB */
+  --trams-accent: 194 65 12; /* #C2410C */
+  --trams-accent-hover: 154 52 18; /* #9A3412 */
   --trams-accent-ink: 255 255 255; /* #FFFFFF */
-  --trams-accent-text: 37 99 235; /* #2563EB */
-  --trams-accent-soft: 239 245 255; /* #EFF5FF */
-  --trams-accent-border: 191 214 252; /* #BFD6FC */
+  --trams-accent-text: 154 52 18; /* #9A3412 */
+  --trams-accent-soft: 255 243 235; /* #FFF3EB */
+  --trams-accent-border: 253 203 168; /* #FDCBA8 */
 
   --trams-brand-lime: 196 240 0; /* #C4F000 */
   --trams-orange: 232 121 50; /* #E87932 */
@@ -123,16 +123,16 @@
 
   --trams-success: 41 151 100; /* #299764 */
   --trams-success-text: 30 118 77; /* #1E764D */
-  --trams-info: 52 120 246; /* #3478F6 */
+  --trams-info: 37 99 235; /* #2563EB */
   --trams-info-text: 29 78 216; /* #1D4ED8 */
   --trams-warning: 230 162 60; /* #E6A23C */
   --trams-warning-text: 148 93 10; /* #945D0A */
   --trams-danger: 217 76 76; /* #D94C4C */
   --trams-danger-text: 179 52 52; /* #B33434 */
 
-  --trams-shadow-card: 0 1px 2px rgba(22, 52, 92, 0.04);
-  --trams-shadow-card-hover: 0 2px 8px rgba(22, 52, 92, 0.08);
-  --trams-shadow-edge: rgba(22, 52, 92, 0.06);
+  --trams-shadow-card: 0 1px 2px rgba(51, 27, 18, 0.05);
+  --trams-shadow-card-hover: 0 2px 8px rgba(51, 27, 18, 0.09);
+  --trams-shadow-edge: rgba(51, 27, 18, 0.07);
 }
 
 /* ============================================================================
@@ -192,227 +192,231 @@
 }
 
 /* ============================================================================
-   Theme 3: Aurora Indigo
+   Theme 3: Royal Violet (Deep Aubergine & Vivid Violet)
    ============================================================================ */
 [data-theme='aurora-indigo'] {
-  --trams-bg: 245 245 252; /* #F5F5FC */
+  --trams-bg: 246 241 252; /* #F6F1FC */
   --trams-surface: 255 255 255; /* #FFFFFF */
-  --trams-elevated: 249 249 254; /* #F9F9FE */
-  --trams-subtle: 238 238 250; /* #EEEEFA */
-  --trams-table-header: 232 230 255; /* #E8E6FF */
-  --trams-table-sky: 232 230 255; /* #E8E6FF */
-  --trams-table-subtle: 243 242 252; /* #F3F2FC */
-  --trams-table-stripe: 250 250 255; /* #FAFAFF */
-  --trams-cancel-bg: 109 114 128;
+  --trams-elevated: 250 247 254; /* #FAF7FE */
+  --trams-subtle: 241 232 252; /* #F1E8FC */
+  --trams-table-header: 236 224 252; /* #ECE0FC */
+  --trams-table-sky: 236 224 252; /* #ECE0FC */
+  --trams-table-subtle: 245 239 253; /* #F5EFFD */
+  --trams-table-stripe: 251 248 255; /* #FBF8FF */
+  --trams-cancel-bg: 113 105 130;
 
-  --trams-sidebar: 37 35 75; /* #25234B */
-  --trams-sidebar-surface: 49 46 98; /* #312E62 */
-  --trams-sidebar-deep: 30 28 62; /* #1E1C3E */
-  --trams-sidebar-hover: 58 55 112; /* #3A3770 */
-  --trams-sidebar-active: 70 66 135; /* #464287 */
-  --trams-sidebar-border: 78 74 140; /* #4E4A8C */
-  --trams-sidebar-text: 248 250 252; /* #F8FAFC */
-  --trams-sidebar-muted: 191 190 226; /* #BFBEE2 */
-  --trams-sidebar-accent: 139 92 246; /* #8B5CF6 */
-  --trams-sidebar-active-icon: 196 181 253; /* #C4B5FD */
-  --trams-sidebar-active-bar-to: 99 91 255; /* #635BFF */
+  --trams-sidebar: 46 16 73; /* #2E1049 */
+  --trams-sidebar-surface: 62 24 97; /* #3E1861 */
+  --trams-sidebar-deep: 32 10 52; /* #200A34 */
+  --trams-sidebar-hover: 74 30 115; /* #4A1E73 */
+  --trams-sidebar-active: 88 36 135; /* #582487 */
+  --trams-sidebar-border: 102 44 153; /* #662C99 */
+  --trams-sidebar-text: 251 248 255; /* #FBF8FF */
+  --trams-sidebar-muted: 214 194 238; /* #D6C2EE */
+  --trams-sidebar-accent: 192 132 252; /* #C084FC */
+  --trams-sidebar-active-icon: 216 180 254; /* #D8B4FE */
+  --trams-sidebar-active-bar-to: 147 51 234; /* #9333EA */
 
-  --trams-charcoal: 41 50 75;
-  --trams-obsidian: 21 20 46;
+  --trams-charcoal: 46 26 71;
+  --trams-obsidian: 24 10 40;
 
-  --trams-heading: 30 33 66; /* #1E2142 */
-  --trams-text: 41 50 75; /* #29324B */
-  --trams-text-secondary: 102 108 136; /* #666C88 */
-  --trams-text-muted: 146 151 176;
-  --trams-text-disabled: 171 175 196;
+  --trams-heading: 42 18 68; /* #2A1244 */
+  --trams-text: 58 38 82; /* #3A2652 */
+  --trams-text-secondary: 114 96 138; /* #72608A */
+  --trams-text-muted: 156 140 176;
+  --trams-text-disabled: 184 172 200;
 
-  --trams-border: 228 229 241; /* #E4E5F1 */
-  --trams-border-strong: 203 206 227; /* #CBCEE3 */
+  --trams-border: 228 214 245; /* #E4D6F5 */
+  --trams-border-strong: 205 181 235; /* #CDB5EB */
 
   --trams-input-bg: 255 255 255;
-  --trams-input-border: 214 216 234;
+  --trams-input-border: 216 196 240;
 
-  --trams-accent: 99 91 255; /* #635BFF */
-  --trams-accent-hover: 82 73 245; /* #5249F5 */
+  --trams-accent: 147 51 234; /* #9333EA */
+  --trams-accent-hover: 126 34 206; /* #7E22CE */
   --trams-accent-ink: 255 255 255; /* #FFFFFF */
-  --trams-accent-text: 79 70 229; /* #4F46E5 */
-  --trams-accent-soft: 239 238 255; /* #EFEEFF */
-  --trams-accent-border: 199 196 255; /* #C7C4FF */
+  --trams-accent-text: 126 34 206; /* #7E22CE */
+  --trams-accent-soft: 245 237 255; /* #F5EDFF */
+  --trams-accent-border: 216 180 254; /* #D8B4FE */
 
-  --trams-info: 99 91 255;
-  --trams-info-text: 79 70 229;
+  --trams-info: 147 51 234; /* #9333EA */
+  --trams-info-text: 126 34 206; /* #7E22CE */
 
-  --trams-shadow-card: 0 1px 2px rgba(37, 35, 75, 0.04);
-  --trams-shadow-card-hover: 0 2px 8px rgba(37, 35, 75, 0.08);
-  --trams-shadow-edge: rgba(37, 35, 75, 0.06);
+  --trams-shadow-card: 0 1px 2px rgba(46, 16, 73, 0.05);
+  --trams-shadow-card-hover: 0 2px 8px rgba(46, 16, 73, 0.09);
+  --trams-shadow-edge: rgba(46, 16, 73, 0.07);
 }
 
 /* ============================================================================
-   Theme 4: Industrial Lime
+   Theme 4: Carbon Lime (Matte Onyx, Warm Stone & Electric Lime)
    ============================================================================ */
 [data-theme='industrial-lime'] {
-  --trams-bg: 244 246 245; /* #F4F6F5 */
+  --trams-bg: 246 245 238; /* #F6F5EE */
   --trams-surface: 255 255 255; /* #FFFFFF */
-  --trams-elevated: 248 250 249; /* #F8FAF9 */
-  --trams-subtle: 236 240 238; /* #ECF0EE */
-  --trams-table-header: 232 238 232; /* #E8EEE8 */
-  --trams-table-sky: 232 238 232; /* #E8EEE8 */
-  --trams-table-subtle: 241 245 243; /* #F1F5F3 */
-  --trams-table-stripe: 249 251 250; /* #F9FBFA */
-  --trams-cancel-bg: 92 104 112;
+  --trams-elevated: 250 249 244; /* #FAF9F4 */
+  --trams-subtle: 239 237 226; /* #EFEDE2 */
+  --trams-table-header: 234 232 218; /* #EAE8DA */
+  --trams-table-sky: 234 232 218; /* #EAE8DA */
+  --trams-table-subtle: 244 242 234; /* #F4F2EA */
+  --trams-table-stripe: 250 250 246; /* #FAFAF6 */
+  --trams-cancel-bg: 102 102 94;
 
-  --trams-sidebar: 23 28 32; /* #171C20 */
-  --trams-sidebar-surface: 36 43 48; /* #242B30 */
-  --trams-sidebar-deep: 23 28 32; /* #171C20 */
-  --trams-sidebar-hover: 42 50 56; /* #2A3238 */
-  --trams-sidebar-active: 49 59 66; /* #313B42 */
-  --trams-sidebar-border: 55 65 74; /* #37414A */
-  --trams-sidebar-text: 244 246 245; /* #F4F6F5 */
-  --trams-sidebar-muted: 173 183 190; /* #ADB7BE */
+  --trams-sidebar: 21 21 19; /* #151513 */
+  --trams-sidebar-surface: 35 35 31; /* #23231F */
+  --trams-sidebar-deep: 14 14 12; /* #0E0E0C */
+  --trams-sidebar-hover: 43 43 38; /* #2B2B26 */
+  --trams-sidebar-active: 50 51 42; /* #32332A */
+  --trams-sidebar-border: 62 63 54; /* #3E3F36 */
+  --trams-sidebar-text: 248 248 244; /* #F8F8F4 */
+  --trams-sidebar-muted: 184 185 174; /* #B8B9AE */
   --trams-sidebar-accent: 196 240 0; /* #C4F000 */
   --trams-sidebar-active-icon: 196 240 0; /* #C4F000 */
   --trams-sidebar-active-bar-to: 163 204 0; /* #A3CC00 */
 
-  --trams-charcoal: 36 43 48;
-  --trams-obsidian: 17 21 24;
+  --trams-charcoal: 35 35 31;
+  --trams-obsidian: 15 15 13;
 
-  --trams-heading: 23 28 32; /* #171C20 */
-  --trams-text: 38 50 56; /* #263238 */
-  --trams-text-secondary: 92 107 115; /* #5C6B73 */
-  --trams-text-muted: 138 151 158;
-  --trams-text-disabled: 165 176 181;
+  --trams-heading: 24 24 21; /* #181815 */
+  --trams-text: 46 47 41; /* #2E2F29 */
+  --trams-text-secondary: 104 105 94; /* #68695E */
+  --trams-text-muted: 148 148 136;
+  --trams-text-disabled: 178 178 168;
 
-  --trams-border: 220 226 223; /* #DCE2DF */
-  --trams-border-strong: 192 201 197; /* #C0C9C5 */
+  --trams-border: 226 223 207; /* #E2DFCF */
+  --trams-border-strong: 199 195 177; /* #C7C3B1 */
 
   --trams-input-bg: 255 255 255;
-  --trams-input-border: 205 213 209;
+  --trams-input-border: 212 208 190;
 
   --trams-accent: 196 240 0; /* #C4F000 */
-  --trams-accent-hover: 177 217 0; /* #B1D900 */
-  --trams-accent-ink: 23 28 32; /* #171C20 — crisp dark text on lime buttons */
-  --trams-accent-text: 63 82 0; /* #3F5200 — WCAG AAA on white & soft lime */
-  --trams-accent-soft: 243 250 214; /* #F3FAD6 */
-  --trams-accent-border: 200 222 104; /* #C8DE68 */
+  --trams-accent-hover: 175 217 0; /* #AFD900 */
+  --trams-accent-ink: 21 21 19; /* #151513 — crisp dark text on lime buttons */
+  --trams-accent-text: 77 94 0; /* #4D5E00 — WCAG AAA on white & soft lime */
+  --trams-accent-soft: 243 249 210; /* #F3F9D2 */
+  --trams-accent-border: 199 221 96; /* #C7DD60 */
 
   --trams-info: 37 99 235; /* #2563EB */
   --trams-info-text: 29 78 216; /* #1D4ED8 */
 
-  --trams-shadow-card: 0 1px 2px rgba(23, 28, 32, 0.04);
-  --trams-shadow-card-hover: 0 2px 8px rgba(23, 28, 32, 0.08);
-  --trams-shadow-edge: rgba(23, 28, 32, 0.06);
+  --trams-shadow-card: 0 1px 2px rgba(21, 21, 19, 0.04);
+  --trams-shadow-card-hover: 0 2px 8px rgba(21, 21, 19, 0.08);
+  --trams-shadow-edge: rgba(21, 21, 19, 0.06);
 }
 
 /* ============================================================================
-   Theme 5: Forest Green
+   Theme 5: Emerald Harvest (Tractor Green, Emerald & Fresh Mint)
    ============================================================================ */
 [data-theme='forest-green'] {
-  --trams-bg: 250 249 245; /* #FAF9F5 */
+  --trams-bg: 237 248 241; /* #EDF8F1 */
   --trams-surface: 255 255 255; /* #FFFFFF */
-  --trams-elevated: 246 246 240; /* #F6F6F0 */
-  --trams-subtle: 238 240 232; /* #EEF0E8 */
-  --trams-table-header: 231 236 225; /* #E7ECE1 */
-  --trams-table-sky: 231 236 225; /* #E7ECE1 */
-  --trams-table-subtle: 244 245 239; /* #F4F5EF */
-  --trams-table-stripe: 251 251 248; /* #FBFBF8 */
-  --trams-cancel-bg: 108 117 110;
+  --trams-elevated: 244 251 246; /* #F4FBF6 */
+  --trams-subtle: 226 243 232; /* #E2F3E8 */
+  --trams-table-header: 215 240 224; /* #D7F0E0 */
+  --trams-table-sky: 215 240 224; /* #D7F0E0 */
+  --trams-table-subtle: 235 248 239; /* #EBF8EF */
+  --trams-table-stripe: 247 253 249; /* #F7FDF9 */
+  --trams-cancel-bg: 94 112 100;
 
-  --trams-sidebar: 35 61 50; /* #233D32 */
-  --trams-sidebar-surface: 48 75 61; /* #304B3D */
-  --trams-sidebar-deep: 35 61 50; /* #233D32 */
-  --trams-sidebar-hover: 56 87 71; /* #385747 */
-  --trams-sidebar-active: 64 98 80; /* #406250 */
-  --trams-sidebar-border: 72 107 88; /* #486B58 */
-  --trams-sidebar-text: 250 249 245; /* #FAF9F5 */
-  --trams-sidebar-muted: 193 207 195; /* #C1CFC3 */
-  --trams-sidebar-accent: 168 184 154; /* #A8B89A */
-  --trams-sidebar-active-icon: 212 224 196; /* #D4E0C4 */
-  --trams-sidebar-active-bar-to: 138 159 124; /* #8A9F7C */
+  --trams-sidebar: 13 59 38; /* #0D3B26 */
+  --trams-sidebar-surface: 21 80 53; /* #155035 */
+  --trams-sidebar-deep: 9 42 27; /* #092A1B */
+  --trams-sidebar-hover: 24 94 62; /* #185E3E */
+  --trams-sidebar-active: 28 110 72; /* #1C6E48 */
+  --trams-sidebar-border: 34 125 82; /* #227D52 */
+  --trams-sidebar-text: 245 253 248; /* #F5FDF8 */
+  --trams-sidebar-muted: 184 224 198; /* #B8E0C6 */
+  --trams-sidebar-accent: 74 222 128; /* #4ADE80 */
+  --trams-sidebar-active-icon: 134 239 172; /* #86EFAC */
+  --trams-sidebar-active-bar-to: 22 163 74; /* #16A34A */
 
-  --trams-charcoal: 35 61 50;
-  --trams-obsidian: 21 38 30;
+  --trams-charcoal: 20 56 38;
+  --trams-obsidian: 9 34 22;
 
-  --trams-heading: 28 46 36; /* #1C2E24 */
-  --trams-text: 51 66 56; /* #334238 */
-  --trams-text-secondary: 94 110 100; /* #5E6E64 */
-  --trams-text-muted: 139 153 144;
-  --trams-text-disabled: 167 177 170;
+  --trams-heading: 15 48 31; /* #0F301F */
+  --trams-text: 31 66 47; /* #1F422F */
+  --trams-text-secondary: 79 117 95; /* #4F755F */
+  --trams-text-muted: 128 160 140;
+  --trams-text-disabled: 162 188 171;
 
-  --trams-border: 228 229 220; /* #E4E5DC */
-  --trams-border-strong: 202 206 193; /* #CACEC1 */
+  --trams-border: 205 230 213; /* #CDE6D5 */
+  --trams-border-strong: 167 211 182; /* #A7D3B6 */
 
   --trams-input-bg: 255 255 255;
-  --trams-input-border: 214 217 206;
+  --trams-input-border: 184 218 195;
 
-  --trams-accent: 82 107 80; /* #526B50 */
-  --trams-accent-hover: 67 89 65; /* #435941 */
+  --trams-accent: 21 128 61; /* #15803D */
+  --trams-accent-hover: 22 101 52; /* #166534 */
   --trams-accent-ink: 255 255 255; /* #FFFFFF */
-  --trams-accent-text: 58 82 56; /* #3A5238 */
-  --trams-accent-soft: 239 243 236; /* #EFF3EC */
-  --trams-accent-border: 197 211 188; /* #C5D3BC */
+  --trams-accent-text: 22 101 52; /* #166534 */
+  --trams-accent-soft: 232 248 238; /* #E8F8EE */
+  --trams-accent-border: 167 224 188; /* #A7E0BC */
 
-  --trams-info: 82 107 80;
-  --trams-info-text: 58 82 56;
+  --trams-info: 37 99 235; /* #2563EB */
+  --trams-info-text: 29 78 216; /* #1D4ED8 */
 
-  --trams-shadow-card: 0 1px 2px rgba(35, 61, 50, 0.04);
-  --trams-shadow-card-hover: 0 2px 8px rgba(35, 61, 50, 0.08);
-  --trams-shadow-edge: rgba(35, 61, 50, 0.06);
+  --trams-shadow-card: 0 1px 2px rgba(13, 59, 38, 0.05);
+  --trams-shadow-card-hover: 0 2px 8px rgba(13, 59, 38, 0.09);
+  --trams-shadow-edge: rgba(13, 59, 38, 0.07);
 }
 
 /* ============================================================================
-   Theme 6: Minimal Slate
+   Theme 6: Obsidian Gold (Dark Theme — Matte Obsidian & Amber Gold)
    ============================================================================ */
 [data-theme='minimal-slate'] {
-  --trams-bg: 248 250 252; /* #F8FAFC */
-  --trams-surface: 255 255 255; /* #FFFFFF */
-  --trams-elevated: 241 245 249; /* #F1F5F9 */
-  --trams-subtle: 226 232 240; /* #E2E8F0 */
-  --trams-table-header: 226 232 240; /* #E2E8F0 */
-  --trams-table-sky: 226 232 240; /* #E2E8F0 */
-  --trams-table-subtle: 241 245 249; /* #F1F5F9 */
-  --trams-table-stripe: 248 250 252; /* #F8FAFC */
-  --trams-cancel-bg: 100 116 139;
+  --trams-bg: 17 17 20; /* #111114 */
+  --trams-surface: 27 27 32; /* #1B1B20 */
+  --trams-elevated: 35 35 42; /* #23232A */
+  --trams-subtle: 43 43 52; /* #2B2B34 */
+  --trams-table-header: 33 31 28; /* #211F1C */
+  --trams-table-sky: 33 31 28; /* #211F1C */
+  --trams-table-subtle: 30 30 36; /* #1E1E24 */
+  --trams-table-stripe: 24 24 29; /* #18181D */
+  --trams-cancel-bg: 86 86 96; /* #565660 */
 
-  --trams-sidebar: 51 65 85; /* #334155 */
-  --trams-sidebar-surface: 63 76 96; /* #3F4C60 */
-  --trams-sidebar-deep: 51 65 85; /* #334155 */
-  --trams-sidebar-hover: 73 88 110; /* #49586E */
-  --trams-sidebar-active: 82 99 122; /* #52637A */
-  --trams-sidebar-border: 90 108 133; /* #5A6C85 */
-  --trams-sidebar-text: 248 250 252; /* #F8FAFC */
-  --trams-sidebar-muted: 203 213 225; /* #CBD5E1 */
-  --trams-sidebar-accent: 203 213 225; /* #CBD5E1 */
-  --trams-sidebar-active-icon: 255 255 255; /* #FFFFFF */
-  --trams-sidebar-active-bar-to: 148 163 184; /* #94A3B8 */
+  --trams-sidebar: 17 17 20; /* #111114 */
+  --trams-sidebar-surface: 27 27 32; /* #1B1B20 */
+  --trams-sidebar-deep: 10 10 12; /* #0A0A0C */
+  --trams-sidebar-hover: 37 37 44; /* #25252C */
+  --trams-sidebar-active: 54 43 24; /* #362B18 */
+  --trams-sidebar-border: 45 45 53; /* #2D2D35 */
+  --trams-sidebar-text: 248 248 250; /* #F8F8FA */
+  --trams-sidebar-muted: 168 168 179; /* #A8A8B3 */
+  --trams-sidebar-accent: 245 158 11; /* #F59E0B */
+  --trams-sidebar-active-icon: 251 191 36; /* #FBBF24 */
+  --trams-sidebar-active-bar-to: 217 119 6; /* #D97706 */
 
-  --trams-charcoal: 51 65 85;
-  --trams-obsidian: 15 23 42;
+  --trams-charcoal: 39 39 46;
+  --trams-obsidian: 10 10 12;
 
-  --trams-heading: 30 41 59; /* #1E293B */
-  --trams-text: 51 65 85; /* #334155 */
-  --trams-text-secondary: 100 116 139; /* #64748B */
-  --trams-text-muted: 148 163 184; /* #94A3B8 */
-  --trams-text-disabled: 182 192 206;
+  --trams-heading: 250 250 250; /* #FAFAFA */
+  --trams-text: 228 228 231; /* #E4E4E7 */
+  --trams-text-secondary: 161 161 170; /* #A1A1AA */
+  --trams-text-muted: 113 113 122; /* #71717A */
+  --trams-text-disabled: 82 82 91; /* #52525B */
 
-  --trams-border: 226 232 240; /* #E2E8F0 */
-  --trams-border-strong: 203 213 225; /* #CBD5E1 */
+  --trams-border: 45 45 53; /* #2D2D35 */
+  --trams-border-strong: 66 66 78; /* #42424E */
 
-  --trams-input-bg: 255 255 255;
-  --trams-input-border: 203 213 225;
+  --trams-input-bg: 22 22 27; /* #16161B */
+  --trams-input-border: 58 58 68; /* #3A3A44 */
 
-  --trams-accent: 100 116 139; /* #64748B */
-  --trams-accent-hover: 71 85 105; /* #475569 */
-  --trams-accent-ink: 255 255 255; /* #FFFFFF */
-  --trams-accent-text: 51 65 85; /* #334155 */
-  --trams-accent-soft: 241 245 249; /* #F1F5F9 */
-  --trams-accent-border: 203 213 225; /* #CBD5E1 */
+  --trams-accent: 245 158 11; /* #F59E0B */
+  --trams-accent-hover: 251 191 36; /* #FBBF24 */
+  --trams-accent-ink: 17 17 20; /* #111114 — crisp dark ink on gold buttons */
+  --trams-accent-text: 251 191 36; /* #FBBF24 */
+  --trams-accent-soft: 54 40 16; /* #362810 */
+  --trams-accent-border: 102 74 28; /* #664A1C */
 
-  --trams-info: 71 85 105;
-  --trams-info-text: 51 65 85;
+  --trams-orange-text: 251 169 116; /* #FBA974 */
+  --trams-success-text: 74 222 155; /* #4ADE9B */
+  --trams-info: 96 165 250; /* #60A5FA */
+  --trams-info-text: 147 197 253; /* #93C5FD */
+  --trams-warning-text: 251 191 92; /* #FBBF5C */
+  --trams-danger-text: 252 165 165; /* #FCA5A5 */
 
-  --trams-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --trams-shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.07);
-  --trams-shadow-edge: rgba(15, 23, 42, 0.06);
+  --trams-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --trams-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --trams-shadow-edge: rgba(0, 0, 0, 0.34);
 }
 
 /* ============================================================================
@@ -586,6 +590,7 @@
   }
 
   [data-theme='midnight-teal'],
+  [data-theme='minimal-slate'],
   [data-theme='dark'],
   [data-theme='midnight-indigo'],
   [data-theme='dark-obsidian'] {
@@ -597,7 +602,6 @@
   [data-theme='aurora-indigo'],
   [data-theme='industrial-lime'],
   [data-theme='forest-green'],
-  [data-theme='minimal-slate'],
   [data-theme='light'],
   [data-theme='corporate-slate'],
   [data-theme='ocean-teal'],
@@ -771,42 +775,72 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Aurora Indigo: soft restrained navigation gradient */
+/* Copper Bronze: warm espresso & burnt copper selection */
+[data-theme='corporate-blue'] .trams-sidebar-panel {
+  background:
+    radial-gradient(110% 45% at 15% 0%, rgba(251, 146, 60, 0.14) 0%, rgba(251, 146, 60, 0) 64%),
+    linear-gradient(178deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 56%, rgb(var(--trams-sidebar-deep)) 100%);
+}
+
+[data-theme='corporate-blue'] .trams-sidebar-active-item {
+  border-color: rgba(251, 146, 60, 0.34);
+  background: linear-gradient(
+    90deg,
+    rgba(194, 65, 12, 0.38) 0%,
+    rgba(251, 146, 60, 0.16) 100%
+  );
+}
+
+/* Royal Violet: deep aubergine & orchid violet navigation */
 [data-theme='aurora-indigo'] .trams-sidebar-panel {
   background:
-    radial-gradient(110% 45% at 15% 0%, rgba(139, 92, 246, 0.16) 0%, rgba(139, 92, 246, 0) 64%),
+    radial-gradient(110% 45% at 15% 0%, rgba(192, 132, 252, 0.18) 0%, rgba(192, 132, 252, 0) 64%),
     linear-gradient(178deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 56%, rgb(var(--trams-sidebar-deep)) 100%);
 }
 
 [data-theme='aurora-indigo'] .trams-sidebar-active-item {
-  border-color: rgba(139, 92, 246, 0.34);
+  border-color: rgba(192, 132, 252, 0.36);
   background: linear-gradient(
     90deg,
-    rgba(99, 91, 255, 0.34) 0%,
-    rgba(139, 92, 246, 0.18) 100%
+    rgba(147, 51, 234, 0.4) 0%,
+    rgba(192, 132, 252, 0.2) 100%
   );
 }
 
-/* Industrial Lime: selective lime highlight border on charcoal */
+/* Carbon Lime: selective electric lime highlight on matte onyx */
 [data-theme='industrial-lime'] .trams-sidebar-active-item {
-  border-color: rgba(196, 240, 0, 0.28);
+  border-color: rgba(196, 240, 0, 0.3);
   background: linear-gradient(
     90deg,
-    rgba(36, 43, 48, 0.98) 0%,
-    rgba(196, 240, 0, 0.11) 100%
+    rgba(35, 35, 31, 0.98) 0%,
+    rgba(196, 240, 0, 0.12) 100%
   );
 }
 
-/* Forest Green: soft sage highlight border on forest */
-[data-theme='forest-green'] .trams-sidebar-active-item {
-  border-color: rgba(168, 184, 154, 0.28);
-  background-color: rgb(var(--trams-sidebar-surface));
+/* Emerald Harvest: tractor green & fresh leaf highlight */
+[data-theme='forest-green'] .trams-sidebar-panel {
+  background:
+    radial-gradient(110% 45% at 15% 0%, rgba(74, 222, 128, 0.14) 0%, rgba(74, 222, 128, 0) 64%),
+    linear-gradient(178deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 56%, rgb(var(--trams-sidebar-deep)) 100%);
 }
 
-/* Minimal Slate: crisp distraction-free contrast */
+[data-theme='forest-green'] .trams-sidebar-active-item {
+  border-color: rgba(74, 222, 128, 0.32);
+  background: linear-gradient(
+    90deg,
+    rgba(21, 128, 61, 0.42) 0%,
+    rgba(74, 222, 128, 0.16) 100%
+  );
+}
+
+/* Obsidian Gold: matte dark obsidian with luminous amber-gold selection */
 [data-theme='minimal-slate'] .trams-sidebar-active-item {
-  border-color: rgba(203, 213, 225, 0.22);
-  background-color: rgb(var(--trams-sidebar-surface));
+  border-color: rgba(245, 158, 11, 0.34);
+  background: linear-gradient(
+    90deg,
+    rgba(35, 35, 42, 0.98) 0%,
+    rgba(245, 158, 11, 0.18) 100%
+  );
 }
 
 /* Midnight Teal: dark teal accent selection */

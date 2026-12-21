@@ -307,8 +307,10 @@ export function CrudPanel<T>({
 
   const handleExportCsv = useCallback(() => {
     if (!csvFilename || !csvColumns || csvColumns.length === 0) return;
-    exportRowsToCsv(csvFilename, processedTableData?.items ?? [], csvColumns);
-  }, [csvFilename, csvColumns, processedTableData]);
+    exportRowsToCsv(csvFilename, processedTableData?.items ?? [], csvColumns, {
+      startNumber: (Math.max(1, resource.pageNumber) - 1) * resource.pageSize + 1,
+    });
+  }, [csvFilename, csvColumns, processedTableData, resource.pageNumber, resource.pageSize]);
 
   const draftAllowedKeys = useMemo(() => {
     const names = fields

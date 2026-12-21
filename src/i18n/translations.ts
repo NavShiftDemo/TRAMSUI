@@ -73,11 +73,14 @@ export const UI_TRANSLATIONS: TranslationDict = {
   'Light': { en: 'Light', ta: 'ஒளி', hi: 'लाइट' },
   'Dark': { en: 'Dark', ta: 'இருள்', hi: 'डार्क' },
   'Corporate Blue': { en: 'Corporate Blue', ta: 'கார்ப்பரேட் நீலம்', hi: 'कॉर्पोरेट ब्लू' },
+  'Copper Bronze': { en: 'Copper Bronze', ta: 'செம்பு வெண்கலம்', hi: 'कॉपर ब्रॉन्ज़' },
   'Ocean Cyan': { en: 'Ocean Cyan', ta: 'கடல் சியான்', hi: 'ओशन सियान' },
   'Royal Indigo': { en: 'Royal Indigo', ta: 'ராயல் இண்டிகோ', hi: 'रॉयल इंडिगो' },
   'Carbon Lime': { en: 'Carbon Lime', ta: 'கார்பன் லைம்', hi: 'कार्बन लाइम' },
   'Forest Green': { en: 'Forest Green', ta: 'வனப் பச்சை', hi: 'फ़ॉरेस्ट ग्रीन' },
+  'Emerald Harvest': { en: 'Emerald Harvest', ta: 'மரகத அறுவடை', hi: 'एमरल्ड हार्वेस्ट' },
   'Cool Slate': { en: 'Cool Slate', ta: 'கூல் ஸ்லேட்', hi: 'कूल स्लेट' },
+  'Obsidian Gold': { en: 'Obsidian Gold', ta: 'கருங்கல் தங்கம்', hi: 'ओब्सीडियन गोल्ड' },
   'Midnight Teal': { en: 'Midnight Teal', ta: 'மிட்நைட் டீல்', hi: 'मिडनाइट टील' },
   'Glass Curve': { en: 'Glass Curve', ta: 'கிளாஸ் கர்வ்', hi: 'ग्लास कर्व' },
   'Aurora Indigo': { en: 'Aurora Indigo', ta: 'அரோரா இண்டிகோ', hi: 'ऑरोरा इंडिगो' },
@@ -630,6 +633,7 @@ export const UI_TRANSLATIONS: TranslationDict = {
   'To date': { en: 'To date', ta: 'முடிவு தேதி', hi: 'अंतिम तिथि' },
 
   // Shared UI Chrome, Modals, DataTable & Validation
+  'S.No': { en: 'S.No', ta: 'வ.எண்', hi: 'क्र.सं.' },
   'page': { en: 'page', ta: 'பக்கம்', hi: 'पृष्ठ' },
   'First page': { en: 'First page', ta: 'முதல் பக்கம்', hi: 'पहला पृष्ठ' },
   'Previous page': { en: 'Previous page', ta: 'முந்தைய பக்கம்', hi: 'पिछला पृष्ठ' },

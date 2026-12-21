@@ -61,15 +61,20 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
           { key: String(AuditActionType.DELETE), label: 'DELETE', tone: 'red' },
         ]}
         onExport={() =>
-          exportRowsToCsv('trams-data-audits', filteredAudits?.items ?? [], [
-            { header: 'Tenant', value: (r) => (r.tenantId && r.tenantId > 0 ? `#${r.tenantId}` : 'Global') },
-            { header: 'Table', value: (r) => r.tableName },
-            { header: 'Record ID', value: (r) => r.recordId },
-            { header: 'Action', value: (r) => r.actionLabel || AuditActionType[r.action] },
-            { header: 'Changed Columns', value: (r) => r.changedColumns || '' },
-            { header: 'User ID', value: (r) => r.userId ?? 'System' },
-            { header: 'Timestamp', value: (r) => formatDateTime(r.timestamp) },
-          ])
+          exportRowsToCsv(
+            'trams-data-audits',
+            filteredAudits?.items ?? [],
+            [
+              { header: 'Tenant', value: (r) => (r.tenantId && r.tenantId > 0 ? `#${r.tenantId}` : 'Global') },
+              { header: 'Table', value: (r) => r.tableName },
+              { header: 'Record ID', value: (r) => r.recordId },
+              { header: 'Action', value: (r) => r.actionLabel || AuditActionType[r.action] },
+              { header: 'Changed Columns', value: (r) => r.changedColumns || '' },
+              { header: 'User ID', value: (r) => r.userId ?? 'System' },
+              { header: 'Timestamp', value: (r) => formatDateTime(r.timestamp) },
+            ],
+            { startNumber: (Math.max(1, audits.pageNumber) - 1) * audits.pageSize + 1 }
+          )
         }
         exportDisabled={(filteredAudits?.items?.length ?? 0) === 0}
       />
@@ -225,14 +230,19 @@ export const AuditLogsPage: React.FC = () => {
               { key: 'ui', label: 'UI' },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-error-logs', filteredErrors?.items ?? [], [
-                { header: 'Source', value: (r) => r.source || 'API' },
-                { header: 'Status', value: (r) => r.statusCode ?? '' },
-                { header: 'Method', value: (r) => r.httpMethodLabel || '' },
-                { header: 'Path', value: (r) => r.requestPath || '' },
-                { header: 'Message', value: (r) => r.errorMessage || '' },
-                { header: 'Occurred At', value: (r) => formatDateTime(r.createdAt) },
-              ])
+              exportRowsToCsv(
+                'trams-error-logs',
+                filteredErrors?.items ?? [],
+                [
+                  { header: 'Source', value: (r) => r.source || 'API' },
+                  { header: 'Status', value: (r) => r.statusCode ?? '' },
+                  { header: 'Method', value: (r) => r.httpMethodLabel || '' },
+                  { header: 'Path', value: (r) => r.requestPath || '' },
+                  { header: 'Message', value: (r) => r.errorMessage || '' },
+                  { header: 'Occurred At', value: (r) => formatDateTime(r.createdAt) },
+                ],
+                { startNumber: (Math.max(1, errorLogs.pageNumber) - 1) * errorLogs.pageSize + 1 }
+              )
             }
             exportDisabled={(filteredErrors?.items?.length ?? 0) === 0}
           />
@@ -328,13 +338,18 @@ export const AuditLogsPage: React.FC = () => {
               { key: String(EventType.LOGOUT), label: 'LOGOUT', tone: 'blue' },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-login-history', filteredLogins?.items ?? [], [
-                { header: 'User', value: (r) => r.userName || r.userEmail || `User #${r.userId ?? 'Unknown'}` },
-                { header: 'Event', value: (r) => r.eventTypeLabel || EventType[r.eventType] },
-                { header: 'IP Address', value: (r) => r.ipAddress || '' },
-                { header: 'Device / Agent', value: (r) => r.deviceInfo || '' },
-                { header: 'Event Time', value: (r) => formatDateTime(r.eventTime) },
-              ])
+              exportRowsToCsv(
+                'trams-login-history',
+                filteredLogins?.items ?? [],
+                [
+                  { header: 'User', value: (r) => r.userName || r.userEmail || `User #${r.userId ?? 'Unknown'}` },
+                  { header: 'Event', value: (r) => r.eventTypeLabel || EventType[r.eventType] },
+                  { header: 'IP Address', value: (r) => r.ipAddress || '' },
+                  { header: 'Device / Agent', value: (r) => r.deviceInfo || '' },
+                  { header: 'Event Time', value: (r) => formatDateTime(r.eventTime) },
+                ],
+                { startNumber: (Math.max(1, logins.pageNumber) - 1) * logins.pageSize + 1 }
+              )
             }
             exportDisabled={(filteredLogins?.items?.length ?? 0) === 0}
           />
@@ -377,10 +392,15 @@ export const AuditLogsPage: React.FC = () => {
             searchPlaceholder="Search table name..."
             onSearchChange={tables.handleSearchChange}
             onExport={() =>
-              exportRowsToCsv('trams-table-catalog', tables.data?.items ?? [], [
-                { header: 'ID', value: (r) => r.tableListId },
-                { header: 'PostgreSQL Table Name', value: (r) => r.tableName },
-              ])
+              exportRowsToCsv(
+                'trams-table-catalog',
+                tables.data?.items ?? [],
+                [
+                  { header: 'ID', value: (r) => r.tableListId },
+                  { header: 'PostgreSQL Table Name', value: (r) => r.tableName },
+                ],
+                { startNumber: (Math.max(1, tables.pageNumber) - 1) * tables.pageSize + 1 }
+              )
             }
             exportDisabled={(tables.data?.items?.length ?? 0) === 0}
           />
