@@ -25,6 +25,7 @@ import {
   extractErrorMessage,
   formatCurrency,
   formatVehicleNumberInput,
+  getAssetStatusBadgeColor,
   parseApiDateMs,
   validateCurrencyAmount,
   validateIndianVehicleNumber,
@@ -185,7 +186,7 @@ export const VehiclesPage: React.FC = () => {
   };
 
   const masterBadge = (status: VehicleMasterStatus) => (
-    <Badge color={status === VehicleMasterStatus.Active ? 'green' : 'slate'}>
+    <Badge color={status === VehicleMasterStatus.Active ? 'green' : 'red'}>
       {status === VehicleMasterStatus.Active ? 'Active' : status === VehicleMasterStatus.Inactive ? 'Inactive' : 'Deleted'}
     </Badge>
   );
@@ -257,13 +258,7 @@ export const VehiclesPage: React.FC = () => {
               title={inspectedVehicle.vehicleNumber}
               subtitle={[inspectedVehicle.brandName, inspectedVehicle.modelName, inspectedVehicle.typeName].filter(Boolean).join(' • ') || t('Registered Asset')}
               statusText={inspectedVehicle.vehicleStatusLabel || AssetStatus[inspectedVehicle.vehicleStatus]}
-              statusColor={
-                inspectedVehicle.vehicleStatus === AssetStatus.Active || inspectedVehicle.vehicleStatus === AssetStatus.Available
-                  ? 'green'
-                  : inspectedVehicle.vehicleStatus === AssetStatus.Maintenance
-                    ? 'amber'
-                    : 'red'
-              }
+              statusColor={getAssetStatusBadgeColor(inspectedVehicle.vehicleStatus)}
               metaChips={[
                 { label: inspectedVehicle.ownershipTypeLabel || OwnerShipType[inspectedVehicle.ownershipType], icon: <Truck className="w-3 h-3 text-secondary" /> },
                 ...(inspectedVehicle.fuelName ? [{ label: inspectedVehicle.fuelName, icon: <Fuel className="w-3 h-3 text-secondary" /> }] : []),
@@ -339,9 +334,10 @@ export const VehiclesPage: React.FC = () => {
               pills: [
                 { key: 'all', label: 'All', tone: 'dark' },
                 { key: String(AssetStatus.Active), label: 'Active', tone: 'green' },
-                { key: String(AssetStatus.Available), label: 'Available', tone: 'blue' },
-                { key: String(AssetStatus.Assigned), label: 'Assigned', tone: 'amber' },
-                { key: String(AssetStatus.Maintenance), label: 'Maintenance', tone: 'red' },
+                { key: String(AssetStatus.Available), label: 'Available', tone: 'green' },
+                { key: String(AssetStatus.Assigned), label: 'Assigned', tone: 'blue' },
+                { key: String(AssetStatus.Maintenance), label: 'Maintenance', tone: 'amber' },
+                { key: String(AssetStatus.Inactive), label: 'Inactive', tone: 'red' },
               ],
             }}
             sortOptions={[
@@ -384,7 +380,7 @@ export const VehiclesPage: React.FC = () => {
               key: 'st',
               header: 'Status',
               render: (r) => (
-                <Badge color={r.vehicleStatus === AssetStatus.Active || r.vehicleStatus === AssetStatus.Available ? 'green' : r.vehicleStatus === AssetStatus.Maintenance ? 'amber' : 'slate'}>
+                <Badge color={getAssetStatusBadgeColor(r.vehicleStatus)}>
                   {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
                 </Badge>
               ),

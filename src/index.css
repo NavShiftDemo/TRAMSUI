@@ -3,6 +3,73 @@
 @tailwind utilities;
 
 /* ============================================================================
+   Global :root Defaults (Ocean Cyan + Shared Semantic Status Tokens)
+   Every [data-theme] block below inherits base status & brand tokens cleanly.
+   ============================================================================ */
+:root {
+  --trams-bg: 238 248 250; /* #EEF8FA */
+  --trams-surface: 255 255 255; /* #FFFFFF */
+  --trams-elevated: 244 251 253; /* #F4FBFD */
+  --trams-subtle: 226 243 247; /* #E2F3F7 */
+  --trams-table-header: 216 240 246; /* #D8F0F6 */
+  --trams-table-sky: 216 240 246; /* #D8F0F6 */
+  --trams-table-subtle: 237 248 251; /* #EDF8FB */
+  --trams-table-stripe: 247 252 253; /* #F7FCFD */
+  --trams-cancel-bg: 92 115 128;
+
+  --trams-sidebar: 11 46 62; /* #0B2E3E */
+  --trams-sidebar-surface: 18 65 86; /* #124156 */
+  --trams-sidebar-deep: 7 32 45; /* #07202D */
+  --trams-sidebar-hover: 22 78 103; /* #164E67 */
+  --trams-sidebar-active: 25 92 120; /* #195C78 */
+  --trams-sidebar-border: 30 96 125; /* #1E607D */
+  --trams-sidebar-text: 244 251 254; /* #F4FBFE */
+  --trams-sidebar-muted: 167 208 223; /* #A7D0DF */
+  --trams-sidebar-accent: 34 211 238; /* #22D3EE */
+  --trams-sidebar-active-icon: 103 232 249; /* #67E8F9 */
+  --trams-sidebar-active-bar-to: 6 182 212; /* #06B6D4 */
+
+  --trams-charcoal: 18 65 86;
+  --trams-obsidian: 7 32 45;
+
+  --trams-heading: 15 50 66; /* #0F3242 */
+  --trams-text: 30 58 74; /* #1E3A4A */
+  --trams-text-secondary: 77 110 126; /* #4D6E7E */
+  --trams-text-muted: 123 153 166;
+  --trams-text-disabled: 159 183 194;
+
+  --trams-border: 212 232 239; /* #D4E8EF */
+  --trams-border-strong: 178 212 224; /* #B2D4E0 */
+
+  --trams-input-bg: 255 255 255;
+  --trams-input-border: 196 222 232;
+
+  --trams-accent: 8 145 178; /* #0891B2 */
+  --trams-accent-hover: 14 116 144; /* #0E7490 */
+  --trams-accent-ink: 255 255 255; /* #FFFFFF */
+  --trams-accent-text: 14 116 144; /* #0E7490 */
+  --trams-accent-soft: 236 254 255; /* #ECFEFF */
+  --trams-accent-border: 165 243 252; /* #A5F3FC */
+
+  --trams-brand-lime: 196 240 0; /* #C4F000 */
+  --trams-orange: 232 121 50; /* #E87932 */
+  --trams-orange-text: 181 79 21; /* #B54F15 */
+
+  --trams-success: 41 151 100; /* #299764 */
+  --trams-success-text: 30 118 77; /* #1E764D */
+  --trams-info: 8 145 178; /* #0891B2 */
+  --trams-info-text: 14 116 144; /* #0E7490 */
+  --trams-warning: 230 162 60; /* #E6A23C */
+  --trams-warning-text: 148 93 10; /* #945D0A */
+  --trams-danger: 217 76 76; /* #D94C4C */
+  --trams-danger-text: 179 52 52; /* #B33434 */
+
+  --trams-shadow-card: 0 1px 2px rgba(11, 46, 62, 0.05);
+  --trams-shadow-card-hover: 0 2px 8px rgba(11, 46, 62, 0.09);
+  --trams-shadow-edge: rgba(11, 46, 62, 0.07);
+}
+
+/* ============================================================================
    Theme 1: Corporate Blue
    ============================================================================ */
 [data-theme='corporate-blue'] {
@@ -71,7 +138,6 @@
 /* ============================================================================
    Theme 2: Ocean Cyan (Default — Frosted Glass Sidebar)
    ============================================================================ */
-:root,
 [data-theme='glass-curve'] {
   --trams-bg: 238 248 250; /* #EEF8FA */
   --trams-surface: 255 255 255; /* #FFFFFF */
@@ -228,6 +294,9 @@
   --trams-accent-text: 63 82 0; /* #3F5200 — WCAG AAA on white & soft lime */
   --trams-accent-soft: 243 250 214; /* #F3FAD6 */
   --trams-accent-border: 200 222 104; /* #C8DE68 */
+
+  --trams-info: 37 99 235; /* #2563EB */
+  --trams-info-text: 29 78 216; /* #1D4ED8 */
 
   --trams-shadow-card: 0 1px 2px rgba(23, 28, 32, 0.04);
   --trams-shadow-card-hover: 0 2px 8px rgba(23, 28, 32, 0.08);
@@ -606,7 +675,7 @@
   border-bottom-right-radius: 26px;
   background: linear-gradient(180deg, rgb(var(--trams-sidebar)) 0%, rgb(var(--trams-sidebar-deep)) 100%);
   border-right: 1px solid rgb(var(--trams-sidebar-border));
-  box-shadow: 4px 0 18px -6px rgba(10, 19, 36, 0.18);
+  box-shadow: 4px 0 14px -6px rgba(10, 19, 36, 0.14);
 }
 
 .trams-sidebar-header {
@@ -649,7 +718,7 @@
     radial-gradient(90% 45% at 100% 100%, rgba(8, 145, 178, 0.16) 0%, rgba(8, 145, 178, 0) 68%),
     linear-gradient(174deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 48%, rgb(var(--trams-sidebar-deep)) 100%);
   box-shadow:
-    10px 0 30px -10px rgba(7, 32, 45, 0.36),
+    4px 0 16px -6px rgba(7, 32, 45, 0.2),
     inset -1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -662,7 +731,7 @@
     radial-gradient(90% 45% at 100% 100%, rgba(79, 140, 255, 0.1) 0%, rgba(79, 140, 255, 0) 68%),
     linear-gradient(174deg, rgb(var(--trams-sidebar-surface)) 0%, rgb(var(--trams-sidebar)) 46%, rgb(var(--trams-sidebar-deep)) 100%);
   box-shadow:
-    10px 0 30px -10px rgba(10, 19, 36, 0.34),
+    4px 0 16px -6px rgba(10, 19, 36, 0.18),
     inset -1px 0 0 rgba(255, 255, 255, 0.07);
 }
 

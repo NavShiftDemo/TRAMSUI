@@ -838,7 +838,7 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'menu', header: 'Menu', render: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
             { key: 'act', header: 'Action', render: (r) => <Badge color="blue">{r.actionName || `#${r.actionId}`}</Badge> },
-            { key: 'st', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             {

@@ -414,6 +414,16 @@ export const FinancialsPage: React.FC = () => {
           canEdit={canAction('salary_configs', 'Edit')}
           canDelete={canAction('salary_configs', 'Delete')}
           extraQuery={salaryExtraQuery}
+          statusFilter={{
+            variant: 'badges',
+            includeCounts: true,
+            getKey: (r) => (r.isActive ? 'active' : 'inactive'),
+            pills: [
+              { key: 'all', label: 'All', tone: 'dark' },
+              { key: 'active', label: 'Active', tone: 'green' },
+              { key: 'inactive', label: 'Inactive', tone: 'red' },
+            ],
+          }}
           filterSlots={[
             {
               key: 'crewRole',
@@ -492,6 +502,7 @@ export const FinancialsPage: React.FC = () => {
             { header: 'Default Bata', value: (r) => r.defaultBata ?? 0 },
             { header: 'Effective From', value: (r) => r.effectiveFrom },
             { header: 'Effective To', value: (r) => r.effectiveTo || '' },
+            { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
           ]}
           columns={[
             {
@@ -543,9 +554,13 @@ export const FinancialsPage: React.FC = () => {
                     {r.effectiveFrom} → {r.effectiveTo || '∞'}
                   </span>
                   {r.isTemporaryOverride && <Badge color="amber">Temp Override</Badge>}
-                  {!r.isActive && <Badge color="red">Inactive</Badge>}
                 </div>
               ),
+            },
+            {
+              key: 'st',
+              header: 'Status',
+              render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
             },
           ]}
           fields={[

@@ -105,6 +105,7 @@ export const JobsPage: React.FC = () => {
   const [rateFilterVehicleId, setRateFilterVehicleId] = useState('');
   const [rateFilterImplementMasterId, setRateFilterImplementMasterId] = useState('');
   const [rateFilterImplementId, setRateFilterImplementId] = useState('');
+  const [rateFilterStatus, setRateFilterStatus] = useState('');
   const [rateSortBy, setRateSortBy] = useState('nameAsc');
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
@@ -226,6 +227,7 @@ export const JobsPage: React.FC = () => {
     setRateFilterVehicleId('');
     setRateFilterImplementMasterId('');
     setRateFilterImplementId('');
+    setRateFilterStatus('');
   };
 
   const jobStats = useMemo(() => {
@@ -265,7 +267,12 @@ export const JobsPage: React.FC = () => {
 
   const sortedRateCardsData = useMemo(() => {
     if (!rateCardsResource.data) return null;
-    const items = [...rateCardsResource.data.items].sort((a, b) => {
+    const filtered = rateCardsResource.data.items.filter((rc) => {
+      if (rateFilterStatus === 'active') return rc.isActive;
+      if (rateFilterStatus === 'inactive') return !rc.isActive;
+      return true;
+    });
+    const items = [...filtered].sort((a, b) => {
       if (rateSortBy === 'waitDesc') {
         return Number(b.waitingChargePerHour || 0) - Number(a.waitingChargePerHour || 0);
       }
@@ -274,8 +281,19 @@ export const JobsPage: React.FC = () => {
       }
       return (a.rateCardName || '').localeCompare(b.rateCardName || '');
     });
+    if (rateFilterStatus) {
+      return {
+        ...rateCardsResource.data,
+        items,
+        totalCount: items.length,
+        totalPages: 1,
+        pageNumber: 1,
+        hasPreviousPage: false,
+        hasNextPage: false,
+      };
+    }
     return { ...rateCardsResource.data, items };
-  }, [rateCardsResource.data, rateSortBy]);
+  }, [rateCardsResource.data, rateSortBy, rateFilterStatus]);
 
   const allVehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.vehicleId, label: formatVehicleOptionLabel(v) })),
@@ -457,7 +475,7 @@ export const JobsPage: React.FC = () => {
     {
       key: 'act',
       header: 'Status',
-      render: (r) => <Badge color={r.isActive ? 'green' : 'slate'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+      render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
     },
   ];
 
@@ -789,7 +807,15 @@ export const JobsPage: React.FC = () => {
             search={rateCardsResource.search}
             searchPlaceholder="Search rate card name, vehicle, or implement..."
             onSearchChange={rateCardsResource.handleSearchChange}
+            statusLabel="Status"
             statusPillVariant="badges"
+            activeStatusKey={rateFilterStatus}
+            onStatusChange={setRateFilterStatus}
+            statusPills={[
+              { key: '', label: 'All', tone: 'dark' },
+              { key: 'active', label: 'Active', tone: 'green' },
+              { key: 'inactive', label: 'Inactive', tone: 'red' },
+            ]}
             sortValue={rateSortBy}
             onSortChange={setRateSortBy}
             sortOptions={[

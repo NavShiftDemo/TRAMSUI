@@ -296,7 +296,7 @@ export const DashboardLayout: React.FC = () => {
         onClick={() => setCollapsed((c) => !c)}
         title={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
         aria-label={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-        className="hidden lg:inline-flex items-center justify-center absolute -right-3.5 top-16 -translate-y-1/2 z-40 w-7 h-7 rounded-full bg-surface text-heading border border-line-strong shadow-md hover:bg-accent hover:text-accent-ink hover:border-accent hover:scale-105 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="hidden lg:inline-flex items-center justify-center absolute -right-3.5 top-14 -translate-y-1/2 z-40 w-7 h-7 rounded-full bg-surface text-heading border border-line-strong shadow-md hover:bg-accent hover:text-accent-ink hover:border-accent hover:scale-105 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {isCollapsed ? (
           <ChevronRight className="w-3.5 h-3.5" />
@@ -307,15 +307,15 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Brand Header */}
       <div
-        className={`trams-sidebar-header relative z-10 h-[70px] flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+        className={`trams-sidebar-header relative z-10 h-14 flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
           }`}
       >
         <Link
           to={ROUTES.DASHBOARD}
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-3 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
+          className="flex items-center gap-2.5 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
         >
-          <div className="w-9 h-9 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
+          <div className="w-8 h-8 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
             <img
               src={LOGO_SRC}
               alt={`${APP_NAME} ${t('logo')}`}
@@ -328,7 +328,7 @@ export const DashboardLayout: React.FC = () => {
               <img
                 src={LOGO_WORDMARK_SRC}
                 alt={APP_NAME}
-                className="h-7 w-auto max-w-[144px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
+                className="h-6 w-auto max-w-[136px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
               />
             </div>
           )}
@@ -483,8 +483,8 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean 2-Zone Header Bar */}
-        <header className="h-14 bg-surface border-b border-line px-3 sm:px-5 flex items-center justify-between gap-3 sticky top-0 z-20">
+        {/* Clean 2-Zone Header Bar (overlaps 28px underneath sidebar's 26px corner curve on desktop) */}
+        <header className="h-14 bg-surface border-b border-line px-3 sm:px-5 lg:-ml-[28px] lg:pl-[48px] flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"

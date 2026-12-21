@@ -37,7 +37,7 @@ import {
   VehicleDto,
   VehicleMaintenanceRecordDto,
 } from '@/types';
-import { extractErrorMessage, formatCurrency, formatDateTime } from '@/utils';
+import { extractErrorMessage, formatCurrency, formatDateTime, getAssetStatusBadgeColor } from '@/utils';
 import { useAuth, usePaginatedResource, useTranslation } from '@/hooks';
 import { useToastStore } from '@/store';
 import { ExpenseDonutChart } from './components/ExpenseDonutChart';
@@ -185,16 +185,11 @@ export const DashboardPage: React.FC = () => {
     {
       key: 'status',
       header: 'Status',
-      render: (r) => {
-        const isHealthy =
-          r.vehicleStatus === AssetStatus.Active || r.vehicleStatus === AssetStatus.Available;
-        const isMaintenance = r.vehicleStatus === AssetStatus.Maintenance;
-        return (
-          <Badge color={isHealthy ? 'green' : isMaintenance ? 'amber' : 'red'}>
-            {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
-          </Badge>
-        );
-      },
+      render: (r) => (
+        <Badge color={getAssetStatusBadgeColor(r.vehicleStatus)}>
+          {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
+        </Badge>
+      ),
     },
   ];
 
