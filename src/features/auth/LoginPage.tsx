@@ -55,16 +55,14 @@ export const LoginPage: React.FC = () => {
     <SmokeLogin
       brand={APP_NAME}
       brandSubtitle={APP_FULL_NAME}
-      headline="Operate every asset. Scale with"
-      headlineAccent="precision."
-      heroDescription="Manage your fleet, machinery, drivers, maintenance and financial operations from one unified platform."
+      headline="Vehicle Operations & Accounts,"
+      headlineAccent="Unified."
       title="Welcome back"
-      subtitle="Sign in with your organization credentials to manage assets and dispatch."
+      subtitle="Sign in with your account credentials to continue."
       error={error}
       onSubmit={handleLogin}
       forgotPasswordHref={ROUTES.FORGOT_PASSWORD}
       signUpHref={ROUTES.REGISTER}
-      footer={<span>Secured with JWT Bearer Auth &amp; Role-Based Access Control</span>}
     />
   );
 };
