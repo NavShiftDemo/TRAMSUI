@@ -7,6 +7,7 @@ import {
   accountNumbersService,
   amountTalliesService,
   implementAssetsService,
+  rolesService,
   salaryConfigsService,
   usersService,
   vehiclesService,
@@ -15,9 +16,9 @@ import {
 import {
   AccountNumberDto,
   AmountTallyDto,
-  CrewRoleType,
   ImplementAssetDto,
   MonthlyPayrollSummaryDto,
+  RoleDto,
   SalaryBasisType,
   SalaryConfigDto,
   TransactionType,
@@ -26,6 +27,11 @@ import {
   VehicleDto,
   VehicleTypeDto,
 } from '@/types';
+import {
+  buildCrewRoleOptions,
+  buildRoleNameMap,
+  resolveDefaultCrewRoleId,
+} from '../jobs/jobOptions';
 import { usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
@@ -64,14 +70,6 @@ const txTypeOptions = [
   { value: TransactionType.Other, label: 'Other' },
 ];
 
-const crewRoleOptions = [
-  { value: CrewRoleType.Driver, label: 'Driver' },
-  { value: CrewRoleType.Operator, label: 'Operator' },
-  { value: CrewRoleType.Helper, label: 'Helper' },
-  { value: CrewRoleType.Conductor, label: 'Conductor' },
-  { value: CrewRoleType.Loader_Unloader, label: 'Loader / Unloader' },
-];
-
 const salaryBasisOptions = [
   { value: SalaryBasisType.Monthly_Fixed, label: 'Monthly Fixed' },
   { value: SalaryBasisType.Daily_Wage, label: 'Daily Wage' },
@@ -105,6 +103,7 @@ export const FinancialsPage: React.FC = () => {
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
 
   const [users, setUsers] = useState<UserDto[]>([]);
+  const [roles, setRoles] = useState<RoleDto[]>([]);
   const [vehicles, setVehicles] = useState<VehicleDto[]>([]);
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
@@ -161,12 +160,14 @@ export const FinancialsPage: React.FC = () => {
     let active = true;
     void Promise.allSettled([
       getOrFetch('lookup:users', () => usersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
+      getOrFetch('lookup:roles', () => rolesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
       getOrFetch('lookup:implements', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)),
-    ]).then(([uRes, vRes, vtRes, implRes]) => {
+    ]).then(([uRes, rRes, vRes, vtRes, implRes]) => {
       if (!active) return;
       if (uRes.status === 'fulfilled') setUsers(uRes.value);
+      if (rRes.status === 'fulfilled') setRoles(rRes.value);
       if (vRes.status === 'fulfilled') setVehicles(vRes.value);
       if (vtRes.status === 'fulfilled') setVehicleTypes(vtRes.value);
       if (implRes.status === 'fulfilled') setImplementsList(implRes.value);
@@ -186,9 +187,13 @@ export const FinancialsPage: React.FC = () => {
     };
   }, [getOrFetch, loadUnsettledCrew]);
 
+  const crewRoleOptions = useMemo(() => buildCrewRoleOptions(roles), [roles]);
+  const defaultCrewRoleId = useMemo(() => resolveDefaultCrewRoleId(roles), [roles]);
+  const roleNameMap = useMemo(() => buildRoleNameMap(roles), [roles]);
+
   const salaryExtraQuery = useMemo(() => {
     const q: Record<string, string | number | boolean> = {};
-    if (filterCrewRole) q.crewRoleType = Number(filterCrewRole);
+    if (filterCrewRole) q.roleId = Number(filterCrewRole);
     if (filterSalaryBasis) q.salaryBasis = Number(filterSalaryBasis);
     if (filterOverrideMode === 'true') q.isTemporaryOverride = true;
     if (filterOverrideMode === 'false') q.isTemporaryOverride = false;
@@ -328,7 +333,9 @@ export const FinancialsPage: React.FC = () => {
                     <span className="font-mono font-semibold text-ink">{r.jobKey}</span>
                     <span className="text-secondary">
                       {r.vehicleNumber ? ` • ${r.vehicleNumber}` : ''}
-                      {r.crewRoleLabel ? ` (${formatEnumLabel(r.crewRoleLabel)})` : ''}
+                      {r.crewRoleLabel || (r.roleId ? roleNameMap.get(r.roleId) : '')
+                        ? ` (${r.crewRoleLabel || roleNameMap.get(r.roleId!)})`
+                        : ''}
                     </span>
                   </div>
                 ) : (
@@ -358,7 +365,7 @@ export const FinancialsPage: React.FC = () => {
               placeholder: unsettledCrew.length > 0 ? 'Select a job crew wage entry to settle...' : 'No pending unsettled job wages',
               options: unsettledCrew.map((c) => ({
                 value: c.jobCrewId,
-                label: `${c.jobKey} • ${c.userName || `#${c.userId}`} (${formatEnumLabel(c.crewRoleTypeLabel || CrewRoleType[c.crewRoleType])}) • ${c.workDate} — ${formatCurrency(c.totalPayable)}`,
+                label: `${c.jobKey} • ${c.userName || `#${c.userId}`} (${c.roleName || roleNameMap.get(c.roleId) || '-'}) • ${c.workDate} — ${formatCurrency(c.totalPayable)}`,
               })),
               onChangeEffect: (nextVal) => {
                 if (!nextVal) return {};
@@ -496,7 +503,7 @@ export const FinancialsPage: React.FC = () => {
           csvColumns={[
             { header: 'Staff', value: (r) => r.userName || 'Fleet Default' },
             { header: 'Scope', value: (r) => r.vehicleNumber || r.vehicleTypeName || r.implementCode || 'All Vehicles' },
-            { header: 'Crew Role', value: (r) => formatEnumLabel(r.crewRoleTypeLabel || CrewRoleType[r.crewRoleType]) },
+            { header: 'Crew Role', value: (r) => r.roleName || roleNameMap.get(r.roleId) || '-' },
             { header: 'Pay Basis', value: (r) => formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis]) },
             { header: 'Amount', value: (r) => r.salaryAmount },
             { header: 'Default Bata', value: (r) => r.defaultBata ?? 0 },
@@ -523,7 +530,7 @@ export const FinancialsPage: React.FC = () => {
               key: 'role',
               header: 'Role',
               render: (r) => (
-                <Badge color="slate">{formatEnumLabel(r.crewRoleTypeLabel || CrewRoleType[r.crewRoleType])}</Badge>
+                <Badge color="slate">{r.roleName || roleNameMap.get(r.roleId) || '-'}</Badge>
               ),
             },
             {
@@ -574,13 +581,13 @@ export const FinancialsPage: React.FC = () => {
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
             {
-              name: 'crewRoleType',
+              name: 'roleId',
               label: 'Crew Role',
               type: 'select',
               numericSelect: true,
               required: true,
               clearable: false,
-              defaultValue: CrewRoleType.Driver,
+              defaultValue: defaultCrewRoleId,
               options: crewRoleOptions,
             },
             {

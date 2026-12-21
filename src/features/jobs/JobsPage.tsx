@@ -22,6 +22,7 @@ import {
   jobPaymentsService,
   jobsService,
   rateCardsService,
+  rolesService,
   usersService,
   vehiclesService,
   vehicleTypesService,
@@ -35,6 +36,7 @@ import {
   JobPaymentDto,
   JobStatusType,
   RateCardDto,
+  RoleDto,
   SettlementType,
   VehicleDto,
   VehicleTypeDto,
@@ -80,6 +82,7 @@ export const JobsPage: React.FC = () => {
   const [vehicleTypes, setVehicleTypes] = useState<VehicleTypeDto[]>([]);
   const [customers, setCustomers] = useState<CustomerDropdownDto[]>([]);
   const [crewCandidates, setCrewCandidates] = useState<CrewCandidateDropdownDto[]>([]);
+  const [roles, setRoles] = useState<RoleDto[]>([]);
   const [implementMasters, setImplementMasters] = useState<ImplementationMasterDto[]>([]);
   const [implementsList, setImplementsList] = useState<ImplementAssetDto[]>([]);
   const [jobsList, setJobsList] = useState<JobDto[]>([]);
@@ -119,11 +122,12 @@ export const JobsPage: React.FC = () => {
 
   const loadLookups = useCallback(async () => {
     try {
-      const [v, vt, c, crew, im, impl, j, rc] = await Promise.all([
+      const [v, vt, c, crew, rolesRes, im, impl, j, rc] = await Promise.all([
           getOrFetch('lookup:vehicles', () => vehiclesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleDto[]),
           getOrFetch('lookup:vehicleTypes', () => vehicleTypesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as VehicleTypeDto[]),
           getOrFetch('lookup:users:customers', () => jobsService.getCustomers({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as CustomerDropdownDto[]),
           getOrFetch('lookup:crew-candidates', () => jobsService.getCrewCandidates()).catch(() => [] as CrewCandidateDropdownDto[]),
+          getOrFetch('lookup:roles', () => rolesService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as RoleDto[]),
           getOrFetch('lookup:impl-masters', () => implementationMastersService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementationMasterDto[]),
           getOrFetch('lookup:impl-assets', () => implementAssetsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as ImplementAssetDto[]),
           getOrFetch('lookup:jobs', () => jobsService.getAll({ pageNumber: 1, pageSize: 100 }).then((r) => r.items)).catch(() => [] as JobDto[]),
@@ -135,6 +139,7 @@ export const JobsPage: React.FC = () => {
       setVehicleTypes(vt);
       setCustomers(c);
       setCrewCandidates(crew);
+      setRoles(rolesRes);
       setImplementMasters(im);
       setImplementsList(impl);
       setJobsList(j);
@@ -789,6 +794,7 @@ export const JobsPage: React.FC = () => {
             rateCards={rateCardsList}
             customers={customers}
             crewCandidates={crewCandidates}
+            roles={roles}
             existingJobs={jobsList}
             onClose={() => setJobModalOpen(false)}
             onSaved={(saved, isEdit) => {

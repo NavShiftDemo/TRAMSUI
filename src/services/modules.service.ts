@@ -9,7 +9,6 @@ import {
   AmountTallyDto,
   ApiResponse,
   CrewCandidateDropdownDto,
-  CrewRoleType,
   CustomerDropdownDto,
   DashboardSummaryDto,
   DataAuditDto,
@@ -287,7 +286,7 @@ export const salaryConfigsService = {
     userId: number;
     vehicleId?: number;
     implementAssetId?: number;
-    crewRoleType: CrewRoleType;
+    roleId: number;
     workDate?: string;
   }): Promise<ResolveSalaryRuleDto> {
     const res = await api.get<ApiResponse<ResolveSalaryRuleDto>>(

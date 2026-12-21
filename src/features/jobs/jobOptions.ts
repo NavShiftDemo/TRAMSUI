@@ -1,11 +1,59 @@
 import {
   ChargeType,
-  CrewRoleType,
   JobStatusType,
+  RoleDto,
   SalaryBasisType,
   SettlementType,
   UnitsType,
 } from '@/types';
+
+export const DEFAULT_CREW_ROLE_ID = 4; // Seeded Driver role
+
+const EXCLUDED_CREW_ROLE_NAMES = new Set(['owner', 'client/customer']);
+
+function normalizeRoleName(name?: string | null): string {
+  return (name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s*\/\s*/g, '/');
+}
+
+export function isCrewEligibleRole(role: RoleDto): boolean {
+  if (!role.isActive || role.isSystemRole) return false;
+  return !EXCLUDED_CREW_ROLE_NAMES.has(normalizeRoleName(role.roleName));
+}
+
+export function buildCrewRoleOptions(roles: RoleDto[]): Array<{ value: number; label: string }> {
+  return roles
+    .filter(isCrewEligibleRole)
+    .map((r) => ({ value: r.roleId, label: r.roleName }));
+}
+
+export function resolveDefaultCrewRoleId(roles: RoleDto[]): number {
+  const driver = roles.find(
+    (r) => isCrewEligibleRole(r) && normalizeRoleName(r.roleName) === 'driver'
+  );
+  return driver?.roleId ?? DEFAULT_CREW_ROLE_ID;
+}
+
+export function buildRoleNameMap(roles: RoleDto[]): Map<number, string> {
+  const map = new Map<number, string>();
+  roles.forEach((r) => {
+    map.set(r.roleId, r.roleName);
+  });
+  return map;
+}
+
+export function withFallbackRoleOption(
+  options: Array<{ value: number; label: string }>,
+  roleId?: number | null,
+  roleName?: string | null
+): Array<{ value: number; label: string }> {
+  if (!roleId || options.some((opt) => opt.value === roleId)) {
+    return options;
+  }
+  return [...options, { value: roleId, label: roleName || `Role #${roleId}` }];
+}
 
 export const unitTypeOptions = [
   { value: UnitsType.Hours, label: 'Hours' },
@@ -27,14 +75,6 @@ export const chargeTypeOptions = [
   { value: ChargeType.Crew_Manpower_Charge, label: 'Crew / Manpower Charge' },
   { value: ChargeType.Waiting_Charge, label: 'Waiting Charge' },
   { value: ChargeType.Bata_Toll_Other, label: 'Bata / Toll / Other' },
-];
-
-export const crewRoleOptions = [
-  { value: CrewRoleType.Driver, label: 'Driver' },
-  { value: CrewRoleType.Operator, label: 'Operator' },
-  { value: CrewRoleType.Helper, label: 'Helper' },
-  { value: CrewRoleType.Conductor, label: 'Conductor' },
-  { value: CrewRoleType.Loader_Unloader, label: 'Loader / Unloader' },
 ];
 
 export const salaryBasisOptions = [

@@ -9,7 +9,6 @@ import { isDarkTheme, useCacheStore, usePreferencesStore, useToastStore } from '
 import {
   ChargeType,
   CrewCandidateDropdownDto,
-  CrewRoleType,
   CustomerDropdownDto,
   ImplementAssetDto,
   JobDto,
@@ -17,6 +16,7 @@ import {
   JobStatusType,
   JobVehicleSetupDto,
   RateCardDto,
+  RoleDto,
   SalaryBasisType,
   UnitsType,
   VehicleDto,
@@ -31,13 +31,16 @@ import {
   todayInputDate,
 } from '@/utils';
 import {
+  buildCrewRoleOptions,
   chargeTypeOptions,
   computeCrewEarnedPreview,
-  crewRoleOptions,
+  DEFAULT_CREW_ROLE_ID,
   formatEnumLabel,
   inferWorkedUnitsForBasis,
   jobStatusOptions,
+  resolveDefaultCrewRoleId,
   unitTypeOptions,
+  withFallbackRoleOption,
 } from './jobOptions';
 
 interface BillingItemRow {
@@ -60,7 +63,8 @@ interface WaitingChargeRow {
 interface CrewRow {
   jobCrewId?: number | null;
   userId: string;
-  crewRoleType: string;
+  roleId: string;
+  roleName?: string | null;
   salaryConfigId?: number | null;
   earnedAmount: string;
   bataAllowance: string;
@@ -156,10 +160,11 @@ const createEmptyWaitingCharge = (): WaitingChargeRow => ({
   reason: '',
 });
 
-const createEmptyCrewRow = (): CrewRow => ({
+const createEmptyCrewRow = (defaultRoleId = String(DEFAULT_CREW_ROLE_ID)): CrewRow => ({
   jobCrewId: null,
   userId: '',
-  crewRoleType: String(CrewRoleType.Driver),
+  roleId: defaultRoleId,
+  roleName: null,
   salaryConfigId: null,
   earnedAmount: '0',
   bataAllowance: '0',
@@ -204,6 +209,7 @@ interface JobFormModalProps {
   rateCards: RateCardDto[];
   customers: CustomerDropdownDto[];
   crewCandidates: CrewCandidateDropdownDto[];
+  roles?: RoleDto[];
   existingJobs?: JobDto[];
   onClose: () => void;
   onSaved: (saved: JobDto, isEdit: boolean) => void;
@@ -218,6 +224,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
   rateCards,
   customers,
   crewCandidates,
+  roles = [],
   existingJobs = [],
   onClose,
   onSaved,
@@ -227,6 +234,9 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const toastSuccess = useToastStore((s) => s.success);
   const isEdit = Boolean(editing);
+
+  const crewRoleOptions = useMemo(() => buildCrewRoleOptions(roles), [roles]);
+  const defaultCrewRoleId = useMemo(() => resolveDefaultCrewRoleId(roles), [roles]);
 
   const [form, setForm] = useState<JobFormState>(getDefaultJobState);
   const [saving, setSaving] = useState(false);
@@ -315,7 +325,8 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
               crewAssignments: (vl.crewAssignments || []).map((ca) => ({
                 jobCrewId: ca.jobCrewId,
                 userId: String(ca.userId),
-                crewRoleType: String(ca.crewRoleType),
+                roleId: ca.roleId ? String(ca.roleId) : String(defaultCrewRoleId),
+                roleName: ca.roleName ?? null,
                 salaryConfigId: ca.salaryConfigId ?? null,
                 earnedAmount: String(ca.earnedAmount ?? 0),
                 bataAllowance: String(ca.bataAllowance ?? 0),
@@ -827,7 +838,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
   };
 
   const resolveCrewWage = useCallback(
-    async (logIdx: number, crewIdx: number, userIdStr: string, crewRoleStr: string) => {
+    async (logIdx: number, crewIdx: number, userIdStr: string, roleIdStr: string) => {
       const log = form.vehicleLogs[logIdx];
       if (!log || !userIdStr) return;
 
@@ -836,7 +847,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
           userId: Number(userIdStr),
           vehicleId: log.vehicleId ? Number(log.vehicleId) : undefined,
           implementAssetId: log.implementAssetId ? Number(log.implementAssetId) : undefined,
-          crewRoleType: Number(crewRoleStr) as CrewRoleType,
+          roleId: Number(roleIdStr) || defaultCrewRoleId,
           workDate: toApiDateOnly(deriveLogWorkDate(log)),
         });
         setForm((prev) => ({
@@ -863,7 +874,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
             return {
               ...l,
               crewAssignments: l.crewAssignments.map((c, cIdx) => {
-                if (cIdx !== crewIdx || c.userId !== userIdStr || c.crewRoleType !== crewRoleStr) {
+                if (cIdx !== crewIdx || c.userId !== userIdStr || (c.roleId || String(defaultCrewRoleId)) !== roleIdStr) {
                   return c;
                 }
                 if (!res.matched) {
@@ -904,7 +915,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
               : {
                 ...l,
                 crewAssignments: l.crewAssignments.map((c, cIdx) =>
-                  cIdx === crewIdx && c.userId === userIdStr && c.crewRoleType === crewRoleStr
+                  cIdx === crewIdx && c.userId === userIdStr && (c.roleId || String(defaultCrewRoleId)) === roleIdStr
                     ? {
                       ...c,
                       salaryConfigId: null,
@@ -920,7 +931,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
         }));
       }
     },
-    [form.vehicleLogs]
+    [form.vehicleLogs, defaultCrewRoleId]
   );
 
   const handleCrewFieldChange = (
@@ -931,13 +942,14 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
   ) => {
     const currentCrew = form.vehicleLogs[logIdx]?.crewAssignments[crewIdx];
     const nextUserId = patch.userId ?? currentCrew?.userId ?? '';
-    let nextRole = patch.crewRoleType ?? currentCrew?.crewRoleType ?? String(CrewRoleType.Driver);
+    let nextRoleId = patch.roleId ?? currentCrew?.roleId ?? String(defaultCrewRoleId);
 
-    if (patch.userId && patch.crewRoleType === undefined) {
+    if (patch.userId && patch.roleId === undefined) {
       const cand = crewCandidates.find((c) => c.userId === Number(patch.userId));
       if (cand) {
-        nextRole = String(cand.suggestedCrewRole);
-        patch.crewRoleType = nextRole;
+        nextRoleId = String(cand.suggestedRoleId || defaultCrewRoleId);
+        patch.roleId = nextRoleId;
+        patch.roleName = cand.suggestedRoleName ?? null;
       }
     }
 
@@ -947,7 +959,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
     }));
 
     if (shouldResolve && nextUserId) {
-      void resolveCrewWage(logIdx, crewIdx, nextUserId, nextRole);
+      void resolveCrewWage(logIdx, crewIdx, nextUserId, nextRoleId);
     }
   };
 
@@ -1200,7 +1212,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
           crewAssignments: log.crewAssignments.map((ca) => ({
             jobCrewId: isEdit ? ca.jobCrewId ?? null : null,
             userId: Number(ca.userId),
-            crewRoleType: Number(ca.crewRoleType) as CrewRoleType,
+            roleId: Number(ca.roleId || defaultCrewRoleId),
             salaryConfigId: ca.salaryConfigId ?? null,
             earnedAmount: (ca.earnedAmount ?? '') !== '' ? Number(ca.earnedAmount) : null,
             bataAllowance: (ca.bataAllowance ?? '') !== '' ? Number(ca.bataAllowance) : null,
@@ -2125,7 +2137,10 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                     onClick={() =>
                       updateLog(logIdx, (c) => ({
                         ...c,
-                        crewAssignments: [...c.crewAssignments, createEmptyCrewRow()],
+                        crewAssignments: [
+                          ...c.crewAssignments,
+                          createEmptyCrewRow(String(defaultCrewRoleId)),
+                        ],
                       }))
                     }
                   >
@@ -2172,11 +2187,20 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                               compact
                               clearable={false}
                               label="Crew Role"
-                              value={crew.crewRoleType}
+                              value={crew.roleId || String(defaultCrewRoleId)}
                               onChange={(e) =>
-                                handleCrewFieldChange(logIdx, cIdx, { crewRoleType: e.target.value }, true)
+                                handleCrewFieldChange(
+                                  logIdx,
+                                  cIdx,
+                                  { roleId: e.target.value, roleName: null },
+                                  true
+                                )
                               }
-                              options={crewRoleOptions}
+                              options={withFallbackRoleOption(
+                                crewRoleOptions,
+                                Number(crew.roleId),
+                                crew.roleName
+                              )}
                             />
                           </div>
                           <div className="lg:col-span-2 min-w-0">
@@ -2245,7 +2269,12 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  void resolveCrewWage(logIdx, cIdx, crew.userId, crew.crewRoleType)
+                                  void resolveCrewWage(
+                                    logIdx,
+                                    cIdx,
+                                    crew.userId,
+                                    crew.roleId || String(defaultCrewRoleId)
+                                  )
                                 }
                                 className="text-accent hover:underline font-medium"
                               >

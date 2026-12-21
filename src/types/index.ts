@@ -75,14 +75,6 @@ export enum UnitsType {
   Fixed = 10,
 }
 
-export enum CrewRoleType {
-  Driver = 1,
-  Operator = 2,
-  Helper = 3,
-  Conductor = 4,
-  Loader_Unloader = 5,
-}
-
 export enum ChargeType {
   Base_Vehicle_Charge = 1,
   Extra_Unit_Charge = 2,
@@ -227,6 +219,7 @@ export interface RoleDto {
   roleName: string;
   description?: string | null;
   isSystemRole: boolean;
+  isGlobal?: boolean;
   isActive: boolean;
   createdAt: string;
 }
@@ -604,7 +597,8 @@ export interface CrewCandidateDropdownDto {
   phoneNo: string;
   roles: string[];
   hasDriverProfile: boolean;
-  suggestedCrewRole: CrewRoleType;
+  suggestedRoleId: number;
+  suggestedRoleName?: string | null;
 }
 
 export interface JobBillingItemDto {
@@ -636,8 +630,8 @@ export interface JobCrewAssignmentDto {
   jobVehicleLogId: number;
   userId: number;
   userName?: string | null;
-  crewRoleType: CrewRoleType;
-  crewRoleTypeLabel?: string;
+  roleId: number;
+  roleName?: string | null;
   salaryConfigId?: number | null;
   earnedAmount: number;
   bataAllowance?: number | null;
@@ -648,7 +642,7 @@ export interface JobCrewAssignmentDto {
 export interface UpsertJobCrewAssignmentRequest {
   jobCrewId?: number | null;
   userId: number;
-  crewRoleType: CrewRoleType;
+  roleId: number;
   salaryConfigId?: number | null;
   earnedAmount?: number | null;
   bataAllowance?: number | null;
@@ -833,6 +827,7 @@ export interface AmountTallyDto {
   jobKey?: string | null;
   workDate?: string | null;
   vehicleNumber?: string | null;
+  roleId?: number | null;
   crewRoleLabel?: string | null;
   amount: number;
   transactionType: TransactionType;
@@ -850,8 +845,8 @@ export interface UnsettledCrewAssignmentDto {
   vehicleNumber?: string | null;
   userId: number;
   userName?: string | null;
-  crewRoleType: CrewRoleType;
-  crewRoleTypeLabel?: string;
+  roleId: number;
+  roleName?: string | null;
   salaryConfigId?: number | null;
   earnedAmount: number;
   bataAllowance: number;
@@ -863,8 +858,8 @@ export interface SalaryConfigDto {
   tenantId: number;
   userId?: number | null;
   userName?: string | null;
-  crewRoleType: CrewRoleType;
-  crewRoleTypeLabel?: string;
+  roleId: number;
+  roleName?: string | null;
   vehicleTypeId?: number | null;
   vehicleTypeName?: string | null;
   vehicleId?: number | null;

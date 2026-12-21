@@ -924,6 +924,7 @@ export const UI_TRANSLATIONS: TranslationDict = {
   'Bata / Toll / Other': { en: 'Bata / Toll / Other', ta: 'பட்டா / சுங்கம் / இதர', hi: 'भत्ता / टोल / अन्य' },
   'Helper': { en: 'Helper', ta: 'உதவியாளர்', hi: 'हेल्पर' },
   'Conductor': { en: 'Conductor', ta: 'நடத்துநர்', hi: 'कंडक्टर' },
+  'Loader/Unloader': { en: 'Loader/Unloader', ta: 'ஏற்றுபவர் / இறக்குபவர்', hi: 'लोडर / अनलोडर' },
   'Loader / Unloader': { en: 'Loader / Unloader', ta: 'ஏற்றுபவர் / இறக்குபவர்', hi: 'लोडर / अनलोडर' },
   'Monthly Fixed': { en: 'Monthly Fixed', ta: 'மாதாந்திர நிலையான சம்பளம்', hi: 'मासिक निश्चित वेतन' },
   'Daily Wage': { en: 'Daily Wage', ta: 'தினக்கூலி', hi: 'दैनिक वेतन' },
