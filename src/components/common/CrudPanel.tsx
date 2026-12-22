@@ -22,6 +22,7 @@ import { Alert } from '../feedback';
 import { Button, ConfirmDialog, DatePicker, Input, Modal, MultiSelect, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
 import { DraftNoticeBanner } from './DraftNoticeBanner';
+import { ImageUploadField } from './ImageUploadField';
 import {
   FilterToolbarCard,
   ModuleHeaderBar,
@@ -46,7 +47,8 @@ export type FieldType =
   | 'multiselect'
   | 'textarea'
   | 'checkbox'
-  | 'toggle';
+  | 'toggle'
+  | 'image';
 
 export interface FieldConfig {
   name: string;
@@ -77,6 +79,7 @@ export interface FieldConfig {
   minLength?: number;
   maxLength?: number;
   hint?: string;
+  uploadFolder?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   autoCapitalize?: string;
   formatOnChange?: (value: string) => string;
@@ -552,7 +555,7 @@ export function CrudPanel<T>({
             continue;
           }
         }
-        if (f.type === 'url') {
+        if (f.type === 'url' || f.type === 'image') {
           const urlErr = validateHttpUrl(strVal);
           if (urlErr) {
             errors[f.name] = urlErr;
@@ -733,7 +736,7 @@ export function CrudPanel<T>({
     const spanClass =
       formColumns === 1
         ? ''
-        : field.fullWidth || field.type === 'textarea'
+        : field.fullWidth || field.type === 'textarea' || field.type === 'image'
           ? 'sm:col-span-2'
           : '';
     const fieldId = `${formId}-${field.name}`;
@@ -871,6 +874,26 @@ export function CrudPanel<T>({
             onChange={(nextIso) => updateFormField(field, nextIso)}
           />
           {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}
+        </div>
+      );
+    }
+
+    if (field.type === 'image') {
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <ImageUploadField
+            id={fieldId}
+            label={field.label}
+            folder={field.uploadFolder}
+            required={required}
+            disabled={disabled}
+            error={err}
+            maxLength={field.maxLength}
+            placeholder={resolvedPlaceholder}
+            hint={field.hint}
+            value={String(val ?? '')}
+            onChange={(nextUrl) => updateFormField(field, nextUrl)}
+          />
         </div>
       );
     }

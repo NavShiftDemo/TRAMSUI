@@ -10,4 +10,5 @@ export * from './GeneratedCodeBanner';
 export * from './PreferenceControls';
 export * from './ThemeSelectorPanel';
 export * from './TramsBrandMark';
+export * from './ImageUploadField';
 export * from '../CarLoader';

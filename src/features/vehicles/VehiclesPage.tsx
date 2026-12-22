@@ -255,6 +255,7 @@ export const VehiclesPage: React.FC = () => {
           {inspectedVehicle && (
             <DetailProfileLayout
               initials={(inspectedVehicle.vehicleNumber || 'VH').slice(0, 2).toUpperCase()}
+              avatarUrl={inspectedVehicle.imageUrl}
               title={inspectedVehicle.vehicleNumber}
               subtitle={[inspectedVehicle.brandName, inspectedVehicle.modelName, inspectedVehicle.typeName].filter(Boolean).join(' • ') || t('Registered Asset')}
               statusText={inspectedVehicle.vehicleStatusLabel || AssetStatus[inspectedVehicle.vehicleStatus]}
@@ -455,7 +456,7 @@ export const VehiclesPage: React.FC = () => {
             { name: 'currentKilometers', label: 'Current KM / Hours', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 12500' },
             { name: 'topSpeed', label: 'Top Speed', type: 'number', inputMode: 'decimal', min: 0, placeholder: 'e.g. 80' },
             { name: 'isImplement', label: 'Supports Implements', type: 'checkbox', defaultValue: false },
-            { name: 'imageUrl', label: 'Image URL', type: 'url', maxLength: 500, placeholder: 'https://example.com/vehicle.jpg' },
+            { name: 'imageUrl', label: 'Vehicle Image', type: 'image', uploadFolder: 'vehicles', maxLength: 500, placeholder: 'Upload an image or paste https://...' },
             { name: 'description', label: 'Notes', type: 'textarea', maxLength: 500, placeholder: 'e.g. 4WD backhoe loader with AC cabin' },
           ]}
         />

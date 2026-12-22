@@ -350,7 +350,7 @@ export const ImplementsPage: React.FC = () => {
                 { value: AssetStatus.Inactive, label: 'Inactive' },
               ],
             },
-            { name: 'imageUrl', label: 'Image URL', type: 'url', maxLength: 500, placeholder: 'https://example.com/implement.jpg' },
+            { name: 'imageUrl', label: 'Implement Image', type: 'image', uploadFolder: 'implements', maxLength: 500, placeholder: 'Upload an image or paste https://...' },
             { name: 'description', label: 'Description', type: 'textarea', maxLength: 500, placeholder: 'e.g. Heavy-duty rock breaker attachment' },
           ]}
         />
