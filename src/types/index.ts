@@ -1066,3 +1066,34 @@ export interface TranslateBatchResponse {
   targetLanguage: AppLanguage;
   translations: Record<string, string>;
 }
+
+export interface UploadAssetResponse {
+  url: string;
+  publicId?: string | null;
+  folder?: string | null;
+  resourceType?: string | null;
+  deliveryType?: string | null;
+  format?: string | null;
+  bytes?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface DeleteUploadRequest {
+  publicId?: string | null;
+  url?: string | null;
+  resourceType?: string | null;
+  deliveryType?: string | null;
+}
+
+export interface ApiHealthStatus {
+  status: string;
+  databaseConnected?: boolean;
+  totalTablesSeeded?: number;
+  seededAdminUser?: {
+    userId?: number;
+    name?: string;
+    email?: string;
+    isActive?: boolean;
+  };
+}

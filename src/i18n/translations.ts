@@ -170,6 +170,15 @@ export const UI_TRANSLATIONS: TranslationDict = {
   'No matching options': { en: 'No matching options', ta: 'பொருத்தமான விருப்பங்கள் இல்லை', hi: 'कोई मेल खाने वाला विकल्प नहीं' },
   'Adding': { en: 'Adding', ta: 'சேர்க்கிறது', hi: 'जोड़ा जा रहा है' },
   'Clear': { en: 'Clear', ta: 'அழி', hi: 'साफ़ करें' },
+  'Vehicle Image': { en: 'Vehicle Image', ta: 'வாகனப் படம்', hi: 'वाहन छवि' },
+  'Implement Image': { en: 'Implement Image', ta: 'உபகரணப் படம்', hi: 'उपकरण छवि' },
+  'Upload Image': { en: 'Upload Image', ta: 'படத்தை பதிவேற்று', hi: 'छवि अपलोड करें' },
+  'Replace Image': { en: 'Replace Image', ta: 'படத்தை மாற்று', hi: 'छवि बदलें' },
+  'Uploading...': { en: 'Uploading...', ta: 'பதிவேற்றுகிறது...', hi: 'अपलोड हो रहा है...' },
+  'Remove': { en: 'Remove', ta: 'நீக்கு', hi: 'हटाएं' },
+  'Image uploaded successfully.': { en: 'Image uploaded successfully.', ta: 'படம் வெற்றிகரமாக பதிவேற்றப்பட்டது.', hi: 'छवि सफलतापूर्वक अपलोड हो गई।' },
+  'Please select a valid image file (PNG, JPG, WebP, etc.).': { en: 'Please select a valid image file (PNG, JPG, WebP, etc.).', ta: 'சரியான படக் கோப்பைத் தேர்ந்தெடுக்கவும் (PNG, JPG, WebP).', hi: 'कृपया एक मान्य छवि फ़ाइल चुनें (PNG, JPG, WebP आदि)।' },
+  'Image file must be 10 MB or smaller.': { en: 'Image file must be 10 MB or smaller.', ta: 'படக் கோப்பு 10 MB அல்லது அதற்கும் குறைவாக இருக்க வேண்டும்.', hi: 'छवि फ़ाइल 10 MB या उससे छोटी होनी चाहिए।' },
 
   // Calendar Months
   'January': { en: 'January', ta: 'ஜனவரி', hi: 'जनवरी' },
