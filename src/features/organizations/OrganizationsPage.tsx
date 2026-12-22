@@ -73,7 +73,6 @@ export const OrganizationsPage: React.FC = () => {
         ]}
         csvFilename="trams-organizations"
         csvColumns={[
-          { header: 'ID', value: (r) => r.tenantId },
           { header: 'Code', value: (r) => r.tenantCode },
           { header: 'Business Name', value: (r) => r.businessName },
           { header: 'Company Email', value: (r) => r.companyEmail || '' },
@@ -101,18 +100,17 @@ export const OrganizationsPage: React.FC = () => {
           }
         }}
         columns={[
+          { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.tenantCode}</span> },
           {
-            key: 'id',
-            header: 'ID',
+            key: 'name',
+            header: 'Business Name',
             render: (r) => (
               <div className="flex items-center gap-1.5">
-                <span className="font-mono text-xs text-secondary">#{r.tenantId}</span>
+                <span className="font-medium text-ink">{r.businessName}</span>
                 {r.tenantId === 1 && <Badge color="blue">Root</Badge>}
               </div>
             ),
           },
-          { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.tenantCode}</span> },
-          { key: 'name', header: 'Business Name', render: (r) => <span className="font-medium text-ink">{r.businessName}</span> },
           { key: 'email', header: 'Company Email', render: (r) => r.companyEmail || '-' },
           { key: 'phone', header: 'Phone', render: (r) => r.companyPhoneNo || '-' },
           {
@@ -155,7 +153,6 @@ export const OrganizationsPage: React.FC = () => {
           statusText={inspectedOrg.isActive ? 'Active' : 'Inactive'}
           statusColor={inspectedOrg.isActive ? 'green' : 'red'}
           metaChips={[
-            { label: `#${inspectedOrg.tenantId}`, icon: <Building2 className="w-3 h-3 text-secondary" /> },
             { label: formatDateTime(inspectedOrg.createdAt), icon: <Calendar className="w-3 h-3 text-secondary" /> },
           ]}
           action={

@@ -65,7 +65,6 @@ const accordionGroups: NavAccordionGroup[] = [
         menuKeys: ['implements', 'implementation_masters'],
         icon: Hammer,
       },
-      { label: 'Drivers', path: ROUTES.DRIVERS, menuKeys: ['drivers'], icon: Users },
     ],
   },
   {
@@ -118,16 +117,17 @@ const accordionGroups: NavAccordionGroup[] = [
     icon: ShieldCheck,
     items: [
       {
-        label: 'System Logs',
-        path: ROUTES.AUDIT_LOGS,
-        menuKeys: ['audit_logs', 'data_audits', 'client_error_cache', 'login_history', 'table_catalog'],
-        icon: ShieldAlert,
-      },
-      {
         label: 'Users & Access',
         path: ROUTES.SETTINGS,
         menuKeys: ['settings', 'roles', 'user_roles', 'role_permissions', 'menus', 'actions', 'menu_actions'],
         icon: Shield,
+      },
+      { label: 'Drivers', path: ROUTES.DRIVERS, menuKeys: ['drivers'], icon: Users },
+      {
+        label: 'System Logs',
+        path: ROUTES.AUDIT_LOGS,
+        menuKeys: ['audit_logs', 'data_audits', 'client_error_cache', 'login_history', 'table_catalog'],
+        icon: ShieldAlert,
       },
     ],
   },
