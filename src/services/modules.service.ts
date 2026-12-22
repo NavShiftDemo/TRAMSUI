@@ -8,6 +8,7 @@ import {
   AdditionalJobDto,
   AmountTallyDto,
   ApiResponse,
+  ClientBatchJobPaymentPayload,
   CrewCandidateDropdownDto,
   CustomerDropdownDto,
   DashboardSummaryDto,
@@ -221,7 +222,13 @@ export const jobsService = {
   },
 };
 export const additionalJobsService = createCrudService<AdditionalJobDto>('/additional-jobs');
-export const jobPaymentsService = createCrudService<JobPaymentDto>('/job-payments');
+export const jobPaymentsService = {
+  ...createCrudService<JobPaymentDto>('/job-payments'),
+  async createClientBatch(payload: ClientBatchJobPaymentPayload): Promise<ApiResponse<JobPaymentDto[]>> {
+    const res = await api.post<ApiResponse<JobPaymentDto[]>>('/job-payments/client-batch', payload);
+    return res.data;
+  },
+};
 
 export const accountNumbersService = {
   ...createCrudService<AccountNumberDto>('/accounts'),

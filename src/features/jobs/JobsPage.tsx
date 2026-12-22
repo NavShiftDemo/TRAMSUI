@@ -57,6 +57,7 @@ import {
   getJobStatusBadgeColor,
   settlementOptions,
 } from './jobOptions';
+import { ClientPaymentModal } from './ClientPaymentModal';
 import { JobFormModal } from './JobFormModal';
 import { RateCardFormModal } from './RateCardFormModal';
 
@@ -114,8 +115,10 @@ export const JobsPage: React.FC = () => {
   const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
   const [deletingRateCard, setDeletingRateCard] = useState<RateCardDto | null>(null);
 
-  // Payment filters
+  // Payment filters & client batch modal state
   const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
+  const [clientPaymentOpen, setClientPaymentOpen] = useState(false);
+  const [paymentPanelKey, setPaymentPanelKey] = useState(0);
 
   const jobsResource = usePaginatedResource<JobDto>(jobsService.getAll);
   const rateCardsResource = usePaginatedResource<RateCardDto>(rateCardsService.getAll);
@@ -150,8 +153,11 @@ export const JobsPage: React.FC = () => {
   }, [getOrFetch, toastError]);
 
   useEffect(() => {
+    if (tab === 'payments') {
+      invalidateCache('lookup:jobs');
+    }
     void loadLookups();
-  }, [loadLookups, tab]);
+  }, [invalidateCache, loadLookups, tab]);
 
   // Sync Jobs filters into jobsResource (skip initial mount to avoid double fetch)
   const jobsFilterMountedRef = useRef(false);
@@ -799,6 +805,8 @@ export const JobsPage: React.FC = () => {
             onClose={() => setJobModalOpen(false)}
             onSaved={(saved, isEdit) => {
               if (!isEdit) setLastCreatedJob(saved);
+              invalidateCache('lookup:jobs');
+              invalidateCache('reports:');
               jobsResource.refresh();
               void loadLookups();
             }}
@@ -992,136 +1000,155 @@ export const JobsPage: React.FC = () => {
       )}
 
       {tab === 'payments' && (
-        <CrudPanel<JobPaymentDto>
-          title="Job Payments"
-          addLabel="Record Payment"
-          service={jobPaymentsService}
-          rowKey={(r) => r.jobPaymentId}
-          canCreate={canAction('job_payments', 'Create')}
-          canEdit={canAction('job_payments', 'Edit')}
-          canDelete={canAction('job_payments', 'Delete')}
-          cacheInvalidatePrefix="lookup:jobs"
-          extraQuery={paymentExtraQuery}
-          onSaved={() => {
-            jobsResource.refresh();
-            void loadLookups();
-          }}
-          statusFilter={{
-            label: 'Settlement',
-            variant: 'badges',
-            activeKey: paymentFilterSettlement,
-            onChange: setPaymentFilterSettlement,
-            pills: [
-              { key: '', label: 'All', tone: 'dark' },
-              { key: String(SettlementType.Fully_Paid), label: 'Fully Paid', tone: 'green' },
-              { key: String(SettlementType.Partially_Paid), label: 'Partially Paid', tone: 'amber' },
-            ],
-          }}
-          sortOptions={[
-            {
-              value: 'newest',
-              label: 'Date (Newest)',
-              compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
-            },
-            {
-              value: 'collectedDesc',
-              label: 'Collected: High to Low',
-              compare: (a, b) => Number(b.collectedAmount || 0) - Number(a.collectedAmount || 0),
-            },
-          ]}
-          csvFilename="trams-job-payments"
-          csvColumns={[
-            { header: 'Job Key', value: (r) => r.jobKey },
-            { header: 'Job Total', value: (r) => r.jobTotalAmount ?? '' },
-            { header: 'Collected', value: (r) => r.collectedAmount },
-            { header: 'Discount', value: (r) => r.discount ?? 0 },
-            {
-              header: 'Settlement',
-              value: (r) =>
-                r.settlementStatus === SettlementType.Fully_Paid
-                  ? 'Fully Paid'
-                  : r.settlementStatus === SettlementType.Partially_Paid
-                    ? 'Partially Paid'
-                    : '',
-            },
-            { header: 'Payment Method', value: (r) => r.paymentType || '' },
-          ]}
-          columns={[
-            { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
-            { key: 'tot', header: 'Job Total', render: (r) => (r.jobTotalAmount != null ? formatCurrency(r.jobTotalAmount) : '-') },
-            { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-success-text tabular-nums">{formatCurrency(r.collectedAmount)}</span> },
-            { key: 'disc', header: 'Discount', render: (r) => (r.discount ? formatCurrency(r.discount) : '-') },
-            {
-              key: 'st',
-              header: 'Settlement',
-              render: (r) => (
-                <Badge color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
-                  {r.settlementStatus === SettlementType.Fully_Paid
+        <>
+          <CrudPanel<JobPaymentDto>
+            key={paymentPanelKey}
+            title="Job Payments"
+            addLabel="Record Payment"
+            service={jobPaymentsService}
+            rowKey={(r) => r.jobPaymentId}
+            canCreate={canAction('job_payments', 'Create')}
+            canEdit={canAction('job_payments', 'Edit')}
+            canDelete={canAction('job_payments', 'Delete')}
+            cacheInvalidatePrefix="lookup:jobs"
+            extraQuery={paymentExtraQuery}
+            onCreateClick={() => setClientPaymentOpen(true)}
+            onSaved={() => {
+              jobsResource.refresh();
+              void loadLookups();
+            }}
+            statusFilter={{
+              label: 'Settlement',
+              variant: 'badges',
+              activeKey: paymentFilterSettlement,
+              onChange: setPaymentFilterSettlement,
+              pills: [
+                { key: '', label: 'All', tone: 'dark' },
+                { key: String(SettlementType.Fully_Paid), label: 'Fully Paid', tone: 'green' },
+                { key: String(SettlementType.Partially_Paid), label: 'Partially Paid', tone: 'amber' },
+              ],
+            }}
+            sortOptions={[
+              {
+                value: 'newest',
+                label: 'Date (Newest)',
+                compare: (a, b) => parseApiDateMs(b.createdAt) - parseApiDateMs(a.createdAt),
+              },
+              {
+                value: 'collectedDesc',
+                label: 'Collected: High to Low',
+                compare: (a, b) => Number(b.collectedAmount || 0) - Number(a.collectedAmount || 0),
+              },
+            ]}
+            csvFilename="trams-job-payments"
+            csvColumns={[
+              { header: 'Job Key', value: (r) => r.jobKey },
+              { header: 'Client', value: (r) => r.customerName || '' },
+              { header: 'Job Total', value: (r) => r.jobTotalAmount ?? '' },
+              { header: 'Collected', value: (r) => r.collectedAmount },
+              { header: 'Discount', value: (r) => r.discount ?? 0 },
+              {
+                header: 'Settlement',
+                value: (r) =>
+                  r.settlementStatus === SettlementType.Fully_Paid
                     ? 'Fully Paid'
                     : r.settlementStatus === SettlementType.Partially_Paid
                       ? 'Partially Paid'
-                      : '-'}
-                </Badge>
-              ),
-            },
-            { key: 'type', header: 'Payment Method', render: (r) => r.paymentType || '-' },
-          ]}
-          fields={[
-            {
-              name: 'jobId',
-              label: 'Job Order',
-              type: 'select',
-              numericSelect: true,
-              required: true,
-              options: (form) =>
-                jobsList
-                  .filter(
-                    (j) =>
-                      j.jobId === Number(form.jobId) ||
-                      (j.jobStatus !== JobStatusType.Cancelled &&
-                        Number(j.balanceAmount ?? j.totalAmount) > 0.01)
-                  )
-                  .map((j) => ({
-                    value: j.jobId,
-                    label: `${j.jobKey}${j.vehicleSummary ? ` • ${j.vehicleSummary}` : ''} (${formatCurrency(j.balanceAmount ?? j.totalAmount)} due)`,
-                  })),
-            },
-            {
-              name: 'collectedAmount',
-              label: 'Collected Amount',
-              type: 'number',
-              inputMode: 'decimal',
-              required: true,
-              min: 0,
-              max: 999999999999.99,
-              placeholder: 'e.g. 1500.00',
-              validate: validateCurrencyAmount,
-            },
-            {
-              name: 'discount',
-              label: 'Discount',
-              type: 'number',
-              inputMode: 'decimal',
-              min: 0,
-              max: 999999999999.99,
-              placeholder: 'e.g. 100.00',
-              validate: validateCurrencyAmount,
-            },
-            { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
-            {
-              name: 'paymentType',
-              label: 'Payment Mode',
-              type: 'select',
-              defaultValue: 'UPI',
-              options: [
-                { value: 'Cash', label: 'Cash' },
-                { value: 'UPI', label: 'UPI' },
-                { value: 'Bank Transfer', label: 'Bank Transfer' },
-                { value: 'Cheque', label: 'Cheque' },
-              ],
-            },
-          ]}
-        />
+                      : '',
+              },
+              { header: 'Payment Method', value: (r) => r.paymentType || '' },
+            ]}
+            columns={[
+              { key: 'key', header: 'Job Key', render: (r) => <span className="font-mono font-semibold text-ink">{r.jobKey}</span> },
+              { key: 'cust', header: 'Client', render: (r) => r.customerName || '-' },
+              { key: 'tot', header: 'Job Total', render: (r) => (r.jobTotalAmount != null ? formatCurrency(r.jobTotalAmount) : '-') },
+              { key: 'amt', header: 'Collected', render: (r) => <span className="font-semibold text-success-text tabular-nums">{formatCurrency(r.collectedAmount)}</span> },
+              { key: 'disc', header: 'Discount', render: (r) => (r.discount ? formatCurrency(r.discount) : '-') },
+              {
+                key: 'st',
+                header: 'Settlement',
+                render: (r) => (
+                  <Badge color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
+                    {r.settlementStatus === SettlementType.Fully_Paid
+                      ? 'Fully Paid'
+                      : r.settlementStatus === SettlementType.Partially_Paid
+                        ? 'Partially Paid'
+                        : '-'}
+                  </Badge>
+                ),
+              },
+              { key: 'type', header: 'Payment Method', render: (r) => r.paymentType || '-' },
+            ]}
+            fields={[
+              {
+                name: 'jobId',
+                label: 'Job Order',
+                type: 'select',
+                numericSelect: true,
+                required: true,
+                options: (form) =>
+                  jobsList
+                    .filter(
+                      (j) =>
+                        j.jobId === Number(form.jobId) ||
+                        (j.jobStatus !== JobStatusType.Cancelled &&
+                          Number(j.balanceAmount ?? j.totalAmount) > 0.01)
+                    )
+                    .map((j) => ({
+                      value: j.jobId,
+                      label: `${j.jobKey}${j.vehicleSummary ? ` • ${j.vehicleSummary}` : ''} (${formatCurrency(j.balanceAmount ?? j.totalAmount)} due)`,
+                    })),
+              },
+              {
+                name: 'collectedAmount',
+                label: 'Collected Amount',
+                type: 'number',
+                inputMode: 'decimal',
+                required: true,
+                min: 0,
+                max: 999999999999.99,
+                placeholder: 'e.g. 1500.00',
+                validate: validateCurrencyAmount,
+              },
+              {
+                name: 'discount',
+                label: 'Discount',
+                type: 'number',
+                inputMode: 'decimal',
+                min: 0,
+                max: 999999999999.99,
+                placeholder: 'e.g. 100.00',
+                validate: validateCurrencyAmount,
+              },
+              { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
+              {
+                name: 'paymentType',
+                label: 'Payment Mode',
+                type: 'select',
+                defaultValue: 'UPI',
+                options: [
+                  { value: 'Cash', label: 'Cash' },
+                  { value: 'UPI', label: 'UPI' },
+                  { value: 'Bank Transfer', label: 'Bank Transfer' },
+                  { value: 'Cheque', label: 'Cheque' },
+                ],
+              },
+            ]}
+          />
+
+          <ClientPaymentModal
+            isOpen={clientPaymentOpen}
+            customers={customers}
+            allJobs={jobsList}
+            onClose={() => setClientPaymentOpen(false)}
+            onSaved={() => {
+              setPaymentPanelKey((k) => k + 1);
+              jobsResource.refresh();
+              invalidateCache('lookup:jobs');
+              void loadLookups();
+            }}
+          />
+        </>
       )}
     </div>
   );

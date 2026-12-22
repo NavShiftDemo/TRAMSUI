@@ -784,6 +784,8 @@ export interface JobPaymentDto {
   tenantId: number;
   jobId: number;
   jobKey: string;
+  customerId?: number | null;
+  customerName?: string | null;
   jobTotalAmount?: number | null;
   collectedAmount: number;
   discount?: number | null;
@@ -792,6 +794,14 @@ export interface JobPaymentDto {
   paymentType?: string | null;
   createdAt: string;
   updatedAt?: string | null;
+}
+
+export interface ClientBatchJobPaymentPayload {
+  customerId: number;
+  jobIds: number[];
+  collectedAmount: number;
+  discount?: number | null;
+  paymentType?: string | null;
 }
 
 export interface AccountNumberDto {

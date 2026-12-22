@@ -122,6 +122,7 @@ interface CrudPanelProps<T> {
   allowGlobalTenantToggle?: boolean;
   mapRowToForm?: (row: T) => Record<string, unknown>;
   buildPayload?: (form: Record<string, unknown>, isEdit: boolean) => Record<string, unknown>;
+  onCreateClick?: () => void;
   onSaved?: (savedRecord?: T, isEdit?: boolean, message?: string) => void;
   filters?: React.ReactNode;
   extraQuery?: Partial<PaginationQuery>;
@@ -181,6 +182,7 @@ export function CrudPanel<T>({
   allowGlobalTenantToggle = false,
   mapRowToForm,
   buildPayload,
+  onCreateClick,
   onSaved,
   filters,
   extraQuery,
@@ -1112,10 +1114,10 @@ export function CrudPanel<T>({
   }
 
   const createActionButton = allowCreate ? (
-    <Button size="sm" pill onClick={openCreate} className="w-full sm:w-auto">
+    <Button size="sm" pill onClick={onCreateClick ?? openCreate} className="w-full sm:w-auto">
       <Plus className="w-4 h-4" />
       {t(addLabel)}
-      {hasSavedDraft && (
+      {!onCreateClick && hasSavedDraft && (
         <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
           Draft
         </span>
