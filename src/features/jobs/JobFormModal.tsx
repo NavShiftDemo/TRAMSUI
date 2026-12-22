@@ -2367,7 +2367,6 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                 <CarLoader
                   dark={isDark}
                   accentColor="rgb(var(--trams-accent))"
-                  speed={1.15}
                   label={t(isEdit ? 'Updating job order...' : 'Saving job order...')}
                 />
               </div>

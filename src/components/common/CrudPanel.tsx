@@ -129,6 +129,7 @@ interface CrudPanelProps<T> {
   onSaved?: (savedRecord?: T, isEdit?: boolean, message?: string) => void;
   filters?: React.ReactNode;
   extraQuery?: Partial<PaginationQuery>;
+  initialSearch?: string;
   headerExtra?: React.ReactNode;
   /** 'split' displays INDEXER Screen 2 side-by-side inline form + live table; 'modal' uses a dialog fallback. */
   layout?: 'split' | 'modal';
@@ -189,6 +190,7 @@ export function CrudPanel<T>({
   onSaved,
   filters,
   extraQuery,
+  initialSearch = '',
   headerExtra,
   layout = 'modal',
   formColumns = 1,
@@ -219,7 +221,7 @@ export function CrudPanel<T>({
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const { t } = useTranslation();
 
-  const resource = usePaginatedResource<T>(service.getAll, extraQuery);
+  const resource = usePaginatedResource<T>(service.getAll, extraQuery, 10, true, initialSearch);
 
   const allowCreate = canCreate ?? canWrite;
   const allowEdit = canEdit ?? canWrite;

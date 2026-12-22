@@ -32,6 +32,15 @@ export const THEME_STORAGE_KEY = 'trams_theme';
 export const VOICE_LANG_STORAGE_KEY = 'trams_voice_lang';
 export const ACTIVE_TENANT_STORAGE_KEY = 'trams_active_tenant_id';
 
+export const UI_TIMING = {
+  /** Shared minimum hold & fade duration (ms) for full-screen initial page loader */
+  PAGE_LOADER_DURATION_MS: 250,
+  /** Unified animation speed multiplier for every CarLoader instance */
+  LOADER_SPEED: 1.15,
+  /** Unified search debounce (ms) across DataTable and FilterToolbar */
+  SEARCH_DEBOUNCE_MS: 160,
+} as const;
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 function isLoopbackHostname(hostname: string): boolean {

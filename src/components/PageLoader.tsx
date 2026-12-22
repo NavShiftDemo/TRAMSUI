@@ -1,23 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { UI_TIMING } from '@/constants';
 import { CarLoader } from '@/components/CarLoader';
 import { useTranslation } from '@/hooks/useTranslation';
 import { isDarkTheme, usePreferencesStore } from '@/store';
 
 export interface PageLoaderProps {
-  /** Minimum display time in milliseconds before fading out. Default: 800. */
+  /** Minimum display time in milliseconds before fading out. Default: 250. */
   minDuration?: number;
   /** Optional class overrides for the full-screen overlay container. */
   className?: string;
 }
 
-const FADE_DURATION_MS = 500;
+const FADE_DURATION_MS = UI_TIMING.PAGE_LOADER_DURATION_MS;
 
 /**
  * Full-screen initial page loader displaying the CarLoader animation.
  * Waits for window load, font readiness, and minDuration before fading out and unmounting.
  */
 export const PageLoader: React.FC<PageLoaderProps> = ({
-  minDuration = 800,
+  minDuration = UI_TIMING.PAGE_LOADER_DURATION_MS,
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -99,9 +100,10 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
 
   return (
     <div
+      style={{ transitionDuration: `${FADE_DURATION_MS}ms` }}
       className={[
         'fixed inset-0 z-[9999] flex items-center justify-center bg-canvas select-none',
-        'transition-opacity duration-500 ease-out',
+        'transition-opacity ease-out',
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100',
         className,
       ]
@@ -111,7 +113,6 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
       <CarLoader
         dark={isDark}
         accentColor="rgb(var(--trams-accent))"
-        speed={1.15}
         label={t('Loading TRAMS...')}
       />
     </div>

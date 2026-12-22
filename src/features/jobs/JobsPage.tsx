@@ -61,9 +61,29 @@ import { ClientPaymentModal } from './ClientPaymentModal';
 import { JobFormModal } from './JobFormModal';
 import { RateCardFormModal } from './RateCardFormModal';
 
+const MakePaymentIcon: React.FC<{ className?: string }> = ({
+  className = 'w-[18px] h-[18px]',
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <rect x="8.5" y="2.5" width="11" height="14.5" rx="1.75" />
+    <circle cx="14" cy="9.75" r="2.25" />
+    <path d="M5.5 19.5V12.5a1.5 1.5 0 0 1 3 0V15h2.25a1.5 1.5 0 0 1 0 3H8.5" />
+    <path d="M5.5 19.5H10a2 2 0 0 1 2 2H4.5a1 1 0 0 1-1-1v-.5a.5.5 0 0 1 .5-.5h1.5Z" />
+  </svg>
+);
+
 export const JobsPage: React.FC = () => {
   const { t } = useTranslation();
-  const { canAction } = usePermissions();
+  const { canAction, canViewMenu } = usePermissions();
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -117,8 +137,13 @@ export const JobsPage: React.FC = () => {
 
   // Payment filters & client batch modal state
   const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
+  const [paymentInitialSearch, setPaymentInitialSearch] = useState('');
+  const [paymentPrefill, setPaymentPrefill] = useState<{ customerId: number; jobId: number } | null>(null);
   const [clientPaymentOpen, setClientPaymentOpen] = useState(false);
   const [paymentPanelKey, setPaymentPanelKey] = useState(0);
+
+  const canOpenPaymentsTab = canViewMenu('job_payments');
+  const canCreateJobPayment = canAction('job_payments', 'Create');
 
   const jobsResource = usePaginatedResource<JobDto>(jobsService.getAll);
   const rateCardsResource = usePaginatedResource<RateCardDto>(rateCardsService.getAll);
@@ -365,6 +390,79 @@ export const JobsPage: React.FC = () => {
     }
   };
 
+  const getJobPaymentMeta = (row: JobDto) => {
+    if (row.jobStatus === JobStatusType.Cancelled) {
+      return {
+        kind: 'disabled' as const,
+        className: 'border-line bg-subtle/60 text-muted/60',
+        tooltip: t('Cancelled'),
+      };
+    }
+
+    const total = Math.max(0, Number(row.totalAmount || 0));
+    const paid = Math.max(0, Number(row.paidAmount ?? 0));
+    const due = Math.max(0, Number(row.balanceAmount ?? Math.max(0, total - paid)));
+
+    if (total > 0.01 && due <= 0.01) {
+      const settledAmt = paid > 0.01 ? paid : total;
+      return {
+        kind: 'paid' as const,
+        className: 'border-success/35 bg-success/15 text-success-text hover:bg-success/25',
+        tooltip: `${t('Paid')} (${formatCurrency(settledAmt)}) — ${t('View Payments')}`,
+      };
+    }
+
+    if (paid > 0.01 && due > 0.01) {
+      return {
+        kind: 'partial' as const,
+        className: 'border-warning/45 bg-warning/15 text-warning-text hover:bg-warning/25',
+        tooltip: `${t('Partially Paid')} (${formatCurrency(paid)} / ${formatCurrency(total)}) — ${t('Make Payment')}`,
+      };
+    }
+
+    if (due > 0.01) {
+      return {
+        kind: 'unpaid' as const,
+        className: 'border-danger/35 bg-danger/15 text-danger-text hover:bg-danger/25',
+        tooltip: `${t('Unpaid')} (${formatCurrency(due)}) — ${t('Make Payment')}`,
+      };
+    }
+
+    return {
+      kind: 'disabled' as const,
+      className: 'border-line bg-subtle/60 text-muted/60',
+      tooltip: t('No balance due'),
+    };
+  };
+
+  const handleJobPaymentClick = (row: JobDto) => {
+    const meta = getJobPaymentMeta(row);
+    if (meta.kind === 'disabled' || !canOpenPaymentsTab) return;
+    setPaymentInitialSearch(row.jobKey);
+    setPaymentPanelKey((k) => k + 1);
+    if (meta.kind === 'paid' || !canCreateJobPayment) {
+      setPaymentPrefill(null);
+      setClientPaymentOpen(false);
+    } else {
+      setPaymentPrefill({ customerId: row.customerId, jobId: row.jobId });
+      setClientPaymentOpen(true);
+    }
+    setTab('payments');
+  };
+
+  const handleTabChange = (nextTab: string) => {
+    if (nextTab === 'payments') {
+      setPaymentInitialSearch('');
+      setPaymentPrefill(null);
+      setClientPaymentOpen(false);
+      setPaymentPanelKey((k) => k + 1);
+    } else {
+      setPaymentPrefill(null);
+      setClientPaymentOpen(false);
+    }
+    setTab(nextTab);
+  };
+
   const jobColumns: ColumnDef<JobDto>[] = [
     {
       key: 'key',
@@ -429,6 +527,43 @@ export const JobsPage: React.FC = () => {
       key: 'tot',
       header: 'Total Amount',
       render: (r) => <span className="font-semibold text-ink tabular-nums">{formatCurrency(r.totalAmount)}</span>,
+    },
+    {
+      key: 'payment',
+      header: 'Payment',
+      className: 'text-center whitespace-nowrap',
+      render: (r) => {
+        const meta = getJobPaymentMeta(r);
+        const disabled = meta.kind === 'disabled' || !canOpenPaymentsTab;
+        const labelText =
+          meta.kind === 'paid'
+            ? t('Paid')
+            : meta.kind === 'partial'
+              ? t('Partial')
+              : meta.kind === 'unpaid'
+                ? t('Unpaid')
+                : '-';
+        return (
+          <div className="inline-flex items-center justify-center">
+            <button
+              type="button"
+              disabled={disabled}
+              title={meta.tooltip}
+              aria-label={meta.tooltip}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleJobPaymentClick(r);
+              }}
+              className={`min-h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${meta.className} ${
+                disabled ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+            >
+              <MakePaymentIcon className="w-4 h-4 shrink-0" />
+              <span className="md:hidden">{labelText}</span>
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -522,7 +657,7 @@ export const JobsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      <Tabs activeKey={tab} onChange={handleTabChange} tabs={visibleTabs} />
 
       {tab === 'jobs' && (
         <div className="space-y-4">
@@ -1012,7 +1147,11 @@ export const JobsPage: React.FC = () => {
             canDelete={canAction('job_payments', 'Delete')}
             cacheInvalidatePrefix="lookup:jobs"
             extraQuery={paymentExtraQuery}
-            onCreateClick={() => setClientPaymentOpen(true)}
+            initialSearch={paymentInitialSearch}
+            onCreateClick={() => {
+              setPaymentPrefill(null);
+              setClientPaymentOpen(true);
+            }}
             onSaved={() => {
               jobsResource.refresh();
               void loadLookups();
@@ -1140,8 +1279,14 @@ export const JobsPage: React.FC = () => {
             isOpen={clientPaymentOpen}
             customers={customers}
             allJobs={jobsList}
-            onClose={() => setClientPaymentOpen(false)}
+            initialCustomerId={paymentPrefill?.customerId ?? null}
+            initialJobId={paymentPrefill?.jobId ?? null}
+            onClose={() => {
+              setClientPaymentOpen(false);
+              setPaymentPrefill(null);
+            }}
             onSaved={() => {
+              setPaymentPrefill(null);
               setPaymentPanelKey((k) => k + 1);
               jobsResource.refresh();
               invalidateCache('lookup:jobs');

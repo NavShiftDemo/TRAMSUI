@@ -8,6 +8,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { UI_TIMING } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { Select, type OptionTone, type SelectOption } from '../ui';
@@ -217,7 +218,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
       if (localSearch !== search) {
         onSearchChange(localSearch);
       }
-    }, 300);
+    }, UI_TIMING.SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [localSearch, search, onSearchChange]);
 

@@ -7,7 +7,8 @@ export function usePaginatedResource<T, TFilter extends PaginationQuery = Pagina
   fetcher: (query: TFilter) => Promise<PagedResult<T>>,
   initialExtraFilters?: Partial<TFilter>,
   initialPageSize = 10,
-  enabled = true
+  enabled = true,
+  initialSearch = ''
 ) {
   const toastError = useToastStore((s) => s.error);
   const activeTenantId = useAuthStore((s) => s.activeTenantId);
@@ -15,7 +16,7 @@ export function usePaginatedResource<T, TFilter extends PaginationQuery = Pagina
   const [loading, setLoading] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [extraFilters, setExtraFilters] = useState<Partial<TFilter>>(initialExtraFilters || {});
   const [reloadTick, setReloadTick] = useState(0);
   const requestSeqRef = useRef(0);
