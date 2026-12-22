@@ -22,10 +22,10 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { APP_NAME, LOGO_SRC, LOGO_WORDMARK_SRC, ROUTES } from '../constants';
+import { APP_NAME, ROUTES } from '../constants';
 import { useAuth, usePermissions } from '../hooks';
 import { useTranslation } from '@/hooks/useTranslation';
-import { PreferenceControls } from '@/components/common';
+import { PreferenceControls, TramsLogoSeal, TramsWordmark } from '@/components/common';
 import { errorLogger } from '@/services/errorLogger.service';
 
 interface NavLeafItem {
@@ -316,19 +316,14 @@ export const DashboardLayout: React.FC = () => {
           className="flex items-center gap-2 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
         >
           <div className="w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
-            <img
-              src={LOGO_SRC}
-              alt={`${APP_NAME} ${t('logo')}`}
-              className="w-full h-full object-contain rounded-full select-none"
-            />
+            <TramsLogoSeal className="w-full h-full" label={`${APP_NAME} ${t('logo')}`} />
           </div>
 
           {!isCollapsed && (
             <div className="min-w-0 flex-1 flex items-center">
-              <img
-                src={LOGO_WORDMARK_SRC}
-                alt={APP_NAME}
-                className="h-[22px] w-auto max-w-[116px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
+              <TramsWordmark
+                className="h-[22px] w-auto max-w-[118px] transition-transform duration-200 group-hover/brand:scale-[1.02]"
+                label={APP_NAME}
               />
             </div>
           )}

@@ -10,7 +10,8 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { ThemeSelectorPanel, useFloatingPopover } from '@/components/common/ThemeSelectorPanel';
-import { APP_FULL_NAME, APP_NAME, LOGO_SRC, resolveThemeDefinition } from '@/constants';
+import { TramsLogoSeal, TramsWordmark } from '@/components/common';
+import { APP_FULL_NAME, APP_NAME, resolveThemeDefinition } from '@/constants';
 import { APP_LANGUAGES } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
 import { usePreferencesStore } from '@/store';
@@ -163,24 +164,11 @@ export const AuthMobileBanner: React.FC<AuthMobileBannerProps> = ({
                 '0 0 0 2px rgb(var(--trams-sidebar-accent) / 0.32), 0 8px 18px -6px rgb(var(--trams-sidebar-accent) / 0.45)',
             }}
           >
-            <img
-              src={LOGO_SRC}
-              alt={`${brand} ${t('logo')}`}
-              className="h-full w-full rounded-full object-contain"
-            />
+            <TramsLogoSeal className="h-full w-full" label={`${brand} ${t('logo')}`} />
           </div>
           <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm sm:text-base font-bold tracking-tight text-sidebar-text">
-                {brand}
-              </span>
-              <span
-                className="h-1.5 w-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: 'rgb(var(--trams-brand-lime))' }}
-                aria-hidden="true"
-              />
-            </div>
-            <span className="block text-[11px] font-medium leading-snug text-sidebar-muted">
+            <TramsWordmark className="h-[19px] sm:h-[21px] w-auto" label={brand} />
+            <span className="mt-0.5 block text-[11px] font-medium leading-snug text-sidebar-muted">
               {t(brandSubtitle)}
             </span>
           </div>
@@ -237,27 +225,11 @@ export const AuthShowcaseColumn: React.FC<AuthShowcaseColumnProps> = ({
                   '0 0 0 2px rgb(var(--trams-sidebar-accent) / 0.34), 0 10px 24px -6px rgb(var(--trams-sidebar-accent) / 0.5)',
               }}
             >
-              <img
-                src={LOGO_SRC}
-                alt={`${brand} ${t('logo')}`}
-                className="h-full w-full rounded-full object-contain"
-              />
+              <TramsLogoSeal className="h-full w-full" label={`${brand} ${t('logo')}`} />
             </div>
             <div className="min-w-0 leading-tight">
-              <div className="flex items-center gap-2">
-                <span className="text-[18px] font-bold tracking-tight text-sidebar-text">
-                  {brand}
-                </span>
-                <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: 'rgb(var(--trams-brand-lime))',
-                    boxShadow: '0 0 8px rgb(var(--trams-brand-lime) / 0.75)',
-                  }}
-                  aria-hidden="true"
-                />
-              </div>
-              <span className="mt-0.5 block text-xs font-medium leading-snug text-sidebar-muted">
+              <TramsWordmark className="h-6 w-auto" label={brand} />
+              <span className="mt-1 block text-xs font-medium leading-snug text-sidebar-muted">
                 {t(brandSubtitle)}
               </span>
             </div>

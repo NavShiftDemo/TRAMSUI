@@ -9,4 +9,5 @@ export * from './DraftNoticeBanner';
 export * from './GeneratedCodeBanner';
 export * from './PreferenceControls';
 export * from './ThemeSelectorPanel';
+export * from './TramsBrandMark';
 export * from '../CarLoader';

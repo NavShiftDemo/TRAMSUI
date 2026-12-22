@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
-import { APP_NAME, LOGO_SRC, ROUTES } from '@/constants';
+import { APP_NAME, ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { PreferenceControls } from './PreferenceControls';
+import { TramsLogoSeal, TramsWordmark } from './TramsBrandMark';
 
 export const Navbar: React.FC = () => {
   const { pathname } = useLocation();
@@ -21,17 +22,10 @@ export const Navbar: React.FC = () => {
         className="flex items-center gap-2.5 self-start bg-sidebar-surface border border-sidebar-border rounded-xl px-3.5 py-2 text-sidebar-text hover:bg-sidebar-hover transition max-w-full"
       >
         <div className="w-8 h-8 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-sidebar-border overflow-hidden shrink-0">
-          <img
-            src={LOGO_SRC}
-            alt={`${APP_NAME} ${t('logo')}`}
-            className="w-full h-full object-contain rounded-full"
-          />
+          <TramsLogoSeal className="w-full h-full" label={`${APP_NAME} ${t('logo')}`} />
         </div>
         <div className="leading-tight min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold tracking-tight text-sm block text-sidebar-text">{APP_NAME}</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-sidebar-active-icon shrink-0" aria-hidden="true" />
-          </div>
+          <TramsWordmark className="h-[17px] w-auto mb-0.5" label={APP_NAME} />
           <span className="text-[11px] text-sidebar-muted block truncate">
             {t('NavShift System')}
           </span>
