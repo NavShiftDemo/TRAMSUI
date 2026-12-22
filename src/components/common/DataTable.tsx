@@ -6,6 +6,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { UI_TIMING } from '@/constants';
 import { PagedResult } from '@/types';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
@@ -46,6 +47,8 @@ interface DataTableProps<T> {
   hideToolbar?: boolean;
   /** Pin table toolbar & desktop column header while scrolling (defaults to true). */
   stickyHeader?: boolean;
+  /** Render continuous 1-based serial number column (defaults to true). */
+  showSerialNumber?: boolean;
 }
 
 function getDataTableStickyTopPx(el: HTMLElement | null): number {
@@ -85,6 +88,7 @@ export function DataTable<T>({
   flat = false,
   hideToolbar = false,
   stickyHeader = true,
+  showSerialNumber = true,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const [localSearch, setLocalSearch] = useState(search);
@@ -122,7 +126,7 @@ export function DataTable<T>({
       if (localSearch !== search) {
         onSearchChange(localSearch);
       }
-    }, 320);
+    }, UI_TIMING.SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [localSearch, search, onSearchChange]);
 
@@ -131,6 +135,7 @@ export function DataTable<T>({
   const totalPages = Math.max(1, data?.totalPages ?? 1);
   const hasActions = Boolean(onEdit || onDelete || renderActions);
   const isEmbedded = variant === 'embedded';
+  const serialOffset = (Math.max(1, pageNumber) - 1) * pageSize;
 
   const startItem = totalCount === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
   const endItem = Math.min(totalCount, pageNumber * pageSize);
@@ -240,7 +245,7 @@ export function DataTable<T>({
       window.removeEventListener('resize', measureColumns);
       window.removeEventListener('resize', recomputeSticky);
     };
-  }, [measureColumns, recomputeSticky, columns, items.length, loading, hasActions]);
+  }, [measureColumns, recomputeSticky, columns, items.length, loading, hasActions, showSerialNumber]);
 
   useLayoutEffect(() => {
     if (isHeadStuck) {
@@ -492,6 +497,11 @@ export function DataTable<T>({
                             : 'bg-table-sky text-[13px] font-semibold text-heading'
                         }
                       >
+                        {showSerialNumber && (
+                          <th className="w-14 min-w-[54px] px-3 py-3 text-center whitespace-nowrap leading-snug border-r border-line/60">
+                            {t('S.No')}
+                          </th>
+                        )}
                         {columns.map((col) => (
                           <th
                             key={`sticky-${col.key}`}
@@ -534,8 +544,9 @@ export function DataTable<T>({
                   {t(emptyTitle || 'No data available')}
                 </div>
               ) : (
-                items.map((row) => {
+                items.map((row, rowIndex) => {
                   const key = rowKey(row);
+                  const serialNumber = serialOffset + rowIndex + 1;
                   const isSelected =
                     selectedRowKey !== undefined &&
                     selectedRowKey !== null &&
@@ -550,15 +561,25 @@ export function DataTable<T>({
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
+                          {(showSerialNumber || primaryCol) && (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {showSerialNumber && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-elevated border border-line text-[11px] font-semibold text-heading tabular-nums shrink-0">
+                                  <span>{t('S.No')}</span>
+                                  <span>{serialNumber}</span>
+                                </span>
+                              )}
+                              {primaryCol && (
+                                <span className="text-[11px] font-medium text-secondary">
+                                  {t(primaryCol.header)}
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {primaryCol && (
-                            <>
-                              <span className="block text-[11px] font-medium text-secondary">
-                                {t(primaryCol.header)}
-                              </span>
-                              <div className="text-sm font-medium text-heading mt-0.5 break-words [overflow-wrap:anywhere]">
-                                {translateReactNode(primaryCol.render(row), t)}
-                              </div>
-                            </>
+                            <div className="text-sm font-medium text-heading mt-0.5 break-words [overflow-wrap:anywhere]">
+                              {translateReactNode(primaryCol.render(row), t)}
+                            </div>
                           )}
                         </div>
                         {hasActions && (
@@ -610,6 +631,11 @@ export function DataTable<T>({
                         : 'bg-table-sky border-y border-line text-[13px] font-semibold text-heading'
                     }
                   >
+                    {showSerialNumber && (
+                      <th className="w-14 min-w-[54px] px-3 py-3 text-center whitespace-nowrap leading-snug border-r border-line/60">
+                        {t('S.No')}
+                      </th>
+                    )}
                     {columns.map((col) => (
                       <th
                         key={col.key}
@@ -638,15 +664,16 @@ export function DataTable<T>({
                   {items.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={columns.length + (hasActions ? 1 : 0)}
+                        colSpan={columns.length + (showSerialNumber ? 1 : 0) + (hasActions ? 1 : 0)}
                         className="px-4 py-7 text-center text-[13px] text-secondary bg-surface"
                       >
                         {t(emptyTitle || 'No data available')}
                       </td>
                     </tr>
                   ) : (
-                    items.map((row) => {
+                    items.map((row, rowIndex) => {
                       const key = rowKey(row);
+                      const serialNumber = serialOffset + rowIndex + 1;
                       const isSelected =
                         selectedRowKey !== undefined &&
                         selectedRowKey !== null &&
@@ -663,6 +690,13 @@ export function DataTable<T>({
                               : 'odd:bg-surface even:bg-table-stripe hover:bg-accent-soft/40'
                           }`}
                         >
+                          {showSerialNumber && (
+                            <td className="w-14 min-w-[54px] px-3 py-3 text-center align-middle whitespace-nowrap border-r border-line/60">
+                              <span className="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded-md bg-elevated border border-line text-[12px] font-semibold text-heading tabular-nums">
+                                {serialNumber}
+                              </span>
+                            </td>
+                          )}
                           {columns.map((col) => (
                             <td
                               key={col.key}

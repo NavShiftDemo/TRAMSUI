@@ -18,7 +18,7 @@ import {
 } from '@/types';
 import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, parseApiDateMs } from '@/utils';
+import { extractErrorMessage, getAssetStatusBadgeColor, parseApiDateMs } from '@/utils';
 
 function computeNextImplementCode(items: ImplementAssetDto[]): string {
   let max = 0;
@@ -229,6 +229,7 @@ export const ImplementsPage: React.FC = () => {
             onChange: setFilterStatus,
             pills: [
               { key: '', label: 'All', count: assetStats.total, tone: 'dark' },
+              { key: String(AssetStatus.Active), label: 'Active', tone: 'green' },
               { key: String(AssetStatus.Available), label: 'Available', tone: 'green' },
               { key: String(AssetStatus.Assigned), label: 'Assigned', tone: 'blue' },
               { key: String(AssetStatus.Maintenance), label: 'Maintenance', tone: 'amber' },
@@ -296,7 +297,7 @@ export const ImplementsPage: React.FC = () => {
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
             { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
             { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
-            { key: 'status', header: 'Status', render: (r) => <Badge color={r.status === AssetStatus.Active || r.status === AssetStatus.Available ? 'green' : 'slate'}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
+            { key: 'status', header: 'Status', render: (r) => <Badge color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
             {
@@ -349,7 +350,7 @@ export const ImplementsPage: React.FC = () => {
                 { value: AssetStatus.Inactive, label: 'Inactive' },
               ],
             },
-            { name: 'imageUrl', label: 'Image URL', type: 'url', maxLength: 500, placeholder: 'https://example.com/implement.jpg' },
+            { name: 'imageUrl', label: 'Implement Image', type: 'image', uploadFolder: 'implements', maxLength: 500, placeholder: 'Upload an image or paste https://...' },
             { name: 'description', label: 'Description', type: 'textarea', maxLength: 500, placeholder: 'e.g. Heavy-duty rock breaker attachment' },
           ]}
         />
@@ -394,7 +395,7 @@ export const ImplementsPage: React.FC = () => {
             { key: 'type', header: 'Vehicle Type', render: (r) => r.typeName || '-' },
             { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },

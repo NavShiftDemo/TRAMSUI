@@ -75,14 +75,6 @@ export enum UnitsType {
   Fixed = 10,
 }
 
-export enum CrewRoleType {
-  Driver = 1,
-  Operator = 2,
-  Helper = 3,
-  Conductor = 4,
-  Loader_Unloader = 5,
-}
-
 export enum ChargeType {
   Base_Vehicle_Charge = 1,
   Extra_Unit_Charge = 2,
@@ -227,6 +219,7 @@ export interface RoleDto {
   roleName: string;
   description?: string | null;
   isSystemRole: boolean;
+  isGlobal?: boolean;
   isActive: boolean;
   createdAt: string;
 }
@@ -434,8 +427,11 @@ export interface MaintenanceTypeDto {
 export interface VehicleMaintenanceRecordDto {
   vehicleMaintenanceRecordId: number;
   tenantId: number;
-  vehicleId: number;
+  vehicleId?: number | null;
   vehicleNumber?: string | null;
+  implementAssetId?: number | null;
+  implementCode?: string | null;
+  implementName?: string | null;
   maintenanceTypeId: number;
   maintenanceName?: string | null;
   serviceDate: string;
@@ -449,6 +445,7 @@ export interface VehicleMaintenanceRecordDto {
 
 export interface VehicleMaintenanceFilter extends PaginationQuery {
   vehicleId?: number;
+  implementAssetId?: number;
   maintenanceTypeId?: number;
   fromDate?: string;
   toDate?: string;
@@ -600,7 +597,8 @@ export interface CrewCandidateDropdownDto {
   phoneNo: string;
   roles: string[];
   hasDriverProfile: boolean;
-  suggestedCrewRole: CrewRoleType;
+  suggestedRoleId: number;
+  suggestedRoleName?: string | null;
 }
 
 export interface JobBillingItemDto {
@@ -632,8 +630,8 @@ export interface JobCrewAssignmentDto {
   jobVehicleLogId: number;
   userId: number;
   userName?: string | null;
-  crewRoleType: CrewRoleType;
-  crewRoleTypeLabel?: string;
+  roleId: number;
+  roleName?: string | null;
   salaryConfigId?: number | null;
   earnedAmount: number;
   bataAllowance?: number | null;
@@ -644,7 +642,7 @@ export interface JobCrewAssignmentDto {
 export interface UpsertJobCrewAssignmentRequest {
   jobCrewId?: number | null;
   userId: number;
-  crewRoleType: CrewRoleType;
+  roleId: number;
   salaryConfigId?: number | null;
   earnedAmount?: number | null;
   bataAllowance?: number | null;
@@ -786,6 +784,8 @@ export interface JobPaymentDto {
   tenantId: number;
   jobId: number;
   jobKey: string;
+  customerId?: number | null;
+  customerName?: string | null;
   jobTotalAmount?: number | null;
   collectedAmount: number;
   discount?: number | null;
@@ -794,6 +794,14 @@ export interface JobPaymentDto {
   paymentType?: string | null;
   createdAt: string;
   updatedAt?: string | null;
+}
+
+export interface ClientBatchJobPaymentPayload {
+  customerId: number;
+  jobIds: number[];
+  collectedAmount: number;
+  discount?: number | null;
+  paymentType?: string | null;
 }
 
 export interface AccountNumberDto {
@@ -829,6 +837,7 @@ export interface AmountTallyDto {
   jobKey?: string | null;
   workDate?: string | null;
   vehicleNumber?: string | null;
+  roleId?: number | null;
   crewRoleLabel?: string | null;
   amount: number;
   transactionType: TransactionType;
@@ -846,8 +855,8 @@ export interface UnsettledCrewAssignmentDto {
   vehicleNumber?: string | null;
   userId: number;
   userName?: string | null;
-  crewRoleType: CrewRoleType;
-  crewRoleTypeLabel?: string;
+  roleId: number;
+  roleName?: string | null;
   salaryConfigId?: number | null;
   earnedAmount: number;
   bataAllowance: number;
@@ -859,8 +868,8 @@ export interface SalaryConfigDto {
   tenantId: number;
   userId?: number | null;
   userName?: string | null;
-  crewRoleType: CrewRoleType;
-  crewRoleTypeLabel?: string;
+  roleId: number;
+  roleName?: string | null;
   vehicleTypeId?: number | null;
   vehicleTypeName?: string | null;
   vehicleId?: number | null;
@@ -1056,4 +1065,35 @@ export interface TranslateBatchRequest {
 export interface TranslateBatchResponse {
   targetLanguage: AppLanguage;
   translations: Record<string, string>;
+}
+
+export interface UploadAssetResponse {
+  url: string;
+  publicId?: string | null;
+  folder?: string | null;
+  resourceType?: string | null;
+  deliveryType?: string | null;
+  format?: string | null;
+  bytes?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface DeleteUploadRequest {
+  publicId?: string | null;
+  url?: string | null;
+  resourceType?: string | null;
+  deliveryType?: string | null;
+}
+
+export interface ApiHealthStatus {
+  status: string;
+  databaseConnected?: boolean;
+  totalTablesSeeded?: number;
+  seededAdminUser?: {
+    userId?: number;
+    name?: string;
+    email?: string;
+    isActive?: boolean;
+  };
 }

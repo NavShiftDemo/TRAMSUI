@@ -7,12 +7,14 @@ import {
   ActionDto,
   AdditionalJobDto,
   AmountTallyDto,
+  ApiHealthStatus,
   ApiResponse,
+  ClientBatchJobPaymentPayload,
   CrewCandidateDropdownDto,
-  CrewRoleType,
   CustomerDropdownDto,
   DashboardSummaryDto,
   DataAuditDto,
+  DeleteUploadRequest,
   DriverOperatorDto,
   DriverPayrollReportRowDto,
   ErrorLogDto,
@@ -47,6 +49,7 @@ import {
   TableListDto,
   TenantDto,
   UnsettledCrewAssignmentDto,
+  UploadAssetResponse,
   UserDto,
   UserLoginHistoryDto,
   UserRoleMappingDto,
@@ -166,6 +169,20 @@ export const maintenanceRecordsService = {
     );
     return res.data.data;
   },
+  async getByImplement(
+    implementAssetId: number,
+    filter?: Omit<VehicleMaintenanceFilter, 'implementAssetId'>
+  ): Promise<PagedResult<VehicleMaintenanceRecordDto>> {
+    const res = await api.get<ApiResponse<PagedResult<VehicleMaintenanceRecordDto>>>(
+      `/vehicle-maintenance-records${buildQueryParams({
+        pageNumber: 1,
+        pageSize: 100,
+        ...filter,
+        implementAssetId,
+      })}`
+    );
+    return res.data.data;
+  },
 };
 
 export const expenseCategoriesService = createCrudService<ExpenseCategoryDto>('/expense-categories');
@@ -208,7 +225,13 @@ export const jobsService = {
   },
 };
 export const additionalJobsService = createCrudService<AdditionalJobDto>('/additional-jobs');
-export const jobPaymentsService = createCrudService<JobPaymentDto>('/job-payments');
+export const jobPaymentsService = {
+  ...createCrudService<JobPaymentDto>('/job-payments'),
+  async createClientBatch(payload: ClientBatchJobPaymentPayload): Promise<ApiResponse<JobPaymentDto[]>> {
+    const res = await api.post<ApiResponse<JobPaymentDto[]>>('/job-payments/client-batch', payload);
+    return res.data;
+  },
+};
 
 export const accountNumbersService = {
   ...createCrudService<AccountNumberDto>('/accounts'),
@@ -273,7 +296,7 @@ export const salaryConfigsService = {
     userId: number;
     vehicleId?: number;
     implementAssetId?: number;
-    crewRoleType: CrewRoleType;
+    roleId: number;
     workDate?: string;
   }): Promise<ResolveSalaryRuleDto> {
     const res = await api.get<ApiResponse<ResolveSalaryRuleDto>>(
@@ -324,5 +347,46 @@ export const systemLogsService = {
   async getLoginHistories(filter?: PaginationQuery): Promise<PagedResult<UserLoginHistoryDto>> {
     const res = await api.get<ApiResponse<PagedResult<UserLoginHistoryDto>>>(`/system/login-histories${buildQueryParams(filter)}`);
     return res.data.data;
+  },
+};
+
+export const healthService = {
+  async check(): Promise<ApiHealthStatus> {
+    const res = await api.get<ApiHealthStatus>('/health');
+    return res.data;
+  },
+};
+
+export const uploadsService = {
+  async upload(file: File, folder?: string, tenantId?: number): Promise<UploadAssetResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (folder?.trim()) {
+      formData.append('folder', folder.trim());
+    }
+    const qs = buildQueryParams(tenantId !== undefined ? { tenantId } : undefined);
+    const res = await api.post<ApiResponse<Record<string, unknown> | string>>(`/uploads${qs}`, formData);
+    const raw = res.data?.data;
+    if (typeof raw === 'string') {
+      return { url: raw };
+    }
+    const obj = (raw ?? {}) as Record<string, unknown>;
+    return {
+      url: String(obj.url ?? obj.secureUrl ?? obj.secure_url ?? ''),
+      publicId: (obj.publicId ?? obj.public_id ?? null) as string | null,
+      folder: (obj.folder ?? null) as string | null,
+      resourceType: (obj.resourceType ?? obj.resource_type ?? null) as string | null,
+      deliveryType: (obj.deliveryType ?? obj.delivery_type ?? null) as string | null,
+      format: (obj.format ?? null) as string | null,
+      bytes: typeof obj.bytes === 'number' ? obj.bytes : null,
+      width: typeof obj.width === 'number' ? obj.width : null,
+      height: typeof obj.height === 'number' ? obj.height : null,
+    };
+  },
+
+  async remove(payload: DeleteUploadRequest, tenantId?: number): Promise<ApiResponse<boolean>> {
+    const qs = buildQueryParams(tenantId !== undefined ? { tenantId } : undefined);
+    const res = await api.delete<ApiResponse<boolean>>(`/uploads${qs}`, { data: payload });
+    return res.data;
   },
 };

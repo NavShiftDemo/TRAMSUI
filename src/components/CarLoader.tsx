@@ -1,4 +1,5 @@
 import React from 'react';
+import { UI_TIMING } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export interface CarLoaderProps {
@@ -19,7 +20,7 @@ export interface CarLoaderProps {
 export const CarLoader: React.FC<CarLoaderProps> = ({
   label = 'Loading...',
   accentColor = 'rgb(var(--trams-accent))',
-  speed = 1,
+  speed = UI_TIMING.LOADER_SPEED,
   dark = false,
   fullScreen = false,
   className = '',
@@ -90,7 +91,7 @@ export const CarLoader: React.FC<CarLoaderProps> = ({
           animation: carWindMove calc(0.9s / var(--loader-speed)) linear infinite;
         }
         .car-wind-1 { width: 28px; top: 18px; right: -30px; animation-delay: 0s; }
-        .car-wind-2 { width: 18px; top: 32px; right: -30px; animation-delay: 0.42s; }
+        .car-wind-2 { width: 18px; top: 32px; right: -30px; animation-delay: calc(0.42s / var(--loader-speed)); }
 
         /* Exhaust puffs */
         .car-exhaust {

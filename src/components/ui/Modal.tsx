@@ -92,7 +92,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="relative flex-1 min-h-0 flex flex-col">
           {isLoading && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface/90 p-4">
-              <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" speed={1.15} label={t(loadingLabel)} />
+              <CarLoader dark={isDark} accentColor="rgb(var(--trams-accent))" label={t(loadingLabel)} />
             </div>
           )}
           <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-w-0">{children}</div>

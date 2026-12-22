@@ -13,19 +13,42 @@ function escapeCsvCell(value: unknown): string {
 
 export interface CsvColumnSpec<T> {
   header: string;
-  value: (row: T) => unknown;
+  value: (row: T, index: number) => unknown;
+}
+
+export interface CsvExportOptions {
+  /** Prepend continuous S.No column when not already supplied (defaults to true). */
+  includeSerialNumber?: boolean;
+  /** 1-based starting serial number matching the active table page (defaults to 1). */
+  startNumber?: number;
 }
 
 /** Downloads an array of rows as a UTF-8 BOM CSV file readable cleanly in Excel. */
 export function exportRowsToCsv<T>(
   filename: string,
   rows: readonly T[],
-  columns: readonly CsvColumnSpec<T>[]
+  columns: readonly CsvColumnSpec<T>[],
+  options: CsvExportOptions = {}
 ): void {
   if (typeof document === 'undefined') return;
-  const headerLine = columns.map((c) => escapeCsvCell(c.header)).join(',');
-  const dataLines = rows.map((row) =>
-    columns.map((c) => escapeCsvCell(c.value(row))).join(',')
+  const { includeSerialNumber = true, startNumber = 1 } = options;
+  const hasSerialColumn = columns.some(
+    (c) => c.header.trim().toLowerCase() === 's.no'
+  );
+  const effectiveColumns: CsvColumnSpec<T>[] =
+    includeSerialNumber && !hasSerialColumn
+      ? [
+          {
+            header: 'S.No',
+            value: (_row, index) => startNumber + index,
+          },
+          ...columns,
+        ]
+      : [...columns];
+
+  const headerLine = effectiveColumns.map((c) => escapeCsvCell(c.header)).join(',');
+  const dataLines = rows.map((row, rowIndex) =>
+    effectiveColumns.map((c) => escapeCsvCell(c.value(row, rowIndex))).join(',')
   );
   const csvContent = `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

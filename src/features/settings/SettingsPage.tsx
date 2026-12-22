@@ -417,8 +417,8 @@ export const SettingsPage: React.FC = () => {
           canDelete={canAction('roles', 'Delete')}
           cacheInvalidatePrefix="lookup:roles"
           allowGlobalTenantToggle={isDeveloper}
-          canEditRow={(r) => r.tenantId !== 0}
-          canDeleteRow={(r) => !r.isSystemRole && r.tenantId !== 0}
+          canEditRow={(r) => !r.isGlobal && r.tenantId !== 0}
+          canDeleteRow={(r) => !r.isSystemRole && !r.isGlobal && r.tenantId !== 0}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -437,13 +437,13 @@ export const SettingsPage: React.FC = () => {
           csvColumns={[
             { header: 'Role Name', value: (r) => r.roleName },
             { header: 'Description', value: (r) => r.description || '' },
-            { header: 'Scope', value: (r) => (r.isSystemRole ? 'System' : r.tenantId === 0 ? 'All Tenants' : 'Organization') },
+            { header: 'Scope', value: (r) => (r.isSystemRole ? 'System' : r.isGlobal || r.tenantId === 0 ? 'All Tenants' : 'Organization') },
             { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
           ]}
           columns={[
             { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-ink">{r.roleName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.isSystemRole ? 'System' : r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.isGlobal || r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.isSystemRole ? 'System' : r.isGlobal || r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
@@ -585,7 +585,6 @@ export const SettingsPage: React.FC = () => {
                   <CarLoader
                     dark={isDark}
                     accentColor="rgb(var(--trams-accent))"
-                    speed={1.2}
                     label={loadingMatrix ? t('Loading menu permissions...') : t('Synchronizing role permissions...')}
                   />
                 </div>
@@ -838,7 +837,7 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'menu', header: 'Menu', render: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
             { key: 'act', header: 'Action', render: (r) => <Badge color="blue">{r.actionName || `#${r.actionId}`}</Badge> },
-            { key: 'st', header: 'Active', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             {

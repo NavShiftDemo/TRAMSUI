@@ -1,4 +1,6 @@
 import axios from 'axios';
+import type { BadgeColor } from '@/components/ui/Badge';
+import { AssetStatus } from '@/types';
 
 const TECHNICAL_ERROR_PATTERNS: RegExp[] = [
   /timeout\s+of\s+\d+\s*ms\s+exceeded/i,
@@ -379,6 +381,22 @@ export function validateCurrencyAmount(value: unknown): string | null {
     return 'Enter a valid amount with up to 2 decimal places.';
   }
   return null;
+}
+
+export function getAssetStatusBadgeColor(status: AssetStatus): BadgeColor {
+  switch (status) {
+    case AssetStatus.Active:
+    case AssetStatus.Available:
+      return 'green';
+    case AssetStatus.Assigned:
+      return 'info';
+    case AssetStatus.Maintenance:
+      return 'amber';
+    case AssetStatus.Inactive:
+      return 'red';
+    default:
+      return 'slate';
+  }
 }
 
 export * from './translateNode';

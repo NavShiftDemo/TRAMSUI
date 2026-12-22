@@ -22,6 +22,7 @@ import { Alert } from '../feedback';
 import { Button, ConfirmDialog, DatePicker, Input, Modal, MultiSelect, Select, Textarea } from '../ui';
 import { ColumnDef, DataTable } from './DataTable';
 import { DraftNoticeBanner } from './DraftNoticeBanner';
+import { ImageUploadField } from './ImageUploadField';
 import {
   FilterToolbarCard,
   ModuleHeaderBar,
@@ -46,7 +47,8 @@ export type FieldType =
   | 'multiselect'
   | 'textarea'
   | 'checkbox'
-  | 'toggle';
+  | 'toggle'
+  | 'image';
 
 export interface FieldConfig {
   name: string;
@@ -77,6 +79,7 @@ export interface FieldConfig {
   minLength?: number;
   maxLength?: number;
   hint?: string;
+  uploadFolder?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   autoCapitalize?: string;
   formatOnChange?: (value: string) => string;
@@ -122,9 +125,11 @@ interface CrudPanelProps<T> {
   allowGlobalTenantToggle?: boolean;
   mapRowToForm?: (row: T) => Record<string, unknown>;
   buildPayload?: (form: Record<string, unknown>, isEdit: boolean) => Record<string, unknown>;
+  onCreateClick?: () => void;
   onSaved?: (savedRecord?: T, isEdit?: boolean, message?: string) => void;
   filters?: React.ReactNode;
   extraQuery?: Partial<PaginationQuery>;
+  initialSearch?: string;
   headerExtra?: React.ReactNode;
   /** 'split' displays INDEXER Screen 2 side-by-side inline form + live table; 'modal' uses a dialog fallback. */
   layout?: 'split' | 'modal';
@@ -181,9 +186,11 @@ export function CrudPanel<T>({
   allowGlobalTenantToggle = false,
   mapRowToForm,
   buildPayload,
+  onCreateClick,
   onSaved,
   filters,
   extraQuery,
+  initialSearch = '',
   headerExtra,
   layout = 'modal',
   formColumns = 1,
@@ -214,7 +221,7 @@ export function CrudPanel<T>({
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const { t } = useTranslation();
 
-  const resource = usePaginatedResource<T>(service.getAll, extraQuery);
+  const resource = usePaginatedResource<T>(service.getAll, extraQuery, 10, true, initialSearch);
 
   const allowCreate = canCreate ?? canWrite;
   const allowEdit = canEdit ?? canWrite;
@@ -307,8 +314,10 @@ export function CrudPanel<T>({
 
   const handleExportCsv = useCallback(() => {
     if (!csvFilename || !csvColumns || csvColumns.length === 0) return;
-    exportRowsToCsv(csvFilename, processedTableData?.items ?? [], csvColumns);
-  }, [csvFilename, csvColumns, processedTableData]);
+    exportRowsToCsv(csvFilename, processedTableData?.items ?? [], csvColumns, {
+      startNumber: (Math.max(1, resource.pageNumber) - 1) * resource.pageSize + 1,
+    });
+  }, [csvFilename, csvColumns, processedTableData, resource.pageNumber, resource.pageSize]);
 
   const draftAllowedKeys = useMemo(() => {
     const names = fields
@@ -546,7 +555,7 @@ export function CrudPanel<T>({
             continue;
           }
         }
-        if (f.type === 'url') {
+        if (f.type === 'url' || f.type === 'image') {
           const urlErr = validateHttpUrl(strVal);
           if (urlErr) {
             errors[f.name] = urlErr;
@@ -727,7 +736,7 @@ export function CrudPanel<T>({
     const spanClass =
       formColumns === 1
         ? ''
-        : field.fullWidth || field.type === 'textarea'
+        : field.fullWidth || field.type === 'textarea' || field.type === 'image'
           ? 'sm:col-span-2'
           : '';
     const fieldId = `${formId}-${field.name}`;
@@ -865,6 +874,26 @@ export function CrudPanel<T>({
             onChange={(nextIso) => updateFormField(field, nextIso)}
           />
           {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}
+        </div>
+      );
+    }
+
+    if (field.type === 'image') {
+      return (
+        <div key={field.name} className={`min-w-0 ${spanClass}`}>
+          <ImageUploadField
+            id={fieldId}
+            label={field.label}
+            folder={field.uploadFolder}
+            required={required}
+            disabled={disabled}
+            error={err}
+            maxLength={field.maxLength}
+            placeholder={resolvedPlaceholder}
+            hint={field.hint}
+            value={String(val ?? '')}
+            onChange={(nextUrl) => updateFormField(field, nextUrl)}
+          />
         </div>
       );
     }
@@ -1110,10 +1139,10 @@ export function CrudPanel<T>({
   }
 
   const createActionButton = allowCreate ? (
-    <Button size="sm" pill onClick={openCreate} className="w-full sm:w-auto">
+    <Button size="sm" pill onClick={onCreateClick ?? openCreate} className="w-full sm:w-auto">
       <Plus className="w-4 h-4" />
       {t(addLabel)}
-      {hasSavedDraft && (
+      {!onCreateClick && hasSavedDraft && (
         <span className="ml-1 px-1.5 py-0.5 text-[10px] leading-none rounded border border-current opacity-90">
           Draft
         </span>

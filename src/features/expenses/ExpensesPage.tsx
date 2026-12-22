@@ -936,25 +936,33 @@ export const ExpensesPage: React.FC = () => {
               },
             ]}
             onExport={() =>
-              exportRowsToCsv('trams-expenses', sortedExpensesData?.items ?? [], [
-                { header: 'Title', value: (r) => r.title },
-                { header: 'Category', value: (r) => r.categoryName || `#${r.expenseCategoryId}` },
+              exportRowsToCsv(
+                'trams-expenses',
+                sortedExpensesData?.items ?? [],
+                [
+                  { header: 'Title', value: (r) => r.title },
+                  { header: 'Category', value: (r) => r.categoryName || `#${r.expenseCategoryId}` },
+                  {
+                    header: 'Scope',
+                    value: (r) =>
+                      r.isForVehicle
+                        ? r.vehicleNumber || 'Vehicle'
+                        : r.implementAssetId
+                          ? r.implementCode || `Implement #${r.implementAssetId}`
+                          : 'General',
+                  },
+                  { header: 'Date', value: (r) => r.expenseDate },
+                  { header: 'Payment Mode', value: (r) => r.paymentMode },
+                  { header: 'Vendor', value: (r) => r.vendorName || '' },
+                  { header: 'Bill Number', value: (r) => r.billNumber || '' },
+                  { header: 'Amount', value: (r) => r.amount },
+                  { header: 'Description', value: (r) => r.description || '' },
+                ],
                 {
-                  header: 'Scope',
-                  value: (r) =>
-                    r.isForVehicle
-                      ? r.vehicleNumber || 'Vehicle'
-                      : r.implementAssetId
-                        ? r.implementCode || `Implement #${r.implementAssetId}`
-                        : 'General',
-                },
-                { header: 'Date', value: (r) => r.expenseDate },
-                { header: 'Payment Mode', value: (r) => r.paymentMode },
-                { header: 'Vendor', value: (r) => r.vendorName || '' },
-                { header: 'Bill Number', value: (r) => r.billNumber || '' },
-                { header: 'Amount', value: (r) => r.amount },
-                { header: 'Description', value: (r) => r.description || '' },
-              ])
+                  startNumber:
+                    (Math.max(1, expensesResource.pageNumber) - 1) * expensesResource.pageSize + 1,
+                }
+              )
             }
             exportDisabled={(sortedExpensesData?.items?.length ?? 0) === 0}
             primaryAction={recordExpenseButton}

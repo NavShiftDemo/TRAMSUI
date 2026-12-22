@@ -135,6 +135,7 @@ export interface DetailSectionBlock {
 
 interface DetailProfileLayoutProps {
   initials: string;
+  avatarUrl?: string | null;
   title: string;
   subtitle?: string;
   statusText?: string;
@@ -147,6 +148,7 @@ interface DetailProfileLayoutProps {
 /** Structured top-accented hero banner + 2-column detail cards matching INDEXER Screen 4. */
 export const DetailProfileLayout: React.FC<DetailProfileLayoutProps> = ({
   initials,
+  avatarUrl,
   title,
   subtitle,
   statusText,
@@ -161,9 +163,17 @@ export const DetailProfileLayout: React.FC<DetailProfileLayoutProps> = ({
     <div className="space-y-4">
       <div className="bg-surface border border-line border-t-2 border-t-orange rounded-xl p-4 sm:p-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-orange text-white font-bold text-lg sm:text-xl inline-flex items-center justify-center shrink-0 shadow-sm">
-            {initials}
-          </div>
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={title}
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-line shrink-0 shadow-sm bg-elevated"
+            />
+          ) : (
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-orange text-white font-bold text-lg sm:text-xl inline-flex items-center justify-center shrink-0 shadow-sm">
+              {initials}
+            </div>
+          )}
           <div className="min-w-0 space-y-1.5">
             <h2 className="text-lg sm:text-xl font-bold text-heading truncate">{title}</h2>
             {subtitle && <p className="text-xs sm:text-[13px] text-secondary break-words">{subtitle}</p>}
