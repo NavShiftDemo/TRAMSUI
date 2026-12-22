@@ -6,6 +6,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { UI_TIMING } from '@/constants';
 import { PagedResult } from '@/types';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
@@ -125,7 +126,7 @@ export function DataTable<T>({
       if (localSearch !== search) {
         onSearchChange(localSearch);
       }
-    }, 320);
+    }, UI_TIMING.SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [localSearch, search, onSearchChange]);
 

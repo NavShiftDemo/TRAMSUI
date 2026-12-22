@@ -123,7 +123,6 @@ export const ForgotPasswordPage: React.FC = () => {
             <CarLoader
               dark={isDark}
               accentColor="rgb(var(--trams-accent))"
-              speed={1.2}
               label={
                 step === 'email'
                   ? t('Sending verification OTP...')

@@ -13,6 +13,8 @@ interface ClientPaymentModalProps {
   isOpen: boolean;
   customers: CustomerDropdownDto[];
   allJobs: JobDto[];
+  initialCustomerId?: number | null;
+  initialJobId?: number | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -42,6 +44,8 @@ export const ClientPaymentModal: React.FC<ClientPaymentModalProps> = ({
   isOpen,
   customers,
   allJobs,
+  initialCustomerId,
+  initialJobId,
   onClose,
   onSaved,
 }) => {
@@ -104,11 +108,56 @@ export const ClientPaymentModal: React.FC<ClientPaymentModalProps> = ({
     setSaving(false);
   }, []);
 
+  const loadClientUnpaidJobs = useCallback(
+    async (cid: number, preselectJobId?: number | null) => {
+      setLoadingJobs(true);
+      setFormError('');
+      try {
+        const res = await jobsService.getAll({
+          customerId: cid,
+          pageNumber: 1,
+          pageSize: 100,
+        });
+        const unpaid = (res.items || [])
+          .filter((j) => j.jobStatus !== JobStatusType.Cancelled && getJobDue(j) > 0.01)
+          .sort((a, b) => {
+            if (preselectJobId) {
+              if (a.jobId === preselectJobId && b.jobId !== preselectJobId) return -1;
+              if (b.jobId === preselectJobId && a.jobId !== preselectJobId) return 1;
+            }
+            const dateCmp = String(a.jobStartDate || '').localeCompare(String(b.jobStartDate || ''));
+            return dateCmp !== 0 ? dateCmp : a.jobId - b.jobId;
+          });
+        setClientJobs(unpaid);
+        if (preselectJobId) {
+          setSelectedJobIds(unpaid.some((j) => j.jobId === preselectJobId) ? [preselectJobId] : []);
+        } else {
+          setSelectedJobIds(unpaid.map((j) => j.jobId));
+        }
+      } catch (err) {
+        setClientJobs([]);
+        setSelectedJobIds([]);
+        setFormError(extractErrorMessage(err, 'Could not load unpaid jobs for the selected client.'));
+      } finally {
+        setLoadingJobs(false);
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     if (!isOpen) {
       resetModalState();
+      return;
     }
-  }, [isOpen, resetModalState]);
+    if (initialCustomerId && initialCustomerId > 0) {
+      setCustomerId(String(initialCustomerId));
+      setStatusFilters([]);
+      setFilterOpen(false);
+      setFormError('');
+      void loadClientUnpaidJobs(initialCustomerId, initialJobId);
+    }
+  }, [isOpen, initialCustomerId, initialJobId, resetModalState, loadClientUnpaidJobs]);
 
   useEffect(() => {
     if (!filterOpen) return;
@@ -127,32 +176,6 @@ export const ClientPaymentModal: React.FC<ClientPaymentModalProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [filterOpen]);
-
-  const loadClientUnpaidJobs = useCallback(async (cid: number) => {
-    setLoadingJobs(true);
-    setFormError('');
-    try {
-      const res = await jobsService.getAll({
-        customerId: cid,
-        pageNumber: 1,
-        pageSize: 100,
-      });
-      const unpaid = (res.items || [])
-        .filter((j) => j.jobStatus !== JobStatusType.Cancelled && getJobDue(j) > 0.01)
-        .sort((a, b) => {
-          const dateCmp = String(a.jobStartDate || '').localeCompare(String(b.jobStartDate || ''));
-          return dateCmp !== 0 ? dateCmp : a.jobId - b.jobId;
-        });
-      setClientJobs(unpaid);
-      setSelectedJobIds(unpaid.map((j) => j.jobId));
-    } catch (err) {
-      setClientJobs([]);
-      setSelectedJobIds([]);
-      setFormError(extractErrorMessage(err, 'Could not load unpaid jobs for the selected client.'));
-    } finally {
-      setLoadingJobs(false);
-    }
-  }, []);
 
   const handleCustomerChange = (nextVal: string) => {
     setCustomerId(nextVal);

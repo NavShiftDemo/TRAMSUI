@@ -585,7 +585,6 @@ export const SettingsPage: React.FC = () => {
                   <CarLoader
                     dark={isDark}
                     accentColor="rgb(var(--trams-accent))"
-                    speed={1.2}
                     label={loadingMatrix ? t('Loading menu permissions...') : t('Synchronizing role permissions...')}
                   />
                 </div>

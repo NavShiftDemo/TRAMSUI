@@ -115,7 +115,6 @@ export function SmokeLogin({
       <CarLoader
         dark={dark}
         accentColor="rgb(var(--trams-accent))"
-        speed={1.2}
         label={busy === 'form' ? 'Signing in to TRAMS...' : 'Authenticating account...'}
       />
     </div>
