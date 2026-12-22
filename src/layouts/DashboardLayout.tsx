@@ -238,10 +238,10 @@ export const DashboardLayout: React.FC = () => {
         aria-label={isCollapsed ? t(label) : undefined}
         className={({ isActive }) =>
           `relative group flex items-center rounded-xl font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed
-            ? 'justify-center w-11 h-10 mx-auto px-0'
+            ? 'justify-center w-10 h-9 mx-auto px-0'
             : nested
-              ? 'gap-2.5 pl-3 pr-3 py-2 text-[13px]'
-              : 'gap-3 px-3 py-2.5 text-[13.5px]'
+              ? 'gap-2 px-2.5 py-1.5 text-[12.5px]'
+              : 'gap-2.5 px-2.5 py-2 text-[13px]'
           } ${isActive
             ? 'trams-sidebar-active-item text-sidebar-text font-semibold'
             : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/80 hover:border-white/[0.07] hover:text-sidebar-text'
@@ -251,7 +251,7 @@ export const DashboardLayout: React.FC = () => {
         {({ isActive }) => (
           <>
             <Icon
-              className={`shrink-0 transition-colors duration-200 ${nested && !isCollapsed ? 'w-[15px] h-[15px]' : 'w-[17px] h-[17px]'
+              className={`shrink-0 transition-colors duration-200 ${nested && !isCollapsed ? 'w-[14px] h-[14px]' : 'w-4 h-4'
                 } ${isActive
                   ? 'text-sidebar-active-icon'
                   : 'text-sidebar-muted group-hover:text-sidebar-accent'
@@ -281,7 +281,7 @@ export const DashboardLayout: React.FC = () => {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div
-      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${isCollapsed ? 'w-[74px]' : 'w-[284px] max-w-[86vw]'
+      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${isCollapsed ? 'w-[64px]' : 'w-[232px] max-w-[82vw]'
         }`}
     >
       {/* Theme-Driven Sidebar Surface Backdrop */}
@@ -296,7 +296,7 @@ export const DashboardLayout: React.FC = () => {
         onClick={() => setCollapsed((c) => !c)}
         title={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
         aria-label={isCollapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-        className="hidden lg:inline-flex items-center justify-center absolute -right-3.5 top-14 -translate-y-1/2 z-40 w-7 h-7 rounded-full bg-surface text-heading border border-line-strong shadow-md hover:bg-accent hover:text-accent-ink hover:border-accent hover:scale-105 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="hidden lg:inline-flex items-center justify-center absolute -right-3 top-14 -translate-y-1/2 z-40 w-6 h-6 rounded-full bg-surface text-heading border border-line-strong shadow-md hover:bg-accent hover:text-accent-ink hover:border-accent hover:scale-105 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {isCollapsed ? (
           <ChevronRight className="w-3.5 h-3.5" />
@@ -307,15 +307,15 @@ export const DashboardLayout: React.FC = () => {
 
       {/* Brand Header */}
       <div
-        className={`trams-sidebar-header relative z-10 h-14 flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+        className={`trams-sidebar-header relative z-10 h-14 flex items-center shrink-0 border-b ${isCollapsed ? 'justify-center px-1.5' : 'justify-between gap-2 px-2.5'
           }`}
       >
         <Link
           to={ROUTES.DASHBOARD}
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
+          className="flex items-center gap-2 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
         >
-          <div className="w-8 h-8 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
+          <div className="w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
             <img
               src={LOGO_SRC}
               alt={`${APP_NAME} ${t('logo')}`}
@@ -328,7 +328,7 @@ export const DashboardLayout: React.FC = () => {
               <img
                 src={LOGO_WORDMARK_SRC}
                 alt={APP_NAME}
-                className="h-6 w-auto max-w-[136px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
+                className="h-[22px] w-auto max-w-[116px] object-contain object-left select-none drop-shadow-[0_1px_8px_rgba(34,211,238,0.28)] transition-transform duration-200 group-hover/brand:scale-[1.02]"
               />
             </div>
           )}
@@ -367,16 +367,16 @@ export const DashboardLayout: React.FC = () => {
 
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-sidebar-accent/45 ${isCollapsed ? 'left-2.5 right-2.5' : 'left-3.5 right-3.5'
+          className={`pointer-events-none absolute bottom-0 h-[1.5px] bg-sidebar-accent/45 ${isCollapsed ? 'left-2 right-2' : 'left-3 right-3'
             }`}
         />
       </div>
 
       {/* Scrollable Navigation */}
       <nav
-        className={`relative z-10 flex-1 py-3.5 ${isCollapsed
-          ? 'px-2 space-y-1 overflow-visible'
-          : 'px-3 space-y-1.5 overflow-y-auto trams-sidebar-scroll'
+        className={`relative z-10 flex-1 py-3 ${isCollapsed
+          ? 'px-1.5 space-y-1 overflow-visible'
+          : 'px-2.5 space-y-1 overflow-y-auto trams-sidebar-scroll'
           }`}
       >
         {visibleDirectItems.map((item) => renderLeafLink(item, isCollapsed, false))}
@@ -388,7 +388,7 @@ export const DashboardLayout: React.FC = () => {
 
           if (isCollapsed) {
             return (
-              <div key={group.id} className="pt-2.5 mt-2.5 border-t border-white/[0.08] space-y-1">
+              <div key={group.id} className="pt-2 mt-2 border-t border-white/[0.08] space-y-1">
                 {group.items.map((item) => renderLeafLink(item, true, false))}
               </div>
             );
@@ -400,14 +400,14 @@ export const DashboardLayout: React.FC = () => {
                 type="button"
                 onClick={() => toggleGroup(group.id)}
                 aria-expanded={isOpen}
-                className={`group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${hasActiveChild
+                className={`group w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-[13px] font-medium border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${hasActiveChild
                   ? 'bg-sidebar-hover/75 border-white/[0.08] text-sidebar-text'
                   : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/65 hover:border-white/[0.06] hover:text-sidebar-text'
                   }`}
               >
-                <span className="flex items-center gap-3 min-w-0 flex-1 text-left">
+                <span className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
                   <GroupIcon
-                    className={`w-[17px] h-[17px] shrink-0 transition-colors duration-200 ${hasActiveChild
+                    className={`w-4 h-4 shrink-0 transition-colors duration-200 ${hasActiveChild
                       ? 'text-sidebar-active-icon'
                       : 'text-sidebar-muted group-hover:text-sidebar-accent'
                       }`}
@@ -426,7 +426,7 @@ export const DashboardLayout: React.FC = () => {
                   }`}
               >
                 <div className="overflow-hidden">
-                  <div className="ml-5 pl-2.5 py-0.5 space-y-0.5 border-l border-sidebar-accent/25">
+                  <div className="ml-3.5 pl-2 py-0.5 space-y-0.5 border-l border-sidebar-accent/25">
                     {group.items.map((item) => renderLeafLink(item, false, true))}
                   </div>
                 </div>
@@ -437,16 +437,16 @@ export const DashboardLayout: React.FC = () => {
       </nav>
 
       {/* Sidebar Footer */}
-      <div className="trams-sidebar-footer relative z-10 px-3 py-3 border-t shrink-0">
+      <div className="trams-sidebar-footer relative z-10 px-2.5 py-2.5 border-t shrink-0">
         <button
           type="button"
           onClick={() => void handleLogout()}
           title={isCollapsed ? t('Sign Out') : undefined}
           aria-label={t('Sign Out')}
-          className={`group relative w-full flex items-center rounded-xl text-[13.5px] font-medium border border-transparent text-sidebar-muted hover:bg-danger/20 hover:border-danger/35 hover:text-sidebar-text transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed ? 'justify-center w-11 h-10 mx-auto px-0' : 'gap-3 px-3 py-2.5'
+          className={`group relative w-full flex items-center rounded-xl text-[13px] font-medium border border-transparent text-sidebar-muted hover:bg-danger/20 hover:border-danger/35 hover:text-sidebar-text transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 ${isCollapsed ? 'justify-center w-10 h-9 mx-auto px-0' : 'gap-2.5 px-2.5 py-2'
             }`}
         >
-          <LogOut className="w-[17px] h-[17px] shrink-0 text-sidebar-muted group-hover:text-danger-text transition-colors" />
+          <LogOut className="w-4 h-4 shrink-0 text-sidebar-muted group-hover:text-danger-text transition-colors" />
           {!isCollapsed && <span>{t('Sign Out')}</span>}
           {isCollapsed && (
             <span
