@@ -258,7 +258,7 @@ export const DashboardLayout: React.FC = () => {
                 }`}
             />
             {!isCollapsed && (
-              <span className="flex-1 leading-snug truncate">{t(label)}</span>
+              <span className="flex-1 text-left leading-snug break-words">{t(label)}</span>
             )}
             {!isCollapsed && showErrorsBadge && (
               <span className="px-1.5 py-0.5 rounded-full bg-orange text-white text-[10px] font-semibold leading-none tabular-nums shadow-sm">
@@ -281,7 +281,7 @@ export const DashboardLayout: React.FC = () => {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div
-      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${isCollapsed ? 'w-[74px]' : 'w-[244px] max-w-[84vw]'
+      className={`relative flex flex-col h-full text-sidebar-text transition-all duration-300 ease-out ${isCollapsed ? 'w-[74px]' : 'w-[284px] max-w-[86vw]'
         }`}
     >
       {/* Theme-Driven Sidebar Surface Backdrop */}
@@ -405,14 +405,14 @@ export const DashboardLayout: React.FC = () => {
                   : 'text-sidebar-muted border-transparent hover:bg-sidebar-hover/65 hover:border-white/[0.06] hover:text-sidebar-text'
                   }`}
               >
-                <span className="flex items-center gap-3 min-w-0">
+                <span className="flex items-center gap-3 min-w-0 flex-1 text-left">
                   <GroupIcon
                     className={`w-[17px] h-[17px] shrink-0 transition-colors duration-200 ${hasActiveChild
                       ? 'text-sidebar-active-icon'
                       : 'text-sidebar-muted group-hover:text-sidebar-accent'
                       }`}
                   />
-                  <span className="truncate">{t(group.title)}</span>
+                  <span className="leading-snug break-words">{t(group.title)}</span>
                 </span>
                 <ChevronRight
                   className={`w-3.5 h-3.5 shrink-0 text-sidebar-muted transition-transform duration-200 ${isOpen ? 'rotate-90 text-sidebar-accent' : 'group-hover:text-sidebar-text'
