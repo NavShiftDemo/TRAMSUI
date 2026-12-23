@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Award, CheckCircle2, IdCard, Phone, UserCheck, Users, X } from 'lucide-react';
-import { CrudPanel, DetailProfileLayout } from '@/components/common';
-import { Badge, Button, StatCard } from '@/components/ui';
+import { Award, CheckCircle2, IdCard, Phone, UserCheck, Users } from 'lucide-react';
+import { CrudPanel } from '@/components/common';
+import { Badge, StatCard } from '@/components/ui';
 import { driversService, usersService } from '@/services/modules.service';
 import { DriverOperatorDto, UserDto } from '@/types';
 import { usePermissions, useTranslation } from '@/hooks';
@@ -37,7 +37,6 @@ export const DriversPage: React.FC = () => {
   const invalidate = useCacheStore((s) => s.invalidate);
   const [users, setUsers] = useState<UserDto[]>([]);
   const [allDrivers, setAllDrivers] = useState<DriverOperatorDto[]>([]);
-  const [inspectedDriver, setInspectedDriver] = useState<DriverOperatorDto | null>(null);
 
   const loadDriverSummary = useCallback(() => {
     void getOrFetch('lookup:drivers', () =>
@@ -84,7 +83,6 @@ export const DriversPage: React.FC = () => {
         canEdit={canAction('drivers', 'Edit')}
         canDelete={canAction('drivers', 'Delete')}
         cacheInvalidatePrefix="lookup:drivers"
-        selectedRowKey={inspectedDriver?.driverOperatorId ?? null}
         kpiStrip={
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
             <StatCard
@@ -156,7 +154,52 @@ export const DriversPage: React.FC = () => {
           { header: 'Specialization', value: (r) => r.specialization || '' },
           { header: 'Status', value: (r) => (r.isActive ? 'Active' : 'Inactive') },
         ]}
-        onRowClick={(row) => setInspectedDriver(row)}
+        getDetailProfile={(driver) => ({
+          modalTitle: 'Driver Details',
+          initials: getDriverInitials(driver.driverName),
+          title: driver.driverName || `${t('User')} #${driver.userId}`,
+          subtitle: driver.specialization || t('Driver & Machine Operator'),
+          statusText: driver.isActive ? 'Active' : 'Inactive',
+          statusColor: driver.isActive ? 'green' : 'red',
+          metaChips: [
+            ...(driver.licenseNo
+              ? [{ label: driver.licenseNo, icon: <IdCard className="w-3 h-3 text-secondary" /> }]
+              : []),
+            ...(driver.experienceYears != null
+              ? [{ label: `${driver.experienceYears} ${t('yrs')}`, icon: <Award className="w-3 h-3 text-secondary" /> }]
+              : []),
+          ],
+          sections: [
+            {
+              title: 'Driver License & Experience',
+              icon: <IdCard className="w-4 h-4" />,
+              fields: [
+                { label: 'License Number', value: driver.licenseNo ? <span className="font-mono">{driver.licenseNo}</span> : '-' },
+                { label: 'License Expiry Date', value: driver.licenseExpiryDate || '-' },
+                { label: 'Experience', value: driver.experienceYears != null ? `${driver.experienceYears} ${t('yrs')}` : '-' },
+                { label: 'Specialization', value: driver.specialization || '-' },
+              ],
+            },
+            {
+              title: 'Contact & Account',
+              icon: <UserCheck className="w-4 h-4" />,
+              fields: [
+                {
+                  label: 'Phone',
+                  value: driver.driverPhone ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-secondary" />
+                      {driver.driverPhone}
+                    </span>
+                  ) : (
+                    '-'
+                  ),
+                },
+                { label: 'User Account', value: `#${driver.userId}` },
+              ],
+            },
+          ],
+        })}
         importantNotes={[
           'Each driver profile maps 1-to-1 with an existing user account.',
           'Click any driver row in the list to inspect full license and experience details.',
@@ -165,12 +208,9 @@ export const DriversPage: React.FC = () => {
           'Select the User Account and enter License Number & Expiry Date.',
           'Add Experience Years / Specialization and click Submit.',
         ]}
-        onSaved={(saved) => {
+        onSaved={() => {
           invalidate('lookup:drivers');
           loadDriverSummary();
-          if (saved && inspectedDriver?.driverOperatorId === saved.driverOperatorId) {
-            setInspectedDriver(saved);
-          }
         }}
         columns={[
           { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-ink">{r.driverName || `${t('User')} #${r.userId}`}</span> },
@@ -217,59 +257,6 @@ export const DriversPage: React.FC = () => {
           { name: 'isActive', label: 'Driver Active', type: 'checkbox', defaultValue: true },
         ]}
       />
-      {inspectedDriver && (
-        <DetailProfileLayout
-          initials={getDriverInitials(inspectedDriver.driverName)}
-          title={inspectedDriver.driverName || `${t('User')} #${inspectedDriver.userId}`}
-          subtitle={inspectedDriver.specialization || t('Driver & Machine Operator')}
-          statusText={inspectedDriver.isActive ? 'Active' : 'Inactive'}
-          statusColor={inspectedDriver.isActive ? 'green' : 'red'}
-          metaChips={[
-            ...(inspectedDriver.licenseNo
-              ? [{ label: inspectedDriver.licenseNo, icon: <IdCard className="w-3 h-3 text-secondary" /> }]
-              : []),
-            ...(inspectedDriver.experienceYears != null
-              ? [{ label: `${inspectedDriver.experienceYears} ${t('yrs')}`, icon: <Award className="w-3 h-3 text-secondary" /> }]
-              : []),
-          ]}
-          action={
-            <Button size="sm" variant="outline" onClick={() => setInspectedDriver(null)}>
-              <X className="w-3.5 h-3.5" />
-              {t('Close modal')}
-            </Button>
-          }
-          sections={[
-            {
-              title: 'Driver License & Experience',
-              icon: <IdCard className="w-4 h-4" />,
-              fields: [
-                { label: 'License Number', value: inspectedDriver.licenseNo ? <span className="font-mono">{inspectedDriver.licenseNo}</span> : '-' },
-                { label: 'License Expiry Date', value: inspectedDriver.licenseExpiryDate || '-' },
-                { label: 'Experience', value: inspectedDriver.experienceYears != null ? `${inspectedDriver.experienceYears} ${t('yrs')}` : '-' },
-                { label: 'Specialization', value: inspectedDriver.specialization || '-' },
-              ],
-            },
-            {
-              title: 'Contact & Account',
-              icon: <UserCheck className="w-4 h-4" />,
-              fields: [
-                {
-                  label: 'Phone',
-                  value: inspectedDriver.driverPhone ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-secondary" />
-                      {inspectedDriver.driverPhone}
-                    </span>
-                  ) : (
-                    '-'
-                  ),
-                },
-                { label: 'User Account', value: `#${inspectedDriver.userId}` },
-              ],
-            },
-          ]}
-        />
-      )}
     </div>
   );
 };

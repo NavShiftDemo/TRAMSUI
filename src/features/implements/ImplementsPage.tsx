@@ -163,6 +163,34 @@ export const ImplementsPage: React.FC = () => {
           canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
           extraQuery={assetExtraQuery}
+          getDetailProfile={(asset) => ({
+            modalTitle: 'Implement Asset Details',
+            initials: (asset.implementCode || 'IM').slice(0, 2).toUpperCase(),
+            avatarUrl: asset.imageUrl,
+            title: asset.name ? `${asset.implementCode} — ${asset.name}` : asset.implementCode,
+            subtitle: asset.implementationName || t('Implement Attachment'),
+            statusText: asset.statusLabel || AssetStatus[asset.status],
+            statusColor: getAssetStatusBadgeColor(asset.status),
+            metaChips: [
+              {
+                label: asset.ownershipTypeLabel || OwnerShipType[asset.ownershipType],
+                icon: <Hammer className="w-3 h-3 text-secondary" />,
+              },
+            ],
+            sections: [
+              {
+                title: 'Implement Specification',
+                icon: <Hammer className="w-4 h-4" />,
+                fields: [
+                  { label: 'Implement Code', value: <span className="font-mono">{asset.implementCode}</span> },
+                  { label: 'Display Name', value: asset.name || '-' },
+                  { label: 'Master Type', value: asset.implementationName || '-' },
+                  { label: 'Ownership', value: asset.ownershipTypeLabel || OwnerShipType[asset.ownershipType] },
+                ],
+                note: asset.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => {
             invalidate('lookup:impl-assets');
             void loadLookups();

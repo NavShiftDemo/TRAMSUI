@@ -14,6 +14,7 @@ import {
   DataTable,
   FilterToolbarCard,
   GeneratedCodeBanner,
+  RecordDetailModal,
 } from '@/components/common';
 import { Badge, Button, ConfirmDialog, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import {
@@ -121,6 +122,7 @@ export const JobsPage: React.FC = () => {
   const [jobSortBy, setJobSortBy] = useState('newest');
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<JobDto | null>(null);
+  const [inspectingJob, setInspectingJob] = useState<JobDto | null>(null);
   const [deletingJob, setDeletingJob] = useState<JobDto | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
@@ -133,6 +135,7 @@ export const JobsPage: React.FC = () => {
   const [rateSortBy, setRateSortBy] = useState('nameAsc');
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
+  const [inspectingRateCard, setInspectingRateCard] = useState<RateCardDto | null>(null);
   const [deletingRateCard, setDeletingRateCard] = useState<RateCardDto | null>(null);
 
   // Payment filters & client batch modal state
@@ -905,6 +908,8 @@ export const JobsPage: React.FC = () => {
           <DataTable
             variant="standalone"
             hideToolbar
+            selectedRowKey={inspectingJob?.jobId ?? editingJob?.jobId ?? null}
+            onRowClick={(row) => setInspectingJob(row)}
             data={sortedJobsData}
             loading={jobsResource.loading}
             pageNumber={jobsResource.pageNumber}
@@ -954,6 +959,92 @@ export const JobsPage: React.FC = () => {
             isLoading={deletingBusy}
             title="Delete Job Order"
             message={`${t('Are you sure you want to remove Job')} ${deletingJob?.jobKey || ''}?`}
+          />
+
+          <RecordDetailModal
+            isOpen={Boolean(inspectingJob)}
+            onClose={() => setInspectingJob(null)}
+            title="Job Order Details"
+            profile={
+              inspectingJob
+                ? {
+                    modalTitle: 'Job Order Details',
+                    initials: 'JB',
+                    title: inspectingJob.jobKey,
+                    subtitle: inspectingJob.customerName || `${t('Client')} #${inspectingJob.customerId}`,
+                    statusText: formatEnumLabel(inspectingJob.jobStatusLabel, 'Scheduled'),
+                    statusColor: getJobStatusBadgeColor(inspectingJob.jobStatus),
+                    metaChips: [
+                      {
+                        label:
+                          inspectingJob.jobEndDate && inspectingJob.jobEndDate !== inspectingJob.jobStartDate
+                            ? `${inspectingJob.jobStartDate} → ${inspectingJob.jobEndDate}`
+                            : inspectingJob.jobStartDate,
+                        icon: <Clock className="w-3 h-3 text-secondary" />,
+                      },
+                      ...(inspectingJob.workLocation
+                        ? [{ label: inspectingJob.workLocation }]
+                        : []),
+                    ],
+                    sections: [
+                      {
+                        title: 'Dispatch & Schedule',
+                        icon: <ClipboardList className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Job Key', value: <span className="font-mono">{inspectingJob.jobKey}</span> },
+                          { label: 'Client', value: inspectingJob.customerName || `#${inspectingJob.customerId}` },
+                          {
+                            label: 'Schedule',
+                            value:
+                              inspectingJob.jobEndDate && inspectingJob.jobEndDate !== inspectingJob.jobStartDate
+                                ? `${inspectingJob.jobStartDate} → ${inspectingJob.jobEndDate}`
+                                : inspectingJob.jobStartDate,
+                          },
+                          { label: 'Work Location', value: inspectingJob.workLocation || '-' },
+                          {
+                            label: 'Vehicles',
+                            value: inspectingJob.vehicleSummary || `${inspectingJob.vehicleLogs?.length || 0} ${t('log(s)')}`,
+                          },
+                          { label: 'Crew', value: inspectingJob.crewSummary || t('Unassigned Crew') },
+                        ],
+                      },
+                      {
+                        title: 'Billing Summary',
+                        icon: <CreditCard className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Work Subtotal', value: formatCurrency(inspectingJob.subtotalAmount) },
+                          { label: 'Waiting Charges', value: formatCurrency(inspectingJob.additionalAmount) },
+                          { label: 'Total Amount', value: formatCurrency(inspectingJob.totalAmount) },
+                          { label: 'Paid Amount', value: formatCurrency(inspectingJob.paidAmount ?? 0) },
+                          {
+                            label: 'Balance',
+                            value: formatCurrency(
+                              inspectingJob.balanceAmount ??
+                                Math.max(0, inspectingJob.totalAmount - (inspectingJob.paidAmount ?? 0))
+                            ),
+                          },
+                        ],
+                        note: inspectingJob.notes || undefined,
+                      },
+                    ],
+                  }
+                : null
+            }
+            canEdit={canAction('jobs', 'Edit')}
+            onEdit={() => {
+              if (!inspectingJob) return;
+              const target = inspectingJob;
+              setInspectingJob(null);
+              setEditingJob(target);
+              setJobModalOpen(true);
+            }}
+            canDelete={canAction('jobs', 'Delete')}
+            onDelete={() => {
+              if (!inspectingJob) return;
+              const target = inspectingJob;
+              setInspectingJob(null);
+              setDeletingJob(target);
+            }}
           />
         </div>
       )}
@@ -1081,7 +1172,8 @@ export const JobsPage: React.FC = () => {
           <DataTable
             variant="standalone"
             hideToolbar
-            selectedRowKey={editingRateCard?.rateCardId ?? null}
+            selectedRowKey={inspectingRateCard?.rateCardId ?? editingRateCard?.rateCardId ?? null}
+            onRowClick={(row) => setInspectingRateCard(row)}
             data={sortedRateCardsData}
             loading={rateCardsResource.loading}
             pageNumber={rateCardsResource.pageNumber}
@@ -1130,6 +1222,35 @@ export const JobsPage: React.FC = () => {
             isLoading={deletingBusy}
             title="Delete Rate Card"
             message={`${t('Are you sure you want to remove rate card')} "${deletingRateCard?.rateCardName || ''}"?`}
+          />
+
+          <RecordDetailModal
+            isOpen={Boolean(inspectingRateCard)}
+            onClose={() => setInspectingRateCard(null)}
+            title="Rate Card Details"
+            fields={
+              inspectingRateCard
+                ? rateCardColumns.map((col) => ({
+                    label: col.header,
+                    value: col.render(inspectingRateCard),
+                  }))
+                : []
+            }
+            canEdit={canAction('rate_cards', 'Edit')}
+            onEdit={() => {
+              if (!inspectingRateCard) return;
+              const target = inspectingRateCard;
+              setInspectingRateCard(null);
+              setEditingRateCard(target);
+              setRateModalOpen(true);
+            }}
+            canDelete={canAction('rate_cards', 'Delete')}
+            onDelete={() => {
+              if (!inspectingRateCard) return;
+              const target = inspectingRateCard;
+              setInspectingRateCard(null);
+              setDeletingRateCard(target);
+            }}
           />
         </div>
       )}

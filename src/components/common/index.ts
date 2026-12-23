@@ -4,6 +4,7 @@ export * from './WorkspaceLayout';
 export * from './FilterToolbar';
 export * from './DataTable';
 export * from './CrudPanel';
+export * from './RecordDetailModal';
 export * from './QuickCreateVehicleTypeModal';
 export * from './DraftNoticeBanner';
 export * from './GeneratedCodeBanner';

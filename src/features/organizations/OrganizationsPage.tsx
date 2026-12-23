@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Building2, Calendar, Mail, Phone, X } from 'lucide-react';
+import { Building2, Calendar, Mail, Phone } from 'lucide-react';
 import {
   CrudPanel,
-  DetailProfileLayout,
   GeneratedCodeBanner,
 } from '@/components/common';
-import { Badge, Button } from '@/components/ui';
+import { Badge } from '@/components/ui';
 import { tenantsService } from '@/services/modules.service';
 import { TenantDto } from '@/types';
 import { useAuth, usePermissions, useTranslation } from '@/hooks';
@@ -24,7 +23,6 @@ export const OrganizationsPage: React.FC = () => {
   const isDeveloper = hasRole('Developer');
   const canEditOrg = (isDeveloper || hasRole('Owner', 'Admin')) && canAction('organizations', 'Edit');
   const [lastCreatedTenant, setLastCreatedTenant] = useState<TenantDto | null>(null);
-  const [inspectedOrg, setInspectedOrg] = useState<TenantDto | null>(null);
 
   const tenantExtraQuery = useMemo(
     () => ({
@@ -47,8 +45,49 @@ export const OrganizationsPage: React.FC = () => {
         canDeleteRow={(r) => isDeveloper && r.tenantId !== 1}
         extraQuery={tenantExtraQuery}
         cacheInvalidatePrefix="lookup:tenants"
-        selectedRowKey={inspectedOrg?.tenantId ?? null}
-        onRowClick={(row) => setInspectedOrg(row)}
+        getDetailProfile={(org) => ({
+          modalTitle: 'Organization Details',
+          initials: getOrgInitials(org.businessName),
+          title: org.businessName,
+          subtitle: `${t('Tenant Code')}: ${org.tenantCode}`,
+          statusText: org.isActive ? 'Active' : 'Inactive',
+          statusColor: org.isActive ? 'green' : 'red',
+          metaChips: [
+            { label: formatDateTime(org.createdAt), icon: <Calendar className="w-3 h-3 text-secondary" /> },
+          ],
+          sections: [
+            {
+              title: 'Organization Information',
+              icon: <Building2 className="w-4 h-4" />,
+              fields: [
+                { label: 'Business Name', value: org.businessName },
+                { label: 'Tenant Code', value: <span className="font-mono">{org.tenantCode}</span> },
+                {
+                  label: 'Company Email',
+                  value: org.companyEmail ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-secondary" />
+                      {org.companyEmail}
+                    </span>
+                  ) : (
+                    '-'
+                  ),
+                },
+                {
+                  label: 'Company Phone',
+                  value: org.companyPhoneNo ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-secondary" />
+                      {org.companyPhoneNo}
+                    </span>
+                  ) : (
+                    '-'
+                  ),
+                },
+              ],
+            },
+          ],
+        })}
         statusFilter={{
           variant: 'segmented',
           includeCounts: true,
@@ -91,9 +130,6 @@ export const OrganizationsPage: React.FC = () => {
         onSaved={(saved, isEdit) => {
           if (!isEdit && saved?.tenantCode) {
             setLastCreatedTenant(saved);
-          }
-          if (saved && inspectedOrg?.tenantId === saved.tenantId) {
-            setInspectedOrg(saved);
           }
           if (isEdit && saved && user && saved.tenantId === user.tenantId && saved.businessName !== user.tenantName) {
             setUser({ ...user, tenantName: saved.businessName });
@@ -142,57 +178,6 @@ export const OrganizationsPage: React.FC = () => {
             </>
           }
           onDismiss={() => setLastCreatedTenant(null)}
-        />
-      )}
-
-      {inspectedOrg && (
-        <DetailProfileLayout
-          initials={getOrgInitials(inspectedOrg.businessName)}
-          title={inspectedOrg.businessName}
-          subtitle={`${t('Tenant Code')}: ${inspectedOrg.tenantCode}`}
-          statusText={inspectedOrg.isActive ? 'Active' : 'Inactive'}
-          statusColor={inspectedOrg.isActive ? 'green' : 'red'}
-          metaChips={[
-            { label: formatDateTime(inspectedOrg.createdAt), icon: <Calendar className="w-3 h-3 text-secondary" /> },
-          ]}
-          action={
-            <Button size="sm" variant="outline" onClick={() => setInspectedOrg(null)}>
-              <X className="w-3.5 h-3.5" />
-              {t('Close modal')}
-            </Button>
-          }
-          sections={[
-            {
-              title: 'Organization Information',
-              icon: <Building2 className="w-4 h-4" />,
-              fields: [
-                { label: 'Business Name', value: inspectedOrg.businessName },
-                { label: 'Tenant Code', value: <span className="font-mono">{inspectedOrg.tenantCode}</span> },
-                {
-                  label: 'Company Email',
-                  value: inspectedOrg.companyEmail ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5 text-secondary" />
-                      {inspectedOrg.companyEmail}
-                    </span>
-                  ) : (
-                    '-'
-                  ),
-                },
-                {
-                  label: 'Company Phone',
-                  value: inspectedOrg.companyPhoneNo ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-secondary" />
-                      {inspectedOrg.companyPhoneNo}
-                    </span>
-                  ) : (
-                    '-'
-                  ),
-                },
-              ],
-            },
-          ]}
         />
       )}
     </div>

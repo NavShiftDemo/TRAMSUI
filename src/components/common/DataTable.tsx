@@ -554,7 +554,19 @@ export function DataTable<T>({
                   return (
                     <div
                       key={key}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      onClick={
+                        onRowClick
+                          ? (e) => {
+                              if (
+                                e.target instanceof Element &&
+                                e.target.closest('button, a, input, select, textarea, label, [role="button"]')
+                              ) {
+                                return;
+                              }
+                              onRowClick(row);
+                            }
+                          : undefined
+                      }
                       className={`p-3.5 space-y-2.5 transition-colors ${
                         onRowClick ? 'cursor-pointer' : ''
                       } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-elevated'}`}
@@ -681,7 +693,19 @@ export function DataTable<T>({
                       return (
                         <tr
                           key={key}
-                          onClick={onRowClick ? () => onRowClick(row) : undefined}
+                          onClick={
+                            onRowClick
+                              ? (e) => {
+                                  if (
+                                    e.target instanceof Element &&
+                                    e.target.closest('button, a, input, select, textarea, label, [role="button"]')
+                                  ) {
+                                    return;
+                                  }
+                                  onRowClick(row);
+                                }
+                              : undefined
+                          }
                           className={`group transition-colors ${
                             onRowClick ? 'cursor-pointer' : ''
                           } ${

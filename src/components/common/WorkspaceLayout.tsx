@@ -133,7 +133,7 @@ export interface DetailSectionBlock {
   note?: string;
 }
 
-interface DetailProfileLayoutProps {
+export interface DetailProfileLayoutProps {
   initials: string;
   avatarUrl?: string | null;
   title: string;

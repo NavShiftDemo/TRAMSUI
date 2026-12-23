@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Calendar, CheckCircle2, FolderTree, Fuel, Gauge, Layers, Shapes, Truck, Wrench, X } from 'lucide-react';
-import { CrudPanel, DetailProfileLayout, QuickCreateVehicleTypeModal } from '@/components/common';
-import { Badge, Button, StatCard, Tabs } from '@/components/ui';
+import { Award, Calendar, CheckCircle2, FolderTree, Fuel, Gauge, Layers, Shapes, Truck, Wrench } from 'lucide-react';
+import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
+import { Badge, StatCard, Tabs } from '@/components/ui';
 import {
   fuelTypesService,
   vehicleBrandsService,
@@ -56,7 +56,6 @@ export const VehiclesPage: React.FC = () => {
   const { canAction } = usePermissions();
   const { t } = useTranslation();
   const isDeveloper = hasRole('Developer');
-  const [inspectedVehicle, setInspectedVehicle] = useState<VehicleDto | null>(null);
   const tabDefs = useMemo(
     () => [
       { key: 'vehicles', label: 'Vehicles', menuKey: 'vehicles', icon: <Truck className="w-4 h-4" /> },
@@ -252,54 +251,6 @@ export const VehiclesPage: React.FC = () => {
             />
           </div>
 
-          {inspectedVehicle && (
-            <DetailProfileLayout
-              initials={(inspectedVehicle.vehicleNumber || 'VH').slice(0, 2).toUpperCase()}
-              avatarUrl={inspectedVehicle.imageUrl}
-              title={inspectedVehicle.vehicleNumber}
-              subtitle={[inspectedVehicle.brandName, inspectedVehicle.modelName, inspectedVehicle.typeName].filter(Boolean).join(' • ') || t('Registered Asset')}
-              statusText={inspectedVehicle.vehicleStatusLabel || AssetStatus[inspectedVehicle.vehicleStatus]}
-              statusColor={getAssetStatusBadgeColor(inspectedVehicle.vehicleStatus)}
-              metaChips={[
-                { label: inspectedVehicle.ownershipTypeLabel || OwnerShipType[inspectedVehicle.ownershipType], icon: <Truck className="w-3 h-3 text-secondary" /> },
-                ...(inspectedVehicle.fuelName ? [{ label: inspectedVehicle.fuelName, icon: <Fuel className="w-3 h-3 text-secondary" /> }] : []),
-                ...(inspectedVehicle.currentKilometers != null ? [{ label: `${inspectedVehicle.currentKilometers.toLocaleString()} ${t('km/hr')}`, icon: <Gauge className="w-3 h-3 text-secondary" /> }] : []),
-              ]}
-              action={
-                <Button size="sm" variant="outline" onClick={() => setInspectedVehicle(null)}>
-                  <X className="w-3.5 h-3.5" />
-                  {t('Close modal')}
-                </Button>
-              }
-              sections={[
-                {
-                  title: 'Asset Specification',
-                  icon: <Truck className="w-4 h-4" />,
-                  fields: [
-                    { label: 'Vehicle Number', value: <span className="font-mono">{inspectedVehicle.vehicleNumber}</span> },
-                    { label: 'Vehicle Type', value: inspectedVehicle.typeName || '-' },
-                    { label: 'Brand', value: inspectedVehicle.brandName || '-' },
-                    { label: 'Model Name', value: inspectedVehicle.modelName || '-' },
-                    { label: 'Fuel Type', value: inspectedVehicle.fuelName || '-' },
-                    { label: 'Supports Implements', value: inspectedVehicle.isImplement ? 'Yes' : 'No' },
-                  ],
-                },
-                {
-                  title: 'Telemetry & Purchase',
-                  icon: <Calendar className="w-4 h-4" />,
-                  fields: [
-                    { label: 'Current KM / Hours', value: inspectedVehicle.currentKilometers != null ? `${inspectedVehicle.currentKilometers}` : '-' },
-                    { label: 'Top Speed', value: inspectedVehicle.topSpeed != null ? `${inspectedVehicle.topSpeed}` : '-' },
-                    { label: 'Manufacturing Year', value: inspectedVehicle.manufacturingYear ?? '-' },
-                    { label: 'Purchase Date', value: inspectedVehicle.purchaseDate || '-' },
-                    { label: 'Purchase Price', value: inspectedVehicle.purchasePrice != null ? formatCurrency(inspectedVehicle.purchasePrice) : '-' },
-                  ],
-                  note: inspectedVehicle.description || undefined,
-                },
-              ]}
-            />
-          )}
-
           <CrudPanel<VehicleDto>
             title="Vehicles"
             addLabel="Add Vehicle"
@@ -309,8 +260,70 @@ export const VehiclesPage: React.FC = () => {
             canEdit={canAction('vehicles', 'Edit')}
             canDelete={canAction('vehicles', 'Delete')}
             cacheInvalidatePrefix="lookup:vehicles"
-            selectedRowKey={inspectedVehicle?.vehicleId ?? null}
-            onRowClick={(row) => setInspectedVehicle(row)}
+            getDetailProfile={(vehicle) => ({
+              modalTitle: 'Vehicle Details',
+              initials: (vehicle.vehicleNumber || 'VH').slice(0, 2).toUpperCase(),
+              avatarUrl: vehicle.imageUrl,
+              title: vehicle.vehicleNumber,
+              subtitle:
+                [vehicle.brandName, vehicle.modelName, vehicle.typeName]
+                  .filter(Boolean)
+                  .join(' • ') || t('Registered Asset'),
+              statusText: vehicle.vehicleStatusLabel || AssetStatus[vehicle.vehicleStatus],
+              statusColor: getAssetStatusBadgeColor(vehicle.vehicleStatus),
+              metaChips: [
+                {
+                  label: vehicle.ownershipTypeLabel || OwnerShipType[vehicle.ownershipType],
+                  icon: <Truck className="w-3 h-3 text-secondary" />,
+                },
+                ...(vehicle.fuelName
+                  ? [{ label: vehicle.fuelName, icon: <Fuel className="w-3 h-3 text-secondary" /> }]
+                  : []),
+                ...(vehicle.currentKilometers != null
+                  ? [
+                      {
+                        label: `${vehicle.currentKilometers.toLocaleString()} ${t('km/hr')}`,
+                        icon: <Gauge className="w-3 h-3 text-secondary" />,
+                      },
+                    ]
+                  : []),
+              ],
+              sections: [
+                {
+                  title: 'Asset Specification',
+                  icon: <Truck className="w-4 h-4" />,
+                  fields: [
+                    { label: 'Vehicle Number', value: <span className="font-mono">{vehicle.vehicleNumber}</span> },
+                    { label: 'Vehicle Type', value: vehicle.typeName || '-' },
+                    { label: 'Brand', value: vehicle.brandName || '-' },
+                    { label: 'Model Name', value: vehicle.modelName || '-' },
+                    { label: 'Fuel Type', value: vehicle.fuelName || '-' },
+                    { label: 'Supports Implements', value: vehicle.isImplement ? 'Yes' : 'No' },
+                  ],
+                },
+                {
+                  title: 'Telemetry & Purchase',
+                  icon: <Calendar className="w-4 h-4" />,
+                  fields: [
+                    {
+                      label: 'Current KM / Hours',
+                      value: vehicle.currentKilometers != null ? `${vehicle.currentKilometers}` : '-',
+                    },
+                    {
+                      label: 'Top Speed',
+                      value: vehicle.topSpeed != null ? `${vehicle.topSpeed}` : '-',
+                    },
+                    { label: 'Manufacturing Year', value: vehicle.manufacturingYear ?? '-' },
+                    { label: 'Purchase Date', value: vehicle.purchaseDate || '-' },
+                    {
+                      label: 'Purchase Price',
+                      value: vehicle.purchasePrice != null ? formatCurrency(vehicle.purchasePrice) : '-',
+                    },
+                  ],
+                  note: vehicle.description || undefined,
+                },
+              ],
+            })}
             importantNotes={[
               'Enter valid Indian RC formats (e.g. TN01AB1234 or Bharat Series 22BH1234AA).',
               'Enable Supports Implements when this vehicle attaches implements during dispatch jobs.',
@@ -319,12 +332,9 @@ export const VehiclesPage: React.FC = () => {
               'Fill Vehicle Number, Type, Brand, Fuel, Ownership, and Status.',
               'Click Submit to save, or click any row in the table to inspect full asset details.',
             ]}
-            onSaved={(saved) => {
+            onSaved={() => {
               invalidate('lookup:vehicles');
               void loadLookups();
-              if (saved && inspectedVehicle?.vehicleId === saved.vehicleId) {
-                setInspectedVehicle(saved);
-              }
             }}
             statusFilter={{
               variant: 'badges',
