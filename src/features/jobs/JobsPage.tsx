@@ -481,7 +481,7 @@ export const JobsPage: React.FC = () => {
       key: 'status',
       header: 'Status',
       render: (r) => (
-        <Badge color={getJobStatusBadgeColor(r.jobStatus)}>
+        <Badge translate color={getJobStatusBadgeColor(r.jobStatus)}>
           {formatEnumLabel(r.jobStatusLabel, 'Scheduled')}
         </Badge>
       ),
@@ -604,7 +604,7 @@ export const JobsPage: React.FC = () => {
                 key={it.rateCardItemId}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-xs tabular-nums"
               >
-                <span className="text-secondary">{formatEnumLabel(it.unitTypeLabel)}:</span>
+                <span className="text-secondary">{t(formatEnumLabel(it.unitTypeLabel))}:</span>
                 <span className="font-semibold text-success-text tabular-nums">
                   {formatCurrency(it.unitRate)}
                 </span>
@@ -624,7 +624,7 @@ export const JobsPage: React.FC = () => {
     {
       key: 'act',
       header: 'Status',
-      render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+      render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
     },
   ];
 
@@ -1328,7 +1328,7 @@ export const JobsPage: React.FC = () => {
                 key: 'st',
                 header: 'Settlement',
                 render: (r) => (
-                  <Badge color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
+                  <Badge translate color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
                     {r.settlementStatus === SettlementType.Fully_Paid
                       ? 'Fully Paid'
                       : r.settlementStatus === SettlementType.Partially_Paid
@@ -1337,7 +1337,7 @@ export const JobsPage: React.FC = () => {
                   </Badge>
                 ),
               },
-              { key: 'type', header: 'Payment Method', render: (r) => r.paymentType || '-' },
+              { key: 'type', header: 'Payment Method', render: (r) => (r.paymentType ? t(r.paymentType) : '-') },
             ]}
             fields={[
               {
@@ -1380,11 +1380,12 @@ export const JobsPage: React.FC = () => {
                 placeholder: 'e.g. 100.00',
                 validate: validateCurrencyAmount,
               },
-              { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
+              { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, translateOptions: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
               {
                 name: 'paymentType',
                 label: 'Payment Mode',
                 type: 'select',
+                translateOptions: true,
                 defaultValue: 'UPI',
                 options: [
                   { value: 'Cash', label: 'Cash' },

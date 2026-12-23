@@ -185,13 +185,13 @@ export const VehiclesPage: React.FC = () => {
   };
 
   const masterBadge = (status: VehicleMasterStatus) => (
-    <Badge color={status === VehicleMasterStatus.Active ? 'green' : 'red'}>
+    <Badge translate color={status === VehicleMasterStatus.Active ? 'green' : 'red'}>
       {status === VehicleMasterStatus.Active ? 'Active' : status === VehicleMasterStatus.Inactive ? 'Inactive' : 'Deleted'}
     </Badge>
   );
 
   const scopeBadge = (tenantId?: number) => (
-    <Badge color={tenantId === 0 ? 'blue' : 'slate'}>
+    <Badge translate color={tenantId === 0 ? 'blue' : 'slate'}>
       {tenantId === 0 ? 'All Tenants' : 'Organization'}
     </Badge>
   );
@@ -386,12 +386,12 @@ export const VehiclesPage: React.FC = () => {
             { key: 'type', header: 'Type', render: (r) => r.typeName || '-' },
             { key: 'brand', header: 'Brand', render: (r) => r.brandName || '-' },
             { key: 'fuel', header: 'Fuel', render: (r) => r.fuelName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge translate color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
             {
               key: 'st',
               header: 'Status',
               render: (r) => (
-                <Badge color={getAssetStatusBadgeColor(r.vehicleStatus)}>
+                <Badge translate color={getAssetStatusBadgeColor(r.vehicleStatus)}>
                   {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
                 </Badge>
               ),
@@ -441,8 +441,8 @@ export const VehiclesPage: React.FC = () => {
               onCreateOption: handleQuickCreateFuel,
               options: fuels.map((f) => ({ value: f.fuelTypeId, label: f.fuelName })),
             },
-            { name: 'ownershipType', label: 'Ownership', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: OwnerShipType.Own, options: ownershipOptions },
-            { name: 'vehicleStatus', label: 'Status', type: 'select', numericSelect: true, required: true, clearable: false, defaultValue: AssetStatus.Active, options: assetStatusOptions },
+            { name: 'ownershipType', label: 'Ownership', type: 'select', numericSelect: true, translateOptions: true, required: true, clearable: false, defaultValue: OwnerShipType.Own, options: ownershipOptions },
+            { name: 'vehicleStatus', label: 'Status', type: 'select', numericSelect: true, translateOptions: true, required: true, clearable: false, defaultValue: AssetStatus.Active, options: assetStatusOptions },
             {
               name: 'manufacturingYear',
               label: 'Mfg Year',
@@ -515,7 +515,7 @@ export const VehiclesPage: React.FC = () => {
           ]}
           fields={[
             { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Earthmoving' },
-            { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
+            { name: 'status', label: 'Status', type: 'select', numericSelect: true, translateOptions: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
             { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Heavy construction and excavation vehicles' },
           ]}
         />
@@ -574,7 +574,7 @@ export const VehiclesPage: React.FC = () => {
               options: categories.map((c) => ({ value: c.vehicleCategoryId, label: c.categoryName })),
             },
             { name: 'typeName', label: 'Type Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Backhoe Loader' },
-            { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
+            { name: 'status', label: 'Status', type: 'select', numericSelect: true, translateOptions: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
             { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Standard front loader with rear excavator' },
           ]}
         />
@@ -621,7 +621,7 @@ export const VehiclesPage: React.FC = () => {
           ]}
           fields={[
             { name: 'brandName', label: 'Brand Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. JCB' },
-            { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
+            { name: 'status', label: 'Status', type: 'select', numericSelect: true, translateOptions: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
             { name: 'description', label: 'Description', type: 'textarea', maxLength: 255, placeholder: 'e.g. Equipment manufacturer details' },
           ]}
         />
@@ -667,7 +667,7 @@ export const VehiclesPage: React.FC = () => {
           ]}
           fields={[
             { name: 'fuelName', label: 'Fuel Name', type: 'text', required: true, maxLength: 50, placeholder: 'e.g. Diesel' },
-            { name: 'status', label: 'Status', type: 'select', numericSelect: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
+            { name: 'status', label: 'Status', type: 'select', numericSelect: true, translateOptions: true, hideOnCreate: true, defaultValue: VehicleMasterStatus.Active, options: masterStatusOptions },
           ]}
         />
       )}

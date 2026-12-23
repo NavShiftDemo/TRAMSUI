@@ -818,7 +818,7 @@ export const ExpensesPage: React.FC = () => {
               />
               <StatCard
                 label="Top Spend Category"
-                value={summary.byCategory[0]?.categoryName ? t(summary.byCategory[0].categoryName) : t('N/A')}
+                value={summary.byCategory[0]?.categoryName || t('N/A')}
                 icon={<Wallet className="w-4 h-4" />}
                 accent="emerald"
                 active={Boolean(
@@ -886,6 +886,7 @@ export const ExpensesPage: React.FC = () => {
                     clearable
                     placeholder="All Modes"
                     value={filterPaymentMode}
+                    translateOptions
                     onChange={(e) => setFilterPaymentMode(e.target.value)}
                     options={PAYMENT_MODE_OPTIONS}
                   />
@@ -901,6 +902,7 @@ export const ExpensesPage: React.FC = () => {
                     clearable
                     placeholder="All Scopes"
                     value={filterIsForVehicle}
+                    translateOptions
                     onChange={(e) => setFilterIsForVehicle(e.target.value)}
                     options={[
                       { value: 'true', label: 'Vehicle Specific' },
@@ -995,21 +997,21 @@ export const ExpensesPage: React.FC = () => {
                 header: 'Scope',
                 render: (r) =>
                   r.isForVehicle ? (
-                    <Badge color="amber">{r.vehicleNumber || 'Vehicle'}</Badge>
+                    <Badge color="amber">{r.vehicleNumber || t('Vehicle')}</Badge>
                   ) : r.implementAssetId ? (
                     <Badge color="blue">
                       {r.implementCode
                         ? r.implementName
                           ? `${r.implementCode} - ${r.implementName}`
                           : r.implementCode
-                        : `Implement #${r.implementAssetId}`}
+                        : `${t('Implement')} #${r.implementAssetId}`}
                     </Badge>
                   ) : (
-                    <Badge color="slate">General</Badge>
+                    <Badge translate color="slate">General</Badge>
                   ),
               },
               { key: 'date', header: 'Date', render: (r) => r.expenseDate },
-              { key: 'mode', header: 'Mode', render: (r) => r.paymentMode },
+              { key: 'mode', header: 'Mode', render: (r) => t(r.paymentMode) },
               { key: 'vendor', header: 'Vendor / Bill', render: (r) => [r.vendorName, r.billNumber].filter(Boolean).join(' • ') || '-' },
               { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-danger-text tabular-nums">{formatCurrency(r.amount)}</span> },
             ]}
@@ -1528,9 +1530,9 @@ export const ExpensesPage: React.FC = () => {
           ]}
           columns={[
             { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-ink">{r.categoryName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Fuel / Spare Parts' },

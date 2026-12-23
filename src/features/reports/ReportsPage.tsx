@@ -303,7 +303,7 @@ export const ReportsPage: React.FC = () => {
                 key: 'st',
                 header: 'Status',
                 render: (r) => (
-                  <Badge color={r.settlementStatus === 'Fully Paid' ? 'green' : r.settlementStatus === 'Partially Paid' ? 'amber' : 'red'}>
+                  <Badge translate color={r.settlementStatus === 'Fully Paid' ? 'green' : r.settlementStatus === 'Partially Paid' ? 'amber' : 'red'}>
                     {r.settlementStatus}
                   </Badge>
                 ),
@@ -344,6 +344,7 @@ export const ReportsPage: React.FC = () => {
                     searchable={false}
                     placeholder="All Vehicles"
                     value={vehProfitFilter}
+                    translateOptions
                     onChange={(e) => setVehProfitFilter(e.target.value)}
                     options={[
                       { value: 'profit', label: 'Profitable (Net >= 0)' },
@@ -363,6 +364,7 @@ export const ReportsPage: React.FC = () => {
                     searchable={false}
                     placeholder="All Activity"
                     value={vehActivityFilter}
+                    translateOptions
                     onChange={(e) => setVehActivityFilter(e.target.value)}
                     options={[
                       { value: 'active', label: 'With Jobs (> 0)' },
@@ -382,6 +384,7 @@ export const ReportsPage: React.FC = () => {
                     searchable={false}
                     placeholder="All Service States"
                     value={vehMaintFilter}
+                    translateOptions
                     onChange={(e) => setVehMaintFilter(e.target.value)}
                     options={[
                       { value: 'hasMaint', label: 'Has Services (> 0)' },
@@ -472,6 +475,7 @@ export const ReportsPage: React.FC = () => {
                     searchable={false}
                     placeholder="All Pay Configs"
                     value={drvSalaryFilter}
+                    translateOptions
                     onChange={(e) => setDrvSalaryFilter(e.target.value)}
                     options={driverSalaryTypeOptions}
                   />
@@ -488,6 +492,7 @@ export const ReportsPage: React.FC = () => {
                     searchable={false}
                     placeholder="All Drivers"
                     value={drvJobsFilter}
+                    translateOptions
                     onChange={(e) => setDrvJobsFilter(e.target.value)}
                     options={[
                       { value: 'withJobs', label: 'With Jobs (> 0)' },
@@ -507,6 +512,7 @@ export const ReportsPage: React.FC = () => {
                     searchable={false}
                     placeholder="All Balances"
                     value={drvDeductionsFilter}
+                    translateOptions
                     onChange={(e) => setDrvDeductionsFilter(e.target.value)}
                     options={[
                       { value: 'hasDeductions', label: 'Has Deductions (> 0)' },
@@ -551,7 +557,7 @@ export const ReportsPage: React.FC = () => {
             columns={[
               { key: 'name', header: 'Driver', render: (r) => <span className="font-medium text-ink">{r.driverName}</span> },
               { key: 'ph', header: 'Phone', render: (r) => r.phoneNo },
-              { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${(r.salaryType || '').replace(/_/g, ' ')}` : '-' },
+              { key: 'cfg', header: 'Pay Config', render: (r) => r.configuredSalary != null ? `${formatCurrency(r.configuredSalary)} / ${t((r.salaryType || '').replace(/_/g, ' '))}` : '-' },
               { key: 'jobs', header: 'Completed Jobs', render: (r) => r.completedJobs },
               { key: 'earned', header: 'Earned Job Wages', render: (r) => <span className="text-info-text font-semibold tabular-nums">{formatCurrency(r.totalEarnedWages)}</span> },
               { key: 'paid', header: 'Paid Salary & Bonus', render: (r) => <span className="text-success-text font-semibold tabular-nums">{formatCurrency(r.totalPaidSalaryAndBonuses)}</span> },

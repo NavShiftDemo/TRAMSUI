@@ -78,6 +78,7 @@ export interface FieldConfig {
   fullWidth?: boolean;
   searchable?: boolean;
   clearable?: boolean;
+  translateOptions?: boolean;
   min?: number;
   max?: number;
   minLength?: number;
@@ -839,6 +840,7 @@ export function CrudPanel<T>({
             placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={val === undefined || val === null ? '' : String(val)}
             options={resolvedOptions}
+            translateOptions={field.translateOptions}
             onCreateOption={field.onCreateOption}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
@@ -865,6 +867,7 @@ export function CrudPanel<T>({
             placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={selectedValues}
             options={resolvedOptions}
+            translateOptions={field.translateOptions}
             onChange={(nextValues) => updateFormField(field, nextValues)}
           />
           {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}

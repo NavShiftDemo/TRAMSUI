@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/utils';
 
@@ -29,17 +29,8 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   totalAmount,
   totalCount,
 }) => {
-  const { t, enqueueStrings } = useTranslation();
+  const { t } = useTranslation();
   const [hoveredId, setHoveredId] = useState<number | null>(null);
-
-  const categoryKey = categories.map((c) => c.categoryName).join('\0');
-
-  useEffect(() => {
-    if (categories.length > 0) {
-      enqueueStrings(categoryKey.split('\0'));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryKey, enqueueStrings]);
 
   const safeTotal = totalAmount > 0 ? totalAmount : categories.reduce((acc, c) => acc + c.totalAmount, 0);
   const size = 180;
@@ -119,7 +110,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
             <span className="text-[11px] font-medium text-secondary break-words leading-tight max-w-[116px]">
-              {activeItem ? t(activeItem.categoryName) : t('Total Spend')}
+              {activeItem ? activeItem.categoryName : t('Total Spend')}
             </span>
             <span className="text-base font-bold text-ink tabular-nums mt-0.5">
               {formatCurrency(activeItem ? activeItem.totalAmount : safeTotal)}
@@ -154,7 +145,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
                   className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-line"
                   style={{ backgroundColor: seg.color }}
                 />
-                <span className="text-xs font-medium text-ink truncate">{t(seg.categoryName)}</span>
+                <span className="text-xs font-medium text-ink truncate">{seg.categoryName}</span>
                 <span className="text-[11px] text-secondary tabular-nums shrink-0">
                   ({seg.count})
                 </span>

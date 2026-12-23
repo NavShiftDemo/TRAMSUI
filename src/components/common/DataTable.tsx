@@ -10,7 +10,6 @@ import { UI_TIMING } from '@/constants';
 import { PagedResult } from '@/types';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
-import { translateReactNode } from '@/utils';
 import { EmptyState, Spinner } from '../feedback';
 
 export interface ColumnDef<T> {
@@ -590,7 +589,7 @@ export function DataTable<T>({
                           )}
                           {primaryCol && (
                             <div className="text-sm font-medium text-heading mt-0.5 break-words [overflow-wrap:anywhere]">
-                              {translateReactNode(primaryCol.render(row), t)}
+                              {primaryCol.render(row)}
                             </div>
                           )}
                         </div>
@@ -607,7 +606,7 @@ export function DataTable<T>({
                                 {t(col.header)}
                               </dt>
                               <dd className="text-[13px] text-ink mt-0.5 break-words [overflow-wrap:anywhere]">
-                                {translateReactNode(col.render(row), t)}
+                                {col.render(row)}
                               </dd>
                             </div>
                           ))}
@@ -726,7 +725,7 @@ export function DataTable<T>({
                               key={col.key}
                               className={`px-3.5 lg:px-4 py-3 align-middle ${col.className || ''}`}
                             >
-                              {translateReactNode(col.render(row), t)}
+                              {col.render(row)}
                             </td>
                           ))}
                           {hasActions && (

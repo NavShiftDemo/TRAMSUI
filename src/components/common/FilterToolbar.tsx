@@ -336,6 +336,7 @@ export const FilterToolbarCard: React.FC<FilterToolbarCardProps> = ({
                   placeholder={statusPills?.[0]?.label || 'All'}
                   value={resolvedStatusKey}
                   options={statusSelectOptions}
+                  translateOptions
                   onChange={(e) => onStatusChange?.(e.target.value)}
                 />
               </div>
