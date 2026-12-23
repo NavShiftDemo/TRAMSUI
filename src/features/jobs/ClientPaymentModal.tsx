@@ -560,7 +560,7 @@ export const ClientPaymentModal: React.FC<ClientPaymentModalProps> = ({
                             <span className="font-mono text-xs font-semibold text-ink">
                               {job.jobKey}
                             </span>
-                            <Badge color={getJobStatusBadgeColor(job.jobStatus)}>
+                            <Badge translate color={getJobStatusBadgeColor(job.jobStatus)}>
                               {formatEnumLabel(job.jobStatusLabel || JobStatusType[job.jobStatus])}
                             </Badge>
                             <span className="text-[11px] text-secondary">{job.jobStartDate}</span>
@@ -666,6 +666,7 @@ export const ClientPaymentModal: React.FC<ClientPaymentModalProps> = ({
             label="Payment Mode"
             value={paymentType}
             options={paymentModeOptions}
+            translateOptions
             onChange={(e) => setPaymentType(e.target.value)}
           />
         </div>

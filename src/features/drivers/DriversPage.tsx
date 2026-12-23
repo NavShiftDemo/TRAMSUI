@@ -179,7 +179,7 @@ export const DriversPage: React.FC = () => {
           { key: 'exp', header: 'License Expiry', render: (r) => r.licenseExpiryDate || '-' },
           { key: 'yrs', header: 'Experience', render: (r) => (r.experienceYears != null ? `${r.experienceYears} ${t('yrs')}` : '-') },
           { key: 'spec', header: 'Specialization', render: (r) => r.specialization || '-' },
-          { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+          { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
         ]}
         fields={[
           {

@@ -296,8 +296,8 @@ export const ImplementsPage: React.FC = () => {
             { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
             { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
-            { key: 'status', header: 'Status', render: (r) => <Badge color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge translate color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'status', header: 'Status', render: (r) => <Badge translate color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
             {
@@ -325,6 +325,7 @@ export const ImplementsPage: React.FC = () => {
               label: 'Ownership Type',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: OwnerShipType.Own,
@@ -339,6 +340,7 @@ export const ImplementsPage: React.FC = () => {
               label: 'Status',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: AssetStatus.Active,
@@ -393,9 +395,9 @@ export const ImplementsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.implementationName}</span> },
             { key: 'type', header: 'Vehicle Type', render: (r) => r.typeName || '-' },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },

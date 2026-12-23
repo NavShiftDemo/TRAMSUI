@@ -107,7 +107,7 @@ export const OrganizationsPage: React.FC = () => {
             render: (r) => (
               <div className="flex items-center gap-1.5">
                 <span className="font-medium text-ink">{r.businessName}</span>
-                {r.tenantId === 1 && <Badge color="blue">Root</Badge>}
+                {r.tenantId === 1 && <Badge translate color="blue">Root</Badge>}
               </div>
             ),
           },
@@ -116,7 +116,7 @@ export const OrganizationsPage: React.FC = () => {
           {
             key: 'status',
             header: 'Status',
-            render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+            render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
           },
           { key: 'created', header: 'Created', render: (r) => formatDateTime(r.createdAt) },
         ]}

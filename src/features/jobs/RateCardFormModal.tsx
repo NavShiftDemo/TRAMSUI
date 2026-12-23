@@ -474,6 +474,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
                       clearable={false}
                       label="Charge Type"
                       value={item.chargeType}
+                      translateOptions
                       onChange={(e) => updateItem(idx, { chargeType: e.target.value })}
                       options={chargeTypeOptions}
                     />
@@ -484,6 +485,7 @@ export const RateCardFormModal: React.FC<RateCardFormModalProps> = ({
                       clearable={false}
                       label="Unit"
                       value={item.unitType}
+                      translateOptions
                       onChange={(e) => updateItem(idx, { unitType: e.target.value })}
                       options={unitTypeOptions}
                     />

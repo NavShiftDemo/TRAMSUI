@@ -164,14 +164,14 @@ export const DashboardPage: React.FC = () => {
       key: 'spec',
       header: 'Type & Brand',
       render: (r) =>
-        [r.brandName, r.modelName, r.typeName ? t(r.typeName) : undefined]
+        [r.brandName, r.modelName, r.typeName]
           .filter(Boolean)
           .join(' • ') || t('Registered Asset'),
     },
     {
       key: 'fuel',
       header: 'Fuel',
-      render: (r) => (r.fuelName ? t(r.fuelName) : '-'),
+      render: (r) => r.fuelName || '-',
     },
     {
       key: 'odo',
@@ -186,7 +186,7 @@ export const DashboardPage: React.FC = () => {
       key: 'status',
       header: 'Status',
       render: (r) => (
-        <Badge color={getAssetStatusBadgeColor(r.vehicleStatus)}>
+        <Badge translate color={getAssetStatusBadgeColor(r.vehicleStatus)}>
           {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
         </Badge>
       ),
@@ -202,7 +202,7 @@ export const DashboardPage: React.FC = () => {
           <span className="w-7 h-7 rounded-full bg-orange/15 text-orange-text text-[11px] font-bold inline-flex items-center justify-center shrink-0">
             ₹
           </span>
-          <span className="font-medium text-heading">{t(r.title)}</span>
+          <span className="font-medium text-heading">{r.title}</span>
         </div>
       ),
     },
@@ -211,7 +211,7 @@ export const DashboardPage: React.FC = () => {
       header: 'Category / Vehicle',
       render: (r) => (
         <Badge color={r.isForVehicle ? 'amber' : 'info'}>
-          {r.vehicleNumber || (r.categoryName ? t(r.categoryName) : t('General'))}
+          {r.vehicleNumber || r.categoryName || t('General')}
         </Badge>
       ),
     },
