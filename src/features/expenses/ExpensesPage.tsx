@@ -16,6 +16,7 @@ import {
   DraftNoticeBanner,
   FilterToolbarCard,
   RecordDetailModal,
+  TableImageThumb,
 } from '@/components/common';
 import { Alert } from '@/components/feedback';
 import {
@@ -53,6 +54,7 @@ import {
   exportRowsToCsv,
   extractErrorMessage,
   formatCurrency,
+  formatDateTime,
   formatUpperCodeInput,
   formatVehicleOptionLabel,
   toApiDateOnly,
@@ -990,7 +992,16 @@ export const ExpensesPage: React.FC = () => {
             onEdit={allowEditExpense ? openEditModal : undefined}
             onDelete={allowDeleteExpense ? (row) => setDeleting(row) : undefined}
             columns={[
-              { key: 'title', header: 'Title', render: (r) => <span className="font-medium text-ink">{r.title}</span> },
+              {
+                key: 'title',
+                header: 'Title',
+                render: (r) => (
+                  <div className="flex items-center gap-2">
+                    <TableImageThumb images={[{ label: 'Bill / Receipt Image', url: r.billImageUrl }]} />
+                    <span className="font-medium text-ink">{r.title}</span>
+                  </div>
+                ),
+              },
               { key: 'cat', header: 'Category', render: (r) => <Badge color="blue">{r.categoryName || `#${r.expenseCategoryId}`}</Badge> },
               {
                 key: 'veh',
@@ -1464,10 +1475,12 @@ export const ExpensesPage: React.FC = () => {
                               ? `#${inspectingExpense.vehicleMaintenanceRecordId}`
                               : '-',
                           },
+                          { label: 'Created', value: formatDateTime(inspectingExpense.createdAt) },
                         ],
                         note: inspectingExpense.description || undefined,
                       },
                     ],
+                    images: [{ label: 'Bill / Receipt Image', url: inspectingExpense.billImageUrl }],
                   }
                 : null
             }
@@ -1503,6 +1516,47 @@ export const ExpensesPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
+          getDetailProfile={(cat) => ({
+            modalTitle: 'Expense Category Details',
+            initials: (cat.categoryName || 'EC').slice(0, 2).toUpperCase(),
+            title: cat.categoryName,
+            subtitle: t('Expense Classification'),
+            statusText: cat.isActive ? 'Active' : 'Inactive',
+            statusColor: cat.isActive ? 'green' : 'red',
+            metaChips: [
+              {
+                label: cat.tenantId === 0 ? 'All Tenants' : 'Organization',
+                icon: <Tag className="w-3 h-3 text-secondary" />,
+              },
+            ],
+            sections: [
+              {
+                title: 'Category Information',
+                icon: <Tag className="w-4 h-4" />,
+                fields: [
+                  { label: 'Category Name', value: cat.categoryName },
+                  {
+                    label: 'Scope',
+                    value: (
+                      <Badge translate color={cat.tenantId === 0 ? 'blue' : 'slate'}>
+                        {cat.tenantId === 0 ? 'All Tenants' : 'Organization'}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={cat.isActive ? 'green' : 'red'}>
+                        {cat.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                  { label: 'Created', value: formatDateTime(cat.createdAt) },
+                ],
+                note: cat.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadSummaryAndCategories()}
           statusFilter={{
             variant: 'segmented',

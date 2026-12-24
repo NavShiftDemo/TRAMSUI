@@ -3,6 +3,7 @@ import { Building2, Calendar, Mail, Phone } from 'lucide-react';
 import {
   CrudPanel,
   GeneratedCodeBanner,
+  TableImageThumb,
 } from '@/components/common';
 import { Badge } from '@/components/ui';
 import { tenantsService } from '@/services/modules.service';
@@ -48,6 +49,7 @@ export const OrganizationsPage: React.FC = () => {
         getDetailProfile={(org) => ({
           modalTitle: 'Organization Details',
           initials: getOrgInitials(org.businessName),
+          avatarUrl: org.logoUrl,
           title: org.businessName,
           subtitle: `${t('Tenant Code')}: ${org.tenantCode}`,
           statusText: org.isActive ? 'Active' : 'Inactive',
@@ -84,9 +86,12 @@ export const OrganizationsPage: React.FC = () => {
                     '-'
                   ),
                 },
+                { label: 'Created', value: formatDateTime(org.createdAt) },
+                { label: 'Updated', value: org.updatedAt ? formatDateTime(org.updatedAt) : '-' },
               ],
             },
           ],
+          images: [{ label: 'Company Logo', url: org.logoUrl }],
         })}
         statusFilter={{
           variant: 'segmented',
@@ -141,9 +146,12 @@ export const OrganizationsPage: React.FC = () => {
             key: 'name',
             header: 'Business Name',
             render: (r) => (
-              <div className="flex items-center gap-1.5">
-                <span className="font-medium text-ink">{r.businessName}</span>
-                {r.tenantId === 1 && <Badge translate color="blue">Root</Badge>}
+              <div className="flex items-center gap-2">
+                <TableImageThumb images={[{ label: 'Company Logo', url: r.logoUrl }]} />
+                <div className="flex items-center gap-1.5">
+                  <span className="font-medium text-ink">{r.businessName}</span>
+                  {r.tenantId === 1 && <Badge translate color="blue">Root</Badge>}
+                </div>
               </div>
             ),
           },

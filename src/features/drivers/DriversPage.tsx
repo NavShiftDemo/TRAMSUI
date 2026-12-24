@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Award, CheckCircle2, IdCard, Phone, UserCheck, Users } from 'lucide-react';
-import { CrudPanel } from '@/components/common';
+import { Award, CheckCircle2, IdCard, Mail, Phone, UserCheck, Users } from 'lucide-react';
+import { CrudPanel, TableImageThumb } from '@/components/common';
 import { Badge, StatCard } from '@/components/ui';
 import { driversService, usersService } from '@/services/modules.service';
 import { DriverOperatorDto, UserDto } from '@/types';
@@ -8,6 +8,7 @@ import { usePermissions, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
+  formatDateTime,
   formatUpperCodeInput,
   validateLicenseNo,
   validateWholeNumber,
@@ -157,6 +158,7 @@ export const DriversPage: React.FC = () => {
         getDetailProfile={(driver) => ({
           modalTitle: 'Driver Details',
           initials: getDriverInitials(driver.driverName),
+          avatarUrl: driver.licenseFrontUrl,
           title: driver.driverName || `${t('User')} #${driver.userId}`,
           subtitle: driver.specialization || t('Driver & Machine Operator'),
           statusText: driver.isActive ? 'Active' : 'Inactive',
@@ -195,9 +197,25 @@ export const DriversPage: React.FC = () => {
                     '-'
                   ),
                 },
+                {
+                  label: 'Email',
+                  value: driver.driverEmail ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-secondary" />
+                      {driver.driverEmail}
+                    </span>
+                  ) : (
+                    '-'
+                  ),
+                },
                 { label: 'User Account', value: `#${driver.userId}` },
+                { label: 'Created', value: formatDateTime(driver.createdAt) },
               ],
             },
+          ],
+          images: [
+            { label: 'License Front', url: driver.licenseFrontUrl },
+            { label: 'License Back', url: driver.licenseBackUrl },
           ],
         })}
         importantNotes={[
@@ -213,7 +231,21 @@ export const DriversPage: React.FC = () => {
           loadDriverSummary();
         }}
         columns={[
-          { key: 'name', header: 'Driver Name', render: (r) => <span className="font-medium text-ink">{r.driverName || `${t('User')} #${r.userId}`}</span> },
+          {
+            key: 'name',
+            header: 'Driver Name',
+            render: (r) => (
+              <div className="flex items-center gap-2">
+                <TableImageThumb
+                  images={[
+                    { label: 'License Front', url: r.licenseFrontUrl },
+                    { label: 'License Back', url: r.licenseBackUrl },
+                  ]}
+                />
+                <span className="font-medium text-ink">{r.driverName || `${t('User')} #${r.userId}`}</span>
+              </div>
+            ),
+          },
           { key: 'phone', header: 'Phone', render: (r) => r.driverPhone || '-' },
           { key: 'lic', header: 'License No.', render: (r) => <span className="font-mono">{r.licenseNo || '-'}</span> },
           { key: 'exp', header: 'License Expiry', render: (r) => r.licenseExpiryDate || '-' },

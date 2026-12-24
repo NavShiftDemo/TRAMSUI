@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Calendar, CheckCircle2, FolderTree, Fuel, Gauge, Layers, Shapes, Truck, Wrench } from 'lucide-react';
-import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
+import { CrudPanel, QuickCreateVehicleTypeModal, TableImageThumb } from '@/components/common';
 import { Badge, StatCard, Tabs } from '@/components/ui';
 import {
+  expensesService,
   fuelTypesService,
+  jobsService,
+  maintenanceRecordsService,
+  rateCardsService,
   vehicleBrandsService,
   vehicleCategoriesService,
   vehiclesService,
@@ -11,19 +15,25 @@ import {
 } from '@/services/modules.service';
 import {
   AssetStatus,
+  ExpenseDto,
   FuelTypeDto,
+  JobDto,
   OwnerShipType,
+  RateCardDto,
   VehicleBrandDto,
   VehicleCategoryDto,
   VehicleDto,
+  VehicleMaintenanceRecordDto,
   VehicleMasterStatus,
   VehicleTypeDto,
 } from '@/types';
+import { buildAssetRelatedTables } from './assetDetailTables';
 import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
   formatCurrency,
+  formatDateTime,
   formatVehicleNumberInput,
   getAssetStatusBadgeColor,
   parseApiDateMs,
@@ -53,8 +63,12 @@ const assetStatusOptions = [
 
 export const VehiclesPage: React.FC = () => {
   const { hasRole } = useAuth();
-  const { canAction } = usePermissions();
+  const { canAction, canViewMenu } = usePermissions();
   const { t } = useTranslation();
+  const canJobsView = canViewMenu('jobs');
+  const canMaintView = canViewMenu('maintenance');
+  const canRateCardsView = canViewMenu('rate_cards');
+  const canExpensesView = canViewMenu('expenses');
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
@@ -78,6 +92,58 @@ export const VehiclesPage: React.FC = () => {
   const [fuels, setFuels] = useState<FuelTypeDto[]>([]);
   const [allVehiclesLookup, setAllVehiclesLookup] = useState<VehicleDto[]>([]);
   const [vehicleStatusFilterKey, setVehicleStatusFilterKey] = useState('all');
+
+  const activeVehicleInspectIdRef = useRef<number | null>(null);
+  const [vehicleRelated, setVehicleRelated] = useState<{
+    loading: boolean;
+    jobs: JobDto[];
+    maintenance: VehicleMaintenanceRecordDto[];
+    rateCards: RateCardDto[];
+    expenses: ExpenseDto[];
+  }>({
+    loading: false,
+    jobs: [],
+    maintenance: [],
+    rateCards: [],
+    expenses: [],
+  });
+
+  const handleVehicleInspectChange = useCallback(
+    async (vehicle: VehicleDto | null) => {
+      if (!vehicle) {
+        if (activeVehicleInspectIdRef.current === null) return;
+        activeVehicleInspectIdRef.current = null;
+        setVehicleRelated({ loading: false, jobs: [], maintenance: [], rateCards: [], expenses: [] });
+        return;
+      }
+      const targetId = vehicle.vehicleId;
+      activeVehicleInspectIdRef.current = targetId;
+      setVehicleRelated({ loading: true, jobs: [], maintenance: [], rateCards: [], expenses: [] });
+      const [jobsRes, maintRes, rateRes, expRes] = await Promise.allSettled([
+        canJobsView
+          ? jobsService.getAll({ pageNumber: 1, pageSize: 10, vehicleId: targetId })
+          : Promise.resolve(null),
+        canMaintView
+          ? maintenanceRecordsService.getByVehicle(targetId, { pageNumber: 1, pageSize: 10 })
+          : Promise.resolve(null),
+        canRateCardsView
+          ? rateCardsService.getAll({ pageNumber: 1, pageSize: 10, vehicleId: targetId })
+          : Promise.resolve(null),
+        canExpensesView
+          ? expensesService.getAll({ pageNumber: 1, pageSize: 10, VehicleId: targetId })
+          : Promise.resolve(null),
+      ]);
+      if (activeVehicleInspectIdRef.current !== targetId) return;
+      setVehicleRelated({
+        loading: false,
+        jobs: jobsRes.status === 'fulfilled' && jobsRes.value ? jobsRes.value.items : [],
+        maintenance: maintRes.status === 'fulfilled' && maintRes.value ? maintRes.value.items : [],
+        rateCards: rateRes.status === 'fulfilled' && rateRes.value ? rateRes.value.items : [],
+        expenses: expRes.status === 'fulfilled' && expRes.value ? expRes.value.items : [],
+      });
+    },
+    [canJobsView, canMaintView, canRateCardsView, canExpensesView]
+  );
 
   const loadLookups = useCallback(async () => {
     const [catsRes, typsRes, brdsRes, flsRes, vehsRes] = await Promise.allSettled([
@@ -260,6 +326,7 @@ export const VehiclesPage: React.FC = () => {
             canEdit={canAction('vehicles', 'Edit')}
             canDelete={canAction('vehicles', 'Delete')}
             cacheInvalidatePrefix="lookup:vehicles"
+            onInspectChange={handleVehicleInspectChange}
             getDetailProfile={(vehicle) => ({
               modalTitle: 'Vehicle Details',
               initials: (vehicle.vehicleNumber || 'VH').slice(0, 2).toUpperCase(),
@@ -319,10 +386,31 @@ export const VehiclesPage: React.FC = () => {
                       label: 'Purchase Price',
                       value: vehicle.purchasePrice != null ? formatCurrency(vehicle.purchasePrice) : '-',
                     },
+                    { label: 'Created', value: formatDateTime(vehicle.createdAt) },
                   ],
                   note: vehicle.description || undefined,
                 },
               ],
+              images: [
+                { label: 'Vehicle Photo', url: vehicle.imageUrl },
+                { label: 'RC Book', url: vehicle.rcBookUrl },
+                { label: 'Insurance', url: vehicle.insuranceUrl },
+                { label: 'Fitness Certificate', url: vehicle.fitnessCertUrl },
+                { label: 'Permit', url: vehicle.permitUrl },
+              ],
+              tables: buildAssetRelatedTables({
+                mode: 'vehicle',
+                assetId: vehicle.vehicleId,
+                loading: vehicleRelated.loading,
+                canJobsView,
+                jobs: vehicleRelated.jobs,
+                canMaintView,
+                maintenance: vehicleRelated.maintenance,
+                canRateCardsView,
+                rateCards: vehicleRelated.rateCards,
+                canExpensesView,
+                expenses: vehicleRelated.expenses,
+              }),
             })}
             importantNotes={[
               'Enter valid Indian RC formats (e.g. TN01AB1234 or Bharat Series 22BH1234AA).',
@@ -381,7 +469,24 @@ export const VehiclesPage: React.FC = () => {
               { header: 'Purchase Price', value: (r) => r.purchasePrice ?? '' },
             ]}
           columns={[
-            { key: 'num', header: 'Vehicle No.', render: (r) => <span className="font-mono font-semibold text-ink">{r.vehicleNumber}</span> },
+            {
+              key: 'num',
+              header: 'Vehicle No.',
+              render: (r) => (
+                <div className="flex items-center gap-2">
+                  <TableImageThumb
+                    images={[
+                      { label: 'Vehicle Photo', url: r.imageUrl },
+                      { label: 'RC Book', url: r.rcBookUrl },
+                      { label: 'Insurance', url: r.insuranceUrl },
+                      { label: 'Fitness Certificate', url: r.fitnessCertUrl },
+                      { label: 'Permit', url: r.permitUrl },
+                    ]}
+                  />
+                  <span className="font-mono font-semibold text-ink">{r.vehicleNumber}</span>
+                </div>
+              ),
+            },
             { key: 'model', header: 'Model', render: (r) => r.modelName || '-' },
             { key: 'type', header: 'Type', render: (r) => r.typeName || '-' },
             { key: 'brand', header: 'Brand', render: (r) => r.brandName || '-' },
@@ -486,6 +591,27 @@ export const VehiclesPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
+          getDetailProfile={(cat) => ({
+            modalTitle: 'Category Details',
+            initials: (cat.categoryName || 'CT').slice(0, 2).toUpperCase(),
+            title: cat.categoryName,
+            subtitle: t('Vehicle Category'),
+            statusText: cat.status === VehicleMasterStatus.Active ? 'Active' : 'Inactive',
+            statusColor: cat.status === VehicleMasterStatus.Active ? 'green' : 'red',
+            metaChips: [{ label: cat.tenantId === 0 ? 'All Tenants' : 'Organization', icon: <FolderTree className="w-3 h-3 text-secondary" /> }],
+            sections: [
+              {
+                title: 'Category Information',
+                icon: <FolderTree className="w-4 h-4" />,
+                fields: [
+                  { label: 'Category Name', value: cat.categoryName },
+                  { label: 'Scope', value: scopeBadge(cat.tenantId) },
+                  { label: 'Status', value: masterBadge(cat.status) },
+                ],
+                note: cat.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -534,6 +660,28 @@ export const VehiclesPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
+          getDetailProfile={(vt) => ({
+            modalTitle: 'Vehicle Type Details',
+            initials: (vt.typeName || 'VT').slice(0, 2).toUpperCase(),
+            title: vt.typeName,
+            subtitle: vt.categoryName || t('Vehicle Type'),
+            statusText: vt.status === VehicleMasterStatus.Active ? 'Active' : 'Inactive',
+            statusColor: vt.status === VehicleMasterStatus.Active ? 'green' : 'red',
+            metaChips: [{ label: vt.tenantId === 0 ? 'All Tenants' : 'Organization', icon: <Shapes className="w-3 h-3 text-secondary" /> }],
+            sections: [
+              {
+                title: 'Type Classification',
+                icon: <Shapes className="w-4 h-4" />,
+                fields: [
+                  { label: 'Type Name', value: vt.typeName },
+                  { label: 'Category', value: vt.categoryName || `#${vt.vehicleCategoryId}` },
+                  { label: 'Scope', value: scopeBadge(vt.tenantId) },
+                  { label: 'Status', value: masterBadge(vt.status) },
+                ],
+                note: vt.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -593,6 +741,27 @@ export const VehiclesPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
+          getDetailProfile={(br) => ({
+            modalTitle: 'Brand Details',
+            initials: (br.brandName || 'BR').slice(0, 2).toUpperCase(),
+            title: br.brandName,
+            subtitle: t('Vehicle Brand'),
+            statusText: br.status === VehicleMasterStatus.Active ? 'Active' : 'Inactive',
+            statusColor: br.status === VehicleMasterStatus.Active ? 'green' : 'red',
+            metaChips: [{ label: br.tenantId === 0 ? 'All Tenants' : 'Organization', icon: <Award className="w-3 h-3 text-secondary" /> }],
+            sections: [
+              {
+                title: 'Brand Information',
+                icon: <Award className="w-4 h-4" />,
+                fields: [
+                  { label: 'Brand Name', value: br.brandName },
+                  { label: 'Scope', value: scopeBadge(br.tenantId) },
+                  { label: 'Status', value: masterBadge(br.status) },
+                ],
+                note: br.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -640,6 +809,26 @@ export const VehiclesPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => canModifyRow(r.tenantId)}
           canDeleteRow={(r) => canModifyRow(r.tenantId)}
+          getDetailProfile={(ft) => ({
+            modalTitle: 'Fuel Type Details',
+            initials: (ft.fuelName || 'FT').slice(0, 2).toUpperCase(),
+            title: ft.fuelName,
+            subtitle: t('Fuel Specification'),
+            statusText: ft.status === VehicleMasterStatus.Active ? 'Active' : 'Inactive',
+            statusColor: ft.status === VehicleMasterStatus.Active ? 'green' : 'red',
+            metaChips: [{ label: ft.tenantId === 0 ? 'All Tenants' : 'Organization', icon: <Fuel className="w-3 h-3 text-secondary" /> }],
+            sections: [
+              {
+                title: 'Fuel Type Information',
+                icon: <Fuel className="w-4 h-4" />,
+                fields: [
+                  { label: 'Fuel Name', value: ft.fuelName },
+                  { label: 'Scope', value: scopeBadge(ft.tenantId) },
+                  { label: 'Status', value: masterBadge(ft.status) },
+                ],
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',

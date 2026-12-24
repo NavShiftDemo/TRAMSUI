@@ -145,6 +145,7 @@ interface CrudPanelProps<T> {
   onRowClick?: (row: T) => void;
   getDetailProfile?: (row: T) => RecordDetailProfileConfig;
   enableDetailModal?: boolean;
+  onInspectChange?: (row: T | null) => void;
   renderActions?: (row: T) => React.ReactNode;
   kpiStrip?: React.ReactNode;
   headerIcon?: React.ReactNode;
@@ -207,6 +208,7 @@ export function CrudPanel<T>({
   onRowClick,
   getDetailProfile,
   enableDetailModal = true,
+  onInspectChange,
   renderActions,
   kpiStrip,
   headerIcon,
@@ -242,6 +244,12 @@ export function CrudPanel<T>({
   const [formVisible, setFormVisible] = useState(false);
   const [editing, setEditing] = useState<T | null>(null);
   const [inspecting, setInspecting] = useState<T | null>(null);
+  const onInspectChangeRef = useRef(onInspectChange);
+  onInspectChangeRef.current = onInspectChange;
+
+  useEffect(() => {
+    onInspectChangeRef.current?.(inspecting);
+  }, [inspecting]);
 
   const buildDefaultFormState = useCallback((): Record<string, unknown> => {
     const defaults: Record<string, unknown> = {};
@@ -1279,7 +1287,7 @@ export function CrudPanel<T>({
         canDeleteRow={canDeleteRow}
         renderActions={renderActions}
         selectedRowKey={effectiveSelectedRowKey}
-        onRowClick={onRowClick}
+        onRowClick={handleTableRowClick}
       />
 
       <Modal

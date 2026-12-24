@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Layers, LayoutGrid, Link2, Shield, UserCog, Users, Zap } from 'lucide-react';
-import { CrudPanel } from '@/components/common';
+import { Layers, LayoutGrid, Link2, Mail, Phone, Shield, UserCheck, UserCog, Users, Zap } from 'lucide-react';
+import { CrudPanel, TableImageThumb } from '@/components/common';
 import { Badge, Button, Card, Select, Tabs } from '@/components/ui';
 import { CarLoader } from '@/components/CarLoader';
 import {
@@ -23,7 +23,7 @@ import {
   UserDto,
   UserRoleMappingDto,
 } from '@/types';
-import { extractErrorMessage, validateKeyIdentifier } from '@/utils';
+import { extractErrorMessage, formatDateTime, validateKeyIdentifier } from '@/utils';
 import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { isDarkTheme, useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 
@@ -367,8 +367,67 @@ export const SettingsPage: React.FC = () => {
               .filter((roleId) => assignableRoles.some((r) => r.roleId === roleId)),
             isActive: row.isActive,
           })}
+          getDetailProfile={(u) => ({
+            modalTitle: 'User Details',
+            initials: (u.name || 'US').slice(0, 2).toUpperCase(),
+            avatarUrl: u.profileImageUrl,
+            title: u.name,
+            subtitle: u.roles.map((rl) => rl.roleName).join(', ') || t('Workspace User'),
+            statusText: u.isActive ? 'Active' : 'Inactive',
+            statusColor: u.isActive ? 'green' : 'red',
+            metaChips: [
+              ...(u.phoneNo ? [{ label: u.phoneNo, icon: <Phone className="w-3 h-3 text-secondary" /> }] : []),
+              ...(u.email ? [{ label: u.email, icon: <Mail className="w-3 h-3 text-secondary" /> }] : []),
+            ],
+            sections: [
+              {
+                title: 'Account & Contact',
+                icon: <UserCheck className="w-4 h-4" />,
+                fields: [
+                  { label: 'Full Name', value: u.name },
+                  { label: 'Email', value: u.email || '-' },
+                  { label: 'Phone', value: u.phoneNo },
+                  { label: 'Alternate Phone', value: u.alternatePhoneNo || '-' },
+                  { label: 'Address', value: u.address || '-' },
+                  { label: 'System User', value: u.isSystemUser ? 'Yes' : 'No' },
+                  { label: 'Created', value: formatDateTime(u.createdAt) },
+                ],
+              },
+              {
+                title: 'Assigned Roles',
+                icon: <Shield className="w-4 h-4" />,
+                fields: [
+                  {
+                    label: 'Roles',
+                    value:
+                      u.roles.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {u.roles.map((role) => (
+                            <Badge key={role.roleId} color="blue">
+                              {role.roleName}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        '-'
+                      ),
+                  },
+                ],
+              },
+            ],
+            images: [{ label: 'Profile Photo', url: u.profileImageUrl }],
+          })}
           columns={[
-            { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.name}</span> },
+            {
+              key: 'name',
+              header: 'Name',
+              render: (r) => (
+                <div className="flex items-center gap-2">
+                  <TableImageThumb images={[{ label: 'Profile Photo', url: r.profileImageUrl }]} />
+                  <span className="font-medium text-ink">{r.name}</span>
+                </div>
+              ),
+            },
             { key: 'email', header: 'Email', render: (r) => r.email || '-' },
             { key: 'phone', header: 'Phone', render: (r) => r.phoneNo },
             {
@@ -419,6 +478,40 @@ export const SettingsPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => !r.isGlobal && r.tenantId !== 0}
           canDeleteRow={(r) => !r.isSystemRole && !r.isGlobal && r.tenantId !== 0}
+          getDetailProfile={(role) => ({
+            modalTitle: 'Role Details',
+            initials: (role.roleName || 'RL').slice(0, 2).toUpperCase(),
+            title: role.roleName,
+            subtitle: role.isSystemRole ? t('System Role') : role.isGlobal || role.tenantId === 0 ? t('All Tenants') : t('Organization Role'),
+            statusText: role.isActive ? 'Active' : 'Inactive',
+            statusColor: role.isActive ? 'green' : 'red',
+            sections: [
+              {
+                title: 'Role Configuration',
+                icon: <Layers className="w-4 h-4" />,
+                fields: [
+                  { label: 'Role Name', value: role.roleName },
+                  {
+                    label: 'System / Scope',
+                    value: (
+                      <Badge translate color={role.isGlobal || role.tenantId === 0 || role.isSystemRole ? 'lime' : 'slate'}>
+                        {role.isSystemRole ? 'System' : role.isGlobal || role.tenantId === 0 ? 'All Tenants' : 'Organization'}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={role.isActive ? 'green' : 'red'}>
+                        {role.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                ],
+                note: role.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -464,6 +557,32 @@ export const SettingsPage: React.FC = () => {
           canEdit={canAction('user_roles', 'Edit')}
           canDelete={canAction('user_roles', 'Delete')}
           cacheInvalidatePrefix="lookup:users"
+          getDetailProfile={(mapping) => ({
+            modalTitle: 'User Role Assignment Details',
+            initials: (mapping.userName || 'UR').slice(0, 2).toUpperCase(),
+            title: mapping.userName || mapping.userEmail || `${t('User')} #${mapping.userId}`,
+            subtitle: mapping.roleName || `${t('Role')} #${mapping.roleId}`,
+            statusText: mapping.isActive ? 'Active' : 'Inactive',
+            statusColor: mapping.isActive ? 'green' : 'red',
+            sections: [
+              {
+                title: 'Assignment Details',
+                icon: <UserCog className="w-4 h-4" />,
+                fields: [
+                  { label: 'User', value: mapping.userName || mapping.userEmail || `#${mapping.userId}` },
+                  { label: 'Assigned Role', value: <Badge color="blue">{mapping.roleName || `#${mapping.roleId}`}</Badge> },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={mapping.isActive ? 'green' : 'red'}>
+                        {mapping.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                ],
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -695,6 +814,27 @@ export const SettingsPage: React.FC = () => {
           rowKey={(r) => r.menuId}
           canWrite={isDeveloper}
           cacheInvalidatePrefix="lookup:menus"
+          getDetailProfile={(menu) => ({
+            modalTitle: 'Menu Details',
+            initials: (menu.menuName || 'MN').slice(0, 2).toUpperCase(),
+            title: menu.menuName,
+            subtitle: menu.menuKey,
+            statusText: menu.isActive ? 'Active' : 'Inactive',
+            statusColor: menu.isActive ? 'green' : 'red',
+            sections: [
+              {
+                title: 'Menu Configuration',
+                icon: <LayoutGrid className="w-4 h-4" />,
+                fields: [
+                  { label: 'Menu Name', value: menu.menuName },
+                  { label: 'Menu Key', value: <span className="font-mono">{menu.menuKey}</span> },
+                  { label: 'Parent Menu', value: menu.parentMenuName || '-' },
+                  { label: 'Display Order', value: menu.displayOrder ?? 0 },
+                  { label: 'Scope', value: menu.isSystemMenu ? 'System Only' : menu.parentMenuId ? 'Sub-Menu' : 'Tenant Menu' },
+                ],
+              },
+            ],
+          })}
           onSaved={() => {
             invalidateCache('lookup:menu-actions');
             void loadLookups();
@@ -765,6 +905,32 @@ export const SettingsPage: React.FC = () => {
           rowKey={(r) => r.actionId}
           canWrite={isDeveloper}
           cacheInvalidatePrefix="lookup:actions"
+          getDetailProfile={(act) => ({
+            modalTitle: 'Action Details',
+            initials: (act.actionName || 'AC').slice(0, 2).toUpperCase(),
+            title: act.actionName,
+            subtitle: t('Permission Action'),
+            statusText: act.isActive ? 'Active' : 'Inactive',
+            statusColor: act.isActive ? 'green' : 'red',
+            sections: [
+              {
+                title: 'Action Specification',
+                icon: <Zap className="w-4 h-4" />,
+                fields: [
+                  { label: 'Action Name', value: <span className="font-mono">{act.actionName}</span> },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={act.isActive ? 'green' : 'red'}>
+                        {act.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                ],
+                note: act.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => {
             invalidateCache('lookup:menu-actions');
             void loadLookups();
@@ -806,6 +972,32 @@ export const SettingsPage: React.FC = () => {
           rowKey={(r) => r.menuActionMappingId}
           canWrite={isDeveloper}
           cacheInvalidatePrefix="lookup:menu-actions"
+          getDetailProfile={(ma) => ({
+            modalTitle: 'Menu-Action Mapping Details',
+            initials: 'MA',
+            title: ma.menuName || `${t('Menu')} #${ma.menuId}`,
+            subtitle: ma.actionName || `${t('Action')} #${ma.actionId}`,
+            statusText: ma.isActive ? 'Active' : 'Inactive',
+            statusColor: ma.isActive ? 'green' : 'red',
+            sections: [
+              {
+                title: 'Mapping Information',
+                icon: <Link2 className="w-4 h-4" />,
+                fields: [
+                  { label: 'Menu', value: `${ma.menuName || ma.menuId}${ma.menuKey ? ` (${ma.menuKey})` : ''}` },
+                  { label: 'Action', value: <Badge color="blue">{ma.actionName || `#${ma.actionId}`}</Badge> },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={ma.isActive ? 'green' : 'red'}>
+                        {ma.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                ],
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',

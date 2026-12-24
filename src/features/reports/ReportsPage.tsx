@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart3, Clock, IndianRupee, TrendingUp, Truck, Users, Wallet } from 'lucide-react';
-import { DataTable, FilterToolbarCard } from '@/components/common';
+import { DataTable, FilterToolbarCard, RecordDetailModal } from '@/components/common';
 import { Badge, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import { usePaginatedResource, usePermittedTabs, useTranslation } from '@/hooks';
 import { reportsService } from '@/services/modules.service';
@@ -34,6 +34,9 @@ export const ReportsPage: React.FC = () => {
   const [drvJobsFilter, setDrvJobsFilter] = useState('');
   const [drvDeductionsFilter, setDrvDeductionsFilter] = useState('');
   const [drvSortBy, setDrvSortBy] = useState('earnedDesc');
+  const [inspectingFinRow, setInspectingFinRow] = useState<FinancialReportRowDto | null>(null);
+  const [inspectingVehRow, setInspectingVehRow] = useState<VehicleUtilizationReportRowDto | null>(null);
+  const [inspectingDrvRow, setInspectingDrvRow] = useState<DriverPayrollReportRowDto | null>(null);
 
   const financial = usePaginatedResource<FinancialReportRowDto>(reportsService.getFinancial);
   const vehicles = usePaginatedResource<VehicleUtilizationReportRowDto>(reportsService.getVehicleUtilization);
@@ -281,6 +284,8 @@ export const ReportsPage: React.FC = () => {
           <DataTable
             hideToolbar
             variant="standalone"
+            selectedRowKey={inspectingFinRow?.jobKey ?? null}
+            onRowClick={(row) => setInspectingFinRow(row)}
             data={filteredFinancialData}
             loading={financial.loading}
             pageNumber={financial.pageNumber}
@@ -416,6 +421,8 @@ export const ReportsPage: React.FC = () => {
           <DataTable
             hideToolbar
             variant="standalone"
+            selectedRowKey={inspectingVehRow?.vehicleId ?? null}
+            onRowClick={(row) => setInspectingVehRow(row)}
             data={sortedVehiclesData}
             loading={vehicles.loading}
             pageNumber={vehicles.pageNumber}
@@ -545,6 +552,8 @@ export const ReportsPage: React.FC = () => {
           <DataTable
             hideToolbar
             variant="standalone"
+            selectedRowKey={inspectingDrvRow?.userId ?? null}
+            onRowClick={(row) => setInspectingDrvRow(row)}
             data={sortedDriversData}
             loading={drivers.loading}
             pageNumber={drivers.pageNumber}
@@ -567,6 +576,117 @@ export const ReportsPage: React.FC = () => {
           />
         </div>
       )}
+
+      <RecordDetailModal
+        isOpen={Boolean(inspectingFinRow)}
+        onClose={() => setInspectingFinRow(null)}
+        title="Financial Statement Details"
+        profile={
+          inspectingFinRow
+            ? {
+                modalTitle: 'Financial Statement Details',
+                initials: 'FN',
+                title: inspectingFinRow.jobKey,
+                subtitle: formatDateTime(inspectingFinRow.jobDate),
+                statusText: inspectingFinRow.settlementStatus,
+                statusColor:
+                  inspectingFinRow.settlementStatus === 'Fully Paid'
+                    ? 'green'
+                    : inspectingFinRow.settlementStatus === 'Partially Paid'
+                      ? 'amber'
+                      : 'red',
+                sections: [
+                  {
+                    title: 'Job Settlement Breakdown',
+                    icon: <IndianRupee className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Job Key', value: <span className="font-mono">{inspectingFinRow.jobKey}</span> },
+                      { label: 'Date', value: formatDateTime(inspectingFinRow.jobDate) },
+                      { label: 'Vehicle', value: inspectingFinRow.vehicleNumber || '-' },
+                      { label: 'Driver', value: inspectingFinRow.driverName || '-' },
+                      { label: 'Job Amount', value: formatCurrency(inspectingFinRow.jobAmount) },
+                      { label: 'Waiting Charges', value: formatCurrency(inspectingFinRow.waitingCharges) },
+                      { label: 'Collected', value: formatCurrency(inspectingFinRow.collectedAmount) },
+                      { label: 'Discount', value: formatCurrency(inspectingFinRow.discount) },
+                      { label: 'Balance', value: formatCurrency(inspectingFinRow.balanceAmount) },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+      />
+
+      <RecordDetailModal
+        isOpen={Boolean(inspectingVehRow)}
+        onClose={() => setInspectingVehRow(null)}
+        title="Vehicle Utilization Details"
+        profile={
+          inspectingVehRow
+            ? {
+                modalTitle: 'Vehicle Utilization Details',
+                initials: (inspectingVehRow.vehicleNumber || 'VH').slice(0, 2).toUpperCase(),
+                title: inspectingVehRow.vehicleNumber,
+                subtitle: inspectingVehRow.modelName || t('Vehicle Report'),
+                statusText: formatCurrency(inspectingVehRow.netProfit),
+                statusColor: inspectingVehRow.netProfit >= 0 ? 'green' : 'red',
+                sections: [
+                  {
+                    title: 'Performance Metrics',
+                    icon: <Truck className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Vehicle Number', value: <span className="font-mono">{inspectingVehRow.vehicleNumber}</span> },
+                      { label: 'Model', value: inspectingVehRow.modelName || '-' },
+                      { label: 'Jobs Count', value: inspectingVehRow.jobsCount },
+                      { label: 'Gross Revenue', value: formatCurrency(inspectingVehRow.totalJobRevenue) },
+                      { label: 'Expenses', value: formatCurrency(inspectingVehRow.totalExpenses) },
+                      { label: 'Maintenance Count', value: inspectingVehRow.maintenanceCount },
+                      { label: 'Net Profit', value: formatCurrency(inspectingVehRow.netProfit) },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+      />
+
+      <RecordDetailModal
+        isOpen={Boolean(inspectingDrvRow)}
+        onClose={() => setInspectingDrvRow(null)}
+        title="Driver Payroll Report Details"
+        profile={
+          inspectingDrvRow
+            ? {
+                modalTitle: 'Driver Payroll Report Details',
+                initials: (inspectingDrvRow.driverName || 'DR').slice(0, 2).toUpperCase(),
+                title: inspectingDrvRow.driverName,
+                subtitle: inspectingDrvRow.phoneNo,
+                sections: [
+                  {
+                    title: 'Earnings & Deductions',
+                    icon: <Wallet className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Driver', value: inspectingDrvRow.driverName },
+                      { label: 'Phone', value: inspectingDrvRow.phoneNo },
+                      {
+                        label: 'Pay Config',
+                        value:
+                          inspectingDrvRow.configuredSalary != null
+                            ? `${formatCurrency(inspectingDrvRow.configuredSalary)} / ${t((inspectingDrvRow.salaryType || '').replace(/_/g, ' '))}`
+                            : '-',
+                      },
+                      { label: 'Completed Jobs', value: inspectingDrvRow.completedJobs },
+                      { label: 'Earned Job Wages', value: formatCurrency(inspectingDrvRow.totalEarnedWages) },
+                      { label: 'Paid Salary & Bonus', value: formatCurrency(inspectingDrvRow.totalPaidSalaryAndBonuses) },
+                      { label: 'Incentives', value: formatCurrency(inspectingDrvRow.totalIncentives) },
+                      { label: 'Fines / Withdrawals', value: formatCurrency(inspectingDrvRow.totalDeductions) },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+      />
     </div>
   );
 };
