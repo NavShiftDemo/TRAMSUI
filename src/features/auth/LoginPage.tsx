@@ -1,14 +1,36 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SmokeLogin } from '@/components/ui/smoke-login';
-import { APP_FULL_NAME, APP_NAME, ROUTES } from '@/constants';
+import { ROUTES } from '@/constants';
 import { useTranslation } from '@/hooks/useTranslation';
 import { authService } from '@/services/auth.service';
 import { getLandingRouteForUser } from '@/hooks/usePermissions';
 import { useAuthStore, useToastStore } from '@/store';
 import { extractErrorMessage } from '@/utils';
+import { TramsBrandLogin } from './components/TramsBrandLogin';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
+const REMEMBERED_LOGIN_KEY = 'trams_remembered_login_id';
+
+function readRememberedIdentifier(): string {
+  try {
+    return localStorage.getItem(REMEMBERED_LOGIN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveRememberedIdentifier(identifier: string, remember: boolean): void {
+  try {
+    if (remember && identifier) {
+      localStorage.setItem(REMEMBERED_LOGIN_KEY, identifier);
+    } else {
+      localStorage.removeItem(REMEMBERED_LOGIN_KEY);
+    }
+  } catch {
+    // ignore storage errors in restricted environments
+  }
+}
 
 export const LoginPage: React.FC = () => {
   const { t } = useTranslation();
@@ -17,29 +39,48 @@ export const LoginPage: React.FC = () => {
   const toastSuccess = useToastStore((s) => s.success);
   const [error, setError] = useState('');
 
-  const handleLogin = async ({ email, password }: { email: string; password: string }) => {
+  const initialIdentifier = useMemo(() => readRememberedIdentifier(), []);
+
+  const handleLogin = async ({
+    identifier,
+    password,
+    rememberMe,
+  }: {
+    identifier: string;
+    password: string;
+    rememberMe: boolean;
+  }) => {
     setError('');
 
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setError('Enter your email address.');
+    const trimmed = identifier.trim();
+    if (!trimmed) {
+      setError('Enter your email address or mobile number.');
       return;
     }
-    if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setError('Enter a valid email address.');
+
+    const digitsOnly = trimmed.replace(/\D/g, '');
+    const looksLikeMobile = /^\+?\d[\d\s-]{8,}$/.test(trimmed) && INDIAN_MOBILE_REGEX.test(digitsOnly.slice(-10));
+    const isValidEmail = EMAIL_REGEX.test(trimmed);
+
+    if (!isValidEmail && !looksLikeMobile) {
+      setError('Enter a valid email address or 10-digit mobile number.');
       return;
     }
+
     if (!password) {
       setError('Enter your password.');
       return;
     }
 
     try {
-      const res = await authService.login({ email: trimmedEmail, password });
+      const payloadIdentifier = isValidEmail ? trimmed : digitsOnly.slice(-10);
+      const res = await authService.login({ email: payloadIdentifier, password });
       if (!res.success || !res.data?.token) {
         setError(res.message || 'Invalid credentials.');
         return;
       }
+
+      saveRememberedIdentifier(payloadIdentifier, rememberMe);
 
       const { token, ...userProfile } = res.data;
       setSession(token, userProfile);
@@ -52,17 +93,13 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <SmokeLogin
-      brand={APP_NAME}
-      brandSubtitle={APP_FULL_NAME}
-      headline="Vehicle Operations & Accounts,"
-      headlineAccent="Unified."
-      title="Welcome back"
-      subtitle="Sign in with your account credentials to continue."
+    <TramsBrandLogin
+      initialIdentifier={initialIdentifier}
+      initialRememberMe={Boolean(initialIdentifier)}
       error={error}
       onSubmit={handleLogin}
       forgotPasswordHref={ROUTES.FORGOT_PASSWORD}
-      signUpHref={ROUTES.REGISTER}
+      registerHref={ROUTES.REGISTER}
     />
   );
 };

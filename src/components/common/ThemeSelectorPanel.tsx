@@ -86,14 +86,27 @@ export interface ThemeSelectorPanelProps {
   theme: AppTheme;
   onSelect: (theme: AppTheme) => void;
   t: (key: string) => string;
+  /** Compact 2-column layout for public auth header popovers so less of the card is covered. */
+  compact?: boolean;
+  /** Restrict displayed options to light themes only (used on public auth pages). */
+  lightOnly?: boolean;
 }
 
-export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, onSelect, t }) => {
+export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({
+  theme,
+  onSelect,
+  t,
+  compact = false,
+  lightOnly = false,
+}) => {
   const activeDef = resolveThemeDefinition(theme);
+  const availableThemes = lightOnly
+    ? SAAS_THEMES.filter((item) => item.mode === 'light')
+    : SAAS_THEMES;
 
   const renderPreviewMini = (item: ThemeDefinition) => (
     <span
-      className="w-10 h-6 rounded-md overflow-hidden border flex shrink-0 shadow-sm"
+      className={`${compact ? 'w-8 h-5' : 'w-10 h-6'} rounded-md overflow-hidden border flex shrink-0 shadow-sm`}
       style={{ borderColor: item.borderSwatch }}
       aria-hidden="true"
     >
@@ -149,10 +162,10 @@ export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, o
 
       <div
         role="radiogroup"
-        aria-label={t('SaaS Themes')}
-        className="grid grid-cols-1 gap-1.5"
+        aria-label={lightOnly ? t('Light Themes') : t('SaaS Themes')}
+        className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1.5'}
       >
-        {SAAS_THEMES.map((item) => {
+        {availableThemes.map((item) => {
           const selected = activeDef.id === item.id;
           return (
             <button
@@ -161,7 +174,9 @@ export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, o
               role="radio"
               aria-checked={selected}
               onClick={() => onSelect(item.id)}
-              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left border transition ${
+              className={`w-full flex items-center justify-between gap-2 rounded-lg text-left border transition ${
+                compact ? 'px-2 py-1.5' : 'px-2.5 py-2'
+              } ${
                 selected
                   ? 'bg-accent-soft border-accent ring-1 ring-accent/30 text-accent-text'
                   : 'bg-surface border-line text-ink hover:bg-elevated hover:border-line-strong'
@@ -171,9 +186,8 @@ export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, o
                 {renderPreviewMini(item)}
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`flex items-center gap-1.5 text-[12.5px] leading-tight ${
-                      selected ? 'font-semibold text-accent-text' : 'font-medium text-heading'
-                    }`}
+                    className={`flex items-center gap-1.5 text-[12.5px] leading-tight ${selected ? 'font-semibold text-accent-text' : 'font-medium text-heading'
+                      }`}
                   >
                     <span className="truncate">{t(item.label)}</span>
                     {item.mode === 'dark' && (
@@ -201,11 +215,10 @@ export const ThemeSelectorPanel: React.FC<ThemeSelectorPanelProps> = ({ theme, o
               </span>
 
               <span
-                className={`w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 transition ${
-                  selected
-                    ? 'bg-accent text-accent-ink shadow-sm'
-                    : 'border border-line-strong bg-elevated/60 text-transparent'
-                }`}
+                className={`w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 transition ${selected
+                  ? 'bg-accent text-accent-ink shadow-sm'
+                  : 'border border-line-strong bg-elevated/60 text-transparent'
+                  }`}
               >
                 <Check className="w-3 h-3 stroke-[2.75]" />
               </span>

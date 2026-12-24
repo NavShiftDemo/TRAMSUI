@@ -10,10 +10,10 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { ThemeSelectorPanel, useFloatingPopover } from '@/components/common/ThemeSelectorPanel';
-import { APP_FULL_NAME, APP_NAME, LOGO_SRC, resolveThemeDefinition } from '@/constants';
+import { APP_FULL_NAME, APP_NAME, DEFAULT_THEME, LOGO_SRC, resolveThemeDefinition } from '@/constants';
 import { APP_LANGUAGES } from '@/i18n/translations';
 import { cn } from '@/lib/utils';
-import { usePreferencesStore } from '@/store';
+import { isDarkTheme, usePreferencesStore } from '@/store';
 import { AppLanguage } from '@/types';
 import { FleetSceneBackground, FleetSceneIllustration } from './FleetSceneIllustration';
 
@@ -33,7 +33,7 @@ export interface AuthTopControlsProps {
 }
 
 /**
- * Shared Language & 7-Theme Picker bar used cleanly on all public auth views.
+ * Shared Language & Light Theme Picker bar used cleanly on all public auth views.
  */
 export const AuthTopControls: React.FC<AuthTopControlsProps> = ({
   language,
@@ -42,19 +42,20 @@ export const AuthTopControls: React.FC<AuthTopControlsProps> = ({
 }) => {
   const globalTheme = usePreferencesStore((s) => s.theme);
   const setGlobalTheme = usePreferencesStore((s) => s.setTheme);
-  const activeThemeDef = resolveThemeDefinition(globalTheme);
-  const themePopover = useFloatingPopover(336);
+  const effectiveTheme = isDarkTheme(globalTheme) ? DEFAULT_THEME : globalTheme;
+  const activeThemeDef = resolveThemeDefinition(effectiveTheme);
+  const themePopover = useFloatingPopover(416);
 
   return (
-    <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
       <div className="relative flex items-center">
-        <Globe className="pointer-events-none absolute left-2.5 size-3.5 text-secondary" />
+        <Globe className="pointer-events-none absolute left-2 sm:left-2.5 size-3 sm:size-3.5 text-secondary" />
         <select
           aria-label={t('Language')}
           title={t('Language')}
           value={language}
           onChange={(e) => onLanguageChange(e.target.value as AppLanguage)}
-          className="h-9 max-w-[116px] rounded-lg border border-input-border bg-surface pl-7 pr-5 text-[12px] sm:text-[13px] font-medium text-ink transition-colors hover:border-line-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          className="h-8 sm:h-9 max-w-[84px] sm:max-w-[116px] rounded-lg border border-input-border bg-surface pl-6 pr-1 sm:pl-7 sm:pr-5 text-[11px] sm:text-[13px] font-medium text-ink transition-colors hover:border-line-strong focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
         >
           {APP_LANGUAGES.map((lang) => (
             <option key={lang.code} value={lang.code}>
@@ -73,14 +74,14 @@ export const AuthTopControls: React.FC<AuthTopControlsProps> = ({
         title={`${t('Theme')}: ${t(activeThemeDef.label)}`}
         aria-label={`${t('Theme')}: ${t(activeThemeDef.label)}`}
         className={cn(
-          'relative flex h-9 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-[12px] sm:text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+          'relative flex h-8 sm:h-9 shrink-0 items-center gap-1.5 sm:gap-2 rounded-lg border px-2 sm:px-2.5 text-[11px] sm:text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
           themePopover.open
             ? 'border-accent bg-accent-soft text-accent-text'
             : 'border-input-border bg-surface text-ink hover:border-line-strong hover:bg-elevated'
         )}
       >
         <Palette className="size-3.5 text-accent-text shrink-0" />
-        <span className="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+        <span className="hidden min-[380px]:flex items-center -space-x-1 shrink-0" aria-hidden="true">
           <span
             className="h-3 w-3 rounded-full border border-white/70 dark:border-black/30"
             style={{ backgroundColor: activeThemeDef.sidebarSwatch }}
@@ -108,6 +109,7 @@ export const AuthTopControls: React.FC<AuthTopControlsProps> = ({
             ref={themePopover.popoverRef}
             role="dialog"
             aria-label={t('Theme')}
+            data-theme={effectiveTheme}
             style={{
               position: 'fixed',
               top: themePopover.pos.openUp ? undefined : themePopover.pos.top,
@@ -118,9 +120,15 @@ export const AuthTopControls: React.FC<AuthTopControlsProps> = ({
               width: themePopover.pos.width,
               maxHeight: themePopover.pos.maxHeight,
             }}
-            className="z-[70] overflow-y-auto rounded-xl border border-line bg-surface p-3.5 text-ink shadow-xl"
+            className="z-[80] overflow-y-auto rounded-xl border border-line-strong bg-elevated p-2.5 text-ink shadow-2xl"
           >
-            <ThemeSelectorPanel theme={globalTheme} onSelect={setGlobalTheme} t={t} />
+            <ThemeSelectorPanel
+              compact
+              lightOnly
+              theme={effectiveTheme}
+              onSelect={setGlobalTheme}
+              t={t}
+            />
           </div>,
           document.body
         )}

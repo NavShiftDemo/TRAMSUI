@@ -451,10 +451,10 @@ export const DashboardPage: React.FC = () => {
                       <div key={j.jobId} className="relative flex items-start gap-3">
                         <span
                           className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-2 border-surface inline-flex items-center justify-center shrink-0 ${isDone
-                              ? 'bg-success text-white'
-                              : isCancelled
-                                ? 'bg-danger text-white'
-                                : 'bg-orange text-white'
+                            ? 'bg-success text-white'
+                            : isCancelled
+                              ? 'bg-danger text-white'
+                              : 'bg-orange text-white'
                             }`}
                         >
                           {isDone ? (
@@ -469,10 +469,10 @@ export const DashboardPage: React.FC = () => {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${isDone
-                                    ? 'bg-success/10 text-success-text'
-                                    : isCancelled
-                                      ? 'bg-danger/10 text-danger-text'
-                                      : 'bg-orange/10 text-orange-text'
+                                  ? 'bg-success/10 text-success-text'
+                                  : isCancelled
+                                    ? 'bg-danger/10 text-danger-text'
+                                    : 'bg-orange/10 text-orange-text'
                                   }`}
                               >
                                 {j.jobKey}
@@ -659,8 +659,8 @@ export const DashboardPage: React.FC = () => {
                   type="button"
                   onClick={() => setActivityTab(opt.key)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${active
-                      ? 'bg-accent text-accent-ink font-semibold'
-                      : 'text-secondary hover:text-heading hover:bg-surface'
+                    ? 'bg-accent text-accent-ink font-semibold'
+                    : 'text-secondary hover:text-heading hover:bg-surface'
                     }`}
                 >
                   <span>{t(opt.label)}</span>
