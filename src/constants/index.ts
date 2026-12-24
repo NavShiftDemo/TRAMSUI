@@ -49,7 +49,26 @@ function isLoopbackHostname(hostname: string): boolean {
 }
 
 function normalizeApiBaseUrl(raw: string): string {
-  return raw.trim().replace(/([^:]\/)\/+/g, '$1').replace(/\/+$/, '');
+  const trimmed = raw.trim().replace(/([^:]\/)\/+/g, '$1').replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.pathname === '' || parsed.pathname === '/') {
+        return `${trimmed}/api`;
+      }
+    } catch {
+      // Keep raw normalized string if URL parsing fails
+    }
+  }
+  return trimmed;
+}
+
+export function isRemoteUnconfiguredApi(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    !isLoopbackHostname(window.location.hostname) &&
+    API_BASE_URL === '/api'
+  );
 }
 
 function isLoopbackApiUrl(url: string): boolean {

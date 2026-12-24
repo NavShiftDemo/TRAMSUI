@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { BadgeColor } from '@/components/ui/Badge';
+import { isRemoteUnconfiguredApi } from '@/constants';
 import { AssetStatus } from '@/types';
 
 const TECHNICAL_ERROR_PATTERNS: RegExp[] = [
@@ -36,9 +37,13 @@ function mapHttpStatusMessage(status?: number, requestUrl?: string, fallback = '
     case 403:
       return 'You do not have permission to perform this action.';
     case 404:
-      return 'The requested record or endpoint could not be found.';
+      return isRemoteUnconfiguredApi()
+        ? 'API backend is not connected for this deployment. Set VITE_API_BASE_URL to your deployed TRAMSAPI /api URL (or configure a /api rewrite) in Vercel and redeploy.'
+        : 'The requested record or endpoint could not be found.';
     case 405:
-      return 'This action method is not supported for the requested endpoint.';
+      return isRemoteUnconfiguredApi()
+        ? 'API backend is not connected for this deployment (request hit static hosting on /api). Set VITE_API_BASE_URL to your deployed TRAMSAPI /api URL (or configure a /api rewrite) in Vercel and redeploy.'
+        : 'This action method is not supported for the requested endpoint.';
     case 408:
       return isOtpFlow
         ? 'The verification request took too long. If your organization was created, switch to "Verify pending email" to enter or resend your OTP.'
