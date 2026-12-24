@@ -54,7 +54,7 @@ export const AppRoutes: React.FC = () => {
             <Route
               path={ROUTES.ORGANIZATIONS}
               element={
-                <MenuRouteGuard menuKeys={['organizations']}>
+                <MenuRouteGuard menuKeys={['organizations']} systemOnly>
                   <OrganizationsPage />
                 </MenuRouteGuard>
               }

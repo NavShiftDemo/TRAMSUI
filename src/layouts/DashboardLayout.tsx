@@ -32,6 +32,7 @@ interface NavLeafItem {
   label: string;
   path: string;
   menuKeys: string[];
+  systemOnly?: boolean;
   icon: React.ComponentType<{ className?: string }>;
 }
 
@@ -44,7 +45,7 @@ interface NavAccordionGroup {
 
 const directNavItems: NavLeafItem[] = [
   { label: 'Dashboard', path: ROUTES.DASHBOARD, menuKeys: ['dashboard'], icon: Gauge },
-  { label: 'Organizations', path: ROUTES.ORGANIZATIONS, menuKeys: ['organizations'], icon: Building2 },
+  { label: 'Organizations', path: ROUTES.ORGANIZATIONS, menuKeys: ['organizations'], systemOnly: true, icon: Building2 },
 ];
 
 const accordionGroups: NavAccordionGroup[] = [
@@ -135,7 +136,7 @@ const accordionGroups: NavAccordionGroup[] = [
 
 export const DashboardLayout: React.FC = () => {
   const { activeTenantId, logout, isActiveSystemDeveloper } = useAuth();
-  const { canAccessAny } = usePermissions();
+  const { isFullAccess, canAccessAny } = usePermissions();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -144,8 +145,11 @@ export const DashboardLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
 
   const visibleDirectItems = useMemo(
-    () => directNavItems.filter((item) => canAccessAny(item.menuKeys)),
-    [canAccessAny]
+    () =>
+      directNavItems.filter(
+        (item) => (!item.systemOnly || isFullAccess) && canAccessAny(item.menuKeys)
+      ),
+    [isFullAccess, canAccessAny]
   );
 
   const visibleAccordions = useMemo(
@@ -313,16 +317,17 @@ export const DashboardLayout: React.FC = () => {
         <Link
           to={ROUTES.DASHBOARD}
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
+          className="flex items-center gap-2.5 min-w-0 group/brand relative focus:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-accent/70 rounded-xl"
         >
-          <div className="w-7 h-7 rounded-full bg-white p-0.5 flex items-center justify-center ring-2 ring-sidebar-accent/30 shadow-sm overflow-hidden shrink-0 transition-transform duration-200 group-hover/brand:scale-[1.03]">
-            <TramsLogoSeal className="w-full h-full" label={`${APP_NAME} ${t('logo')}`} />
-          </div>
+          <TramsLogoSeal
+            className="w-8 h-8"
+            label={`${APP_NAME} ${t('logo')}`}
+          />
 
           {!isCollapsed && (
             <div className="min-w-0 flex-1 flex items-center">
               <TramsWordmark
-                className="h-[22px] w-auto max-w-[118px] transition-transform duration-200 group-hover/brand:scale-[1.02]"
+                className="h-[23px] w-auto max-w-[122px]"
                 label={APP_NAME}
               />
             </div>

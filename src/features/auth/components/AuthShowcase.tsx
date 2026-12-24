@@ -156,16 +156,8 @@ export const AuthMobileBanner: React.FC<AuthMobileBannerProps> = ({
         style={{ backgroundColor: 'rgb(var(--trams-sidebar-accent))' }}
       />
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-white p-0.5 flex items-center justify-center shrink-0 overflow-hidden"
-            style={{
-              boxShadow:
-                '0 0 0 2px rgb(var(--trams-sidebar-accent) / 0.32), 0 8px 18px -6px rgb(var(--trams-sidebar-accent) / 0.45)',
-            }}
-          >
-            <TramsLogoSeal className="h-full w-full" label={`${brand} ${t('logo')}`} />
-          </div>
+        <div className="group/brand flex items-center gap-2.5 min-w-0 cursor-default">
+          <TramsLogoSeal className="h-9 w-9 sm:h-10 sm:w-10" label={`${brand} ${t('logo')}`} />
           <div className="min-w-0 leading-tight">
             <TramsWordmark className="h-[19px] sm:h-[21px] w-auto" label={brand} />
             <span className="mt-0.5 block text-[11px] font-medium leading-snug text-sidebar-muted">
@@ -217,16 +209,8 @@ export const AuthShowcaseColumn: React.FC<AuthShowcaseColumnProps> = ({
           transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-20 flex items-center justify-between gap-4"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className="h-11 w-11 rounded-full bg-white p-0.5 flex items-center justify-center shrink-0 overflow-hidden"
-              style={{
-                boxShadow:
-                  '0 0 0 2px rgb(var(--trams-sidebar-accent) / 0.34), 0 10px 24px -6px rgb(var(--trams-sidebar-accent) / 0.5)',
-              }}
-            >
-              <TramsLogoSeal className="h-full w-full" label={`${brand} ${t('logo')}`} />
-            </div>
+          <div className="group/brand flex items-center gap-3.5 min-w-0 cursor-default">
+            <TramsLogoSeal className="h-11 w-11" label={`${brand} ${t('logo')}`} />
             <div className="min-w-0 leading-tight">
               <TramsWordmark className="h-6 w-auto" label={brand} />
               <span className="mt-1 block text-xs font-medium leading-snug text-sidebar-muted">

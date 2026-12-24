@@ -72,14 +72,19 @@ export const RoleBasedRoute: React.FC<RoleBasedRouteProps> = ({
 
 interface MenuRouteGuardProps {
   menuKeys: string[];
+  systemOnly?: boolean;
   children: React.ReactNode;
 }
 
-export const MenuRouteGuard: React.FC<MenuRouteGuardProps> = ({ menuKeys, children }) => {
+export const MenuRouteGuard: React.FC<MenuRouteGuardProps> = ({
+  menuKeys,
+  systemOnly = false,
+  children,
+}) => {
   const { isFullAccess, canAccessAny, firstAccessibleRoute } = usePermissions();
   const { t } = useTranslation();
 
-  if (isFullAccess || canAccessAny(menuKeys)) {
+  if (isFullAccess || (!systemOnly && canAccessAny(menuKeys))) {
     return <>{children}</>;
   }
 

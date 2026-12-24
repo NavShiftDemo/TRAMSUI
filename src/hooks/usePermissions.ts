@@ -8,11 +8,12 @@ export type PermissionActionName = 'View' | 'Create' | 'Edit' | 'Delete';
 export interface RouteMenuEntry {
   path: string;
   menuKeys: string[];
+  systemOnly?: boolean;
 }
 
 export const WORKSPACE_ROUTE_MENUS: RouteMenuEntry[] = [
   { path: ROUTES.DASHBOARD, menuKeys: ['dashboard'] },
-  { path: ROUTES.ORGANIZATIONS, menuKeys: ['organizations'] },
+  { path: ROUTES.ORGANIZATIONS, menuKeys: ['organizations'], systemOnly: true },
   {
     path: ROUTES.VEHICLES,
     menuKeys: ['vehicles', 'vehicle_categories', 'vehicle_types', 'vehicle_brands', 'fuel_types'],
@@ -65,10 +66,12 @@ export function buildAllowedMenuMap(allowedMenus?: AllowedMenu[] | null): Map<st
 
 export function getFirstAccessibleWorkspaceRoute(user: AuthUser | null | undefined): string | null {
   if (!user) return null;
-  if (isUserFullAccess(user)) return ROUTES.DASHBOARD;
+  const fullAccess = isUserFullAccess(user);
+  if (fullAccess) return ROUTES.DASHBOARD;
 
   const menuMap = buildAllowedMenuMap(user.allowedMenus);
   for (const entry of WORKSPACE_ROUTE_MENUS) {
+    if (entry.systemOnly) continue;
     if (entry.menuKeys.some((k) => menuMap.has(k.toLowerCase()))) {
       return entry.path;
     }

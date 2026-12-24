@@ -19,10 +19,12 @@ import { authService } from '@/services/auth.service';
 import { tenantsService } from '@/services/modules.service';
 import { useCacheStore, usePreferencesStore, useToastStore } from '@/store';
 import { AppLanguage, TenantDto, VoiceLanguage } from '@/types';
-import { extractErrorMessage } from '@/utils';
+import { extractErrorMessage, formatIndianMobileInput, validateIndianMobile } from '@/utils';
 import { Button, Input, Modal } from '../ui';
 import { Alert } from '../feedback';
 import { ThemeSelectorPanel, useFloatingPopover } from './ThemeSelectorPanel';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface PreferenceControlsProps {
   variant?: 'header' | 'glass';
@@ -41,7 +43,8 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
   onNavigateErrors,
   onLogout,
 }) => {
-  const { user, activeTenantId, setActiveTenantId, isActiveSystemDeveloper } = useAuth();
+  const { user, activeTenantId, setActiveTenantId, isActiveSystemDeveloper, hasRole, setUser } =
+    useAuth();
   const { language, setLanguage, t } = useTranslation();
   const theme = usePreferencesStore((s) => s.theme);
   const setTheme = usePreferencesStore((s) => s.setTheme);
@@ -50,10 +53,16 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
   const toastSuccess = useToastStore((s) => s.success);
 
   const canSwitchTenant = !publicOnly && isActiveSystemDeveloper();
+  const canManageOwnOrg =
+    !publicOnly &&
+    hasRole('Owner') &&
+    !isActiveSystemDeveloper() &&
+    Boolean(user?.tenantId && user.tenantId > 0);
   const cachedTenants = useCacheStore(
     (s) => s.entries['lookup:tenants']?.data as TenantDto[] | undefined
   );
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
+  const invalidateCache = useCacheStore((s) => s.invalidate);
   const [localTenants, setLocalTenants] = useState<TenantDto[]>([]);
   const tenants = cachedTenants ?? localTenants;
 
@@ -70,6 +79,15 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
   const [pwdError, setPwdError] = useState('');
   const [pwdSubmitting, setPwdSubmitting] = useState(false);
 
+  const [orgOpen, setOrgOpen] = useState(false);
+  const [orgLoading, setOrgLoading] = useState(false);
+  const [orgSubmitting, setOrgSubmitting] = useState(false);
+  const [orgError, setOrgError] = useState('');
+  const [orgRecord, setOrgRecord] = useState<TenantDto | null>(null);
+  const [orgBusinessName, setOrgBusinessName] = useState('');
+  const [orgCompanyEmail, setOrgCompanyEmail] = useState('');
+  const [orgCompanyPhone, setOrgCompanyPhone] = useState('');
+
   const resetPasswordForm = () => {
     setCurrentPassword('');
     setNewPassword('');
@@ -81,6 +99,35 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
     if (pwdSubmitting) return;
     setPwdOpen(false);
     resetPasswordForm();
+  };
+
+  const openOrganizationModal = async () => {
+    if (!user?.tenantId) return;
+    accountPopover.setOpen(false);
+    setOrgError('');
+    setOrgBusinessName(user.tenantName || '');
+    setOrgCompanyEmail('');
+    setOrgCompanyPhone('');
+    setOrgRecord(null);
+    setOrgOpen(true);
+    setOrgLoading(true);
+    try {
+      const tenant = await tenantsService.getById(user.tenantId);
+      setOrgRecord(tenant);
+      setOrgBusinessName(tenant.businessName || user.tenantName || '');
+      setOrgCompanyEmail(tenant.companyEmail || '');
+      setOrgCompanyPhone(tenant.companyPhoneNo || '');
+    } catch (err) {
+      setOrgError(extractErrorMessage(err, 'Could not load organization details.'));
+    } finally {
+      setOrgLoading(false);
+    }
+  };
+
+  const closeOrganizationModal = () => {
+    if (orgSubmitting) return;
+    setOrgOpen(false);
+    setOrgError('');
   };
 
   useEffect(() => {
@@ -133,6 +180,51 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
       setPwdError(extractErrorMessage(err, 'Failed to update password.'));
     } finally {
       setPwdSubmitting(false);
+    }
+  };
+
+  const handleOrganizationSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user?.tenantId || orgLoading) return;
+    setOrgError('');
+
+    const trimmedName = orgBusinessName.trim();
+    const trimmedEmail = orgCompanyEmail.trim();
+    const trimmedPhone = orgCompanyPhone.trim();
+
+    if (!trimmedName) {
+      setOrgError(t('Business Name is required.'));
+      return;
+    }
+    if (trimmedEmail && !EMAIL_REGEX.test(trimmedEmail)) {
+      setOrgError(t('Enter a valid email address.'));
+      return;
+    }
+    const phoneErr = validateIndianMobile(trimmedPhone);
+    if (phoneErr) {
+      setOrgError(t(phoneErr));
+      return;
+    }
+
+    setOrgSubmitting(true);
+    try {
+      const res = await tenantsService.update(user.tenantId, {
+        businessName: trimmedName,
+        companyEmail: trimmedEmail || null,
+        companyPhoneNo: trimmedPhone || null,
+        isActive: orgRecord?.isActive ?? true,
+      });
+      const nextName = res.data?.businessName || trimmedName;
+      if (nextName !== user.tenantName) {
+        setUser({ ...user, tenantName: nextName });
+      }
+      invalidateCache('lookup:tenants');
+      toastSuccess(res.message || 'Organization details updated successfully.');
+      setOrgOpen(false);
+    } catch (err) {
+      setOrgError(extractErrorMessage(err, 'Failed to update organization details.'));
+    } finally {
+      setOrgSubmitting(false);
     }
   };
 
@@ -209,6 +301,87 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
           placeholder="Repeat new password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+        />
+      </form>
+    </Modal>
+  );
+
+  const resolvedOrgCode = orgRecord?.tenantCode || user?.tenantCode || '';
+
+  const orgModal = canManageOwnOrg && (
+    <Modal
+      isOpen={orgOpen}
+      onClose={closeOrganizationModal}
+      closeOnBackdropClick={!orgSubmitting}
+      title={t('Organization Details')}
+      subtitle={t('Update your business and contact details')}
+      size="md"
+      isLoading={orgLoading || orgSubmitting}
+      loadingLabel={orgLoading ? t('Loading organization details...') : t('Saving changes...')}
+      footer={
+        <>
+          <Button
+            variant="secondary"
+            onClick={closeOrganizationModal}
+            disabled={orgSubmitting}
+            className="w-full sm:w-auto"
+          >
+            {t('Cancel')}
+          </Button>
+          <Button
+            type="submit"
+            form="trams-owner-organization-form"
+            isLoading={orgSubmitting}
+            disabled={orgLoading}
+            className="w-full sm:w-auto"
+          >
+            {orgSubmitting ? t('Updating...') : t('Save Changes')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id="trams-owner-organization-form"
+        noValidate
+        onSubmit={(e) => void handleOrganizationSubmit(e)}
+        className="space-y-4"
+      >
+        {orgError && <Alert type="error" message={orgError} />}
+
+        {resolvedOrgCode && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-elevated px-3 py-2 text-xs">
+            <span className="font-medium text-secondary">{t('Tenant Code')}</span>
+            <span className="font-mono font-semibold text-heading">{resolvedOrgCode}</span>
+          </div>
+        )}
+
+        <Input
+          label="Business Name"
+          type="text"
+          required
+          maxLength={150}
+          placeholder="e.g. Sri Murugan Transport"
+          value={orgBusinessName}
+          onChange={(e) => setOrgBusinessName(e.target.value)}
+        />
+
+        <Input
+          label="Company Email"
+          type="email"
+          maxLength={150}
+          placeholder="e.g. info@murugan.com"
+          value={orgCompanyEmail}
+          onChange={(e) => setOrgCompanyEmail(e.target.value)}
+        />
+
+        <Input
+          label="Company Phone"
+          type="tel"
+          inputMode="numeric"
+          maxLength={10}
+          placeholder="e.g. 9876543210"
+          value={orgCompanyPhone}
+          onChange={(e) => setOrgCompanyPhone(formatIndianMobileInput(e.target.value))}
         />
       </form>
     </Modal>
@@ -462,6 +635,17 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
                       </button>
                     )}
 
+                    {canManageOwnOrg && (
+                      <button
+                        type="button"
+                        onClick={() => void openOrganizationModal()}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[13px] font-medium text-ink hover:bg-elevated transition-colors"
+                      >
+                        <Building2 className="w-4 h-4 text-secondary shrink-0" />
+                        <span>{t('Organization Details')}</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -495,6 +679,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
         </div>
 
         {passwordModal}
+        {orgModal}
       </>
     );
   }
@@ -618,6 +803,19 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
             )}
         </div>
 
+        {canManageOwnOrg && (
+          <button
+            type="button"
+            onClick={() => void openOrganizationModal()}
+            className={controlBtnClass}
+            title={t('Organization Details')}
+            aria-label={t('Organization Details')}
+          >
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">{t('Organization Details')}</span>
+          </button>
+        )}
+
         {!publicOnly && (
           <button
             type="button"
@@ -633,6 +831,7 @@ export const PreferenceControls: React.FC<PreferenceControlsProps> = ({
       </div>
 
       {passwordModal}
+      {orgModal}
     </>
   );
 };
