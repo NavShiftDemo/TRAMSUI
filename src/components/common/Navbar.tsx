@@ -19,11 +19,9 @@ export const Navbar: React.FC = () => {
     <header className="w-full flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 sm:gap-4">
       <Link
         to={ROUTES.LOGIN}
-        className="flex items-center gap-2.5 self-start bg-sidebar-surface border border-sidebar-border rounded-xl px-3.5 py-2 text-sidebar-text hover:bg-sidebar-hover transition max-w-full"
+        className="group/brand flex items-center gap-2.5 self-start bg-sidebar-surface border border-sidebar-border rounded-xl px-3.5 py-2 text-sidebar-text hover:bg-sidebar-hover transition max-w-full"
       >
-        <div className="w-8 h-8 rounded-full bg-white p-0.5 flex items-center justify-center ring-1 ring-sidebar-border overflow-hidden shrink-0">
-          <TramsLogoSeal className="w-full h-full" label={`${APP_NAME} ${t('logo')}`} />
-        </div>
+        <TramsLogoSeal className="w-8 h-8" label={`${APP_NAME} ${t('logo')}`} />
         <div className="leading-tight min-w-0">
           <TramsWordmark className="h-[17px] w-auto mb-0.5" label={APP_NAME} />
           <span className="text-[11px] text-sidebar-muted block truncate">

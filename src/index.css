@@ -969,13 +969,70 @@
   animation: tramsGlassShimmer 7.5s ease-in-out infinite;
 }
 
+@keyframes tramsBrandOrbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tramsBrandSheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.trams-brand-halo {
+  background: conic-gradient(
+    from 0deg,
+    rgb(var(--trams-sidebar-accent)),
+    rgb(var(--trams-sidebar-active-icon)),
+    rgb(var(--trams-sidebar-active-bar-to)),
+    rgb(var(--trams-sidebar-accent))
+  );
+  animation: tramsBrandOrbit 12s linear infinite;
+}
+
+.group\/brand:hover .trams-brand-halo,
+.group\/brand:focus-visible .trams-brand-halo {
+  animation-duration: 3.6s;
+}
+
+.trams-brand-sheen {
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 85%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  opacity: 0;
+}
+
+.group\/brand:hover .trams-brand-sheen,
+.group\/brand:focus-visible .trams-brand-sheen {
+  animation: tramsBrandSheen 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trams-route-dash,
   .trams-comet-stream,
   .trams-ambient-float,
   .trams-ambient-float-slow,
   .trams-beacon-ripple,
-  .trams-glass-shimmer {
+  .trams-glass-shimmer,
+  .trams-brand-halo,
+  .trams-brand-sheen {
     animation: none !important;
   }
 }
