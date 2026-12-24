@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/utils';
 
@@ -29,17 +29,8 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   totalAmount,
   totalCount,
 }) => {
-  const { t, enqueueStrings } = useTranslation();
+  const { t } = useTranslation();
   const [hoveredId, setHoveredId] = useState<number | null>(null);
-
-  const categoryKey = categories.map((c) => c.categoryName).join('\0');
-
-  useEffect(() => {
-    if (categories.length > 0) {
-      enqueueStrings(categoryKey.split('\0'));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryKey, enqueueStrings]);
 
   const safeTotal = totalAmount > 0 ? totalAmount : categories.reduce((acc, c) => acc + c.totalAmount, 0);
   const size = 180;
@@ -70,9 +61,9 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   const activeItem = segments.find((s) => s.expenseCategoryId === hoveredId);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-1 min-[1760px]:grid-cols-12 gap-5 items-center">
+    <div className="flex flex-col items-center gap-4">
       {/* SVG Donut Visualization */}
-      <div className="md:col-span-5 xl:col-span-1 min-[1760px]:col-span-5 flex flex-col items-center justify-center">
+      <div className="flex flex-col items-center justify-center">
         <div className="relative w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center">
           <svg
             viewBox={`0 0 ${size} ${size}`}
@@ -85,7 +76,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
               cy={size / 2}
               r={radius}
               fill="none"
-              stroke="rgb(var(--trams-subtle))"
+              stroke="rgb(var(--trams-border))"
               strokeWidth={strokeWidth}
             />
             {segments.filter((seg) => seg.hasArc).map((seg) => {
@@ -103,7 +94,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
                   strokeDasharray={seg.strokeDasharray}
                   strokeDashoffset={seg.strokeDashoffset}
                   strokeLinecap="butt"
-                  opacity={isDimmed ? 0.35 : 1}
+                  opacity={isDimmed ? 0.32 : 1}
                   className="transition-all duration-200 cursor-pointer"
                   onClick={() =>
                     setHoveredId((prev) =>
@@ -119,42 +110,49 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
 
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
             <span className="text-[11px] font-medium text-secondary break-words leading-tight max-w-[116px]">
-              {activeItem ? t(activeItem.categoryName) : t('Total Spend')}
+              {activeItem ? activeItem.categoryName : t('Total Spend')}
             </span>
             <span className="text-base font-bold text-ink tabular-nums mt-0.5">
               {formatCurrency(activeItem ? activeItem.totalAmount : safeTotal)}
             </span>
             <span className="text-[11px] text-secondary tabular-nums">
-              {activeItem ? `${activeItem.sharePct}% (${activeItem.count})` : `${totalCount} ${t('entries')}`}
+              {activeItem
+                ? `${activeItem.sharePct}% (${activeItem.count})`
+                : `${totalCount} ${t('entries')}`}
             </span>
           </div>
         </div>
       </div>
 
       {/* Category Breakdown Legend */}
-      <div className="md:col-span-7 xl:col-span-1 min-[1760px]:col-span-7 space-y-2 min-w-0">
+      <div className="w-full space-y-2">
         {segments.map((seg) => {
           const isHovered = hoveredId === seg.expenseCategoryId;
           return (
             <button
               key={seg.expenseCategoryId}
               type="button"
-              onClick={() => setHoveredId((prev) => (prev === seg.expenseCategoryId ? null : seg.expenseCategoryId))}
+              onClick={() =>
+                setHoveredId((prev) =>
+                  prev === seg.expenseCategoryId ? null : seg.expenseCategoryId
+                )
+              }
               onMouseEnter={() => setHoveredId(seg.expenseCategoryId)}
               onMouseLeave={() => setHoveredId(null)}
               onFocus={() => setHoveredId(seg.expenseCategoryId)}
               onBlur={() => setHoveredId(null)}
-              className={`w-full text-left flex flex-wrap min-[380px]:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isHovered
+              className={`w-full text-left flex flex-wrap min-[380px]:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                isHovered
                   ? 'bg-accent-soft border-accent-border'
                   : 'bg-elevated border-line hover:border-line-strong'
-                }`}
+              }`}
             >
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-line"
                   style={{ backgroundColor: seg.color }}
                 />
-                <span className="text-xs font-medium text-ink truncate">{t(seg.categoryName)}</span>
+                <span className="text-xs font-medium text-ink truncate">{seg.categoryName}</span>
                 <span className="text-[11px] text-secondary tabular-nums shrink-0">
                   ({seg.count})
                 </span>

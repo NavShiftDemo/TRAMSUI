@@ -1,24 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Hammer, Layers, Wrench } from 'lucide-react';
-import { CrudPanel, QuickCreateVehicleTypeModal } from '@/components/common';
+import { CrudPanel, QuickCreateVehicleTypeModal, TableImageThumb } from '@/components/common';
 import { Badge, Select, StatCard, Tabs } from '@/components/ui';
 import {
+  expensesService,
   implementAssetsService,
   implementationMastersService,
+  jobsService,
+  maintenanceRecordsService,
+  rateCardsService,
   vehicleCategoriesService,
   vehicleTypesService,
 } from '@/services/modules.service';
 import {
   AssetStatus,
+  ExpenseDto,
   ImplementAssetDto,
   ImplementationMasterDto,
+  JobDto,
   OwnerShipType,
+  RateCardDto,
   VehicleCategoryDto,
+  VehicleMaintenanceRecordDto,
   VehicleTypeDto,
 } from '@/types';
+import { buildAssetRelatedTables } from '../vehicles/assetDetailTables';
 import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
-import { extractErrorMessage, getAssetStatusBadgeColor, parseApiDateMs } from '@/utils';
+import { extractErrorMessage, formatDateTime, getAssetStatusBadgeColor, parseApiDateMs } from '@/utils';
 
 function computeNextImplementCode(items: ImplementAssetDto[]): string {
   let max = 0;
@@ -36,8 +45,12 @@ function computeNextImplementCode(items: ImplementAssetDto[]): string {
 
 export const ImplementsPage: React.FC = () => {
   const { hasRole } = useAuth();
-  const { canAction } = usePermissions();
+  const { canAction, canViewMenu } = usePermissions();
   const { t } = useTranslation();
+  const canJobsView = canViewMenu('jobs');
+  const canMaintView = canViewMenu('maintenance');
+  const canRateCardsView = canViewMenu('rate_cards');
+  const canExpensesView = canViewMenu('expenses');
   const isDeveloper = hasRole('Developer');
   const tabDefs = useMemo(
     () => [
@@ -61,6 +74,58 @@ export const ImplementsPage: React.FC = () => {
   const [filterMasterId, setFilterMasterId] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [filterOwnership, setFilterOwnership] = useState('');
+
+  const activeImplementInspectIdRef = useRef<number | null>(null);
+  const [implementRelated, setImplementRelated] = useState<{
+    loading: boolean;
+    jobs: JobDto[];
+    maintenance: VehicleMaintenanceRecordDto[];
+    rateCards: RateCardDto[];
+    expenses: ExpenseDto[];
+  }>({
+    loading: false,
+    jobs: [],
+    maintenance: [],
+    rateCards: [],
+    expenses: [],
+  });
+
+  const handleImplementInspectChange = useCallback(
+    async (asset: ImplementAssetDto | null) => {
+      if (!asset) {
+        if (activeImplementInspectIdRef.current === null) return;
+        activeImplementInspectIdRef.current = null;
+        setImplementRelated({ loading: false, jobs: [], maintenance: [], rateCards: [], expenses: [] });
+        return;
+      }
+      const targetId = asset.implementAssetId;
+      activeImplementInspectIdRef.current = targetId;
+      setImplementRelated({ loading: true, jobs: [], maintenance: [], rateCards: [], expenses: [] });
+      const [jobsRes, maintRes, rateRes, expRes] = await Promise.allSettled([
+        canJobsView
+          ? jobsService.getAll({ pageNumber: 1, pageSize: 10, implementAssetId: targetId })
+          : Promise.resolve(null),
+        canMaintView
+          ? maintenanceRecordsService.getByImplement(targetId, { pageNumber: 1, pageSize: 10 })
+          : Promise.resolve(null),
+        canRateCardsView
+          ? rateCardsService.getAll({ pageNumber: 1, pageSize: 10, implementAssetId: targetId })
+          : Promise.resolve(null),
+        canExpensesView
+          ? expensesService.getAll({ pageNumber: 1, pageSize: 10, ImplementAssetId: targetId })
+          : Promise.resolve(null),
+      ]);
+      if (activeImplementInspectIdRef.current !== targetId) return;
+      setImplementRelated({
+        loading: false,
+        jobs: jobsRes.status === 'fulfilled' && jobsRes.value ? jobsRes.value.items : [],
+        maintenance: maintRes.status === 'fulfilled' && maintRes.value ? maintRes.value.items : [],
+        rateCards: rateRes.status === 'fulfilled' && rateRes.value ? rateRes.value.items : [],
+        expenses: expRes.status === 'fulfilled' && expRes.value ? expRes.value.items : [],
+      });
+    },
+    [canJobsView, canMaintView, canRateCardsView, canExpensesView]
+  );
 
   const loadLookups = useCallback(async () => {
     const [mRes, vtRes, cRes, assetsRes, nextCodeRes] = await Promise.allSettled([
@@ -163,6 +228,50 @@ export const ImplementsPage: React.FC = () => {
           canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
           extraQuery={assetExtraQuery}
+          onInspectChange={handleImplementInspectChange}
+          getDetailProfile={(asset) => ({
+            modalTitle: 'Implement Asset Details',
+            initials: (asset.implementCode || 'IM').slice(0, 2).toUpperCase(),
+            avatarUrl: asset.imageUrl,
+            title: asset.name ? `${asset.implementCode} — ${asset.name}` : asset.implementCode,
+            subtitle: asset.implementationName || t('Implement Attachment'),
+            statusText: asset.statusLabel || AssetStatus[asset.status],
+            statusColor: getAssetStatusBadgeColor(asset.status),
+            metaChips: [
+              {
+                label: asset.ownershipTypeLabel || OwnerShipType[asset.ownershipType],
+                icon: <Hammer className="w-3 h-3 text-secondary" />,
+              },
+            ],
+            sections: [
+              {
+                title: 'Implement Specification',
+                icon: <Hammer className="w-4 h-4" />,
+                fields: [
+                  { label: 'Implement Code', value: <span className="font-mono">{asset.implementCode}</span> },
+                  { label: 'Display Name', value: asset.name || '-' },
+                  { label: 'Master Type', value: asset.implementationName || '-' },
+                  { label: 'Ownership', value: asset.ownershipTypeLabel || OwnerShipType[asset.ownershipType] },
+                  { label: 'Created', value: formatDateTime(asset.createdAt) },
+                ],
+                note: asset.description || undefined,
+              },
+            ],
+            images: [{ label: 'Implement Photo', url: asset.imageUrl }],
+            tables: buildAssetRelatedTables({
+              mode: 'implement',
+              assetId: asset.implementAssetId,
+              loading: implementRelated.loading,
+              canJobsView,
+              jobs: implementRelated.jobs,
+              canMaintView,
+              maintenance: implementRelated.maintenance,
+              canRateCardsView,
+              rateCards: implementRelated.rateCards,
+              canExpensesView,
+              expenses: implementRelated.expenses,
+            }),
+          })}
           onSaved={() => {
             invalidate('lookup:impl-assets');
             void loadLookups();
@@ -293,11 +402,20 @@ export const ImplementsPage: React.FC = () => {
             { header: 'Status', value: (r) => r.statusLabel || AssetStatus[r.status] },
           ]}
           columns={[
-            { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
+            {
+              key: 'code',
+              header: 'Code',
+              render: (r) => (
+                <div className="flex items-center gap-2">
+                  <TableImageThumb images={[{ label: 'Implement Photo', url: r.imageUrl }]} />
+                  <span className="font-mono font-semibold text-ink">{r.implementCode}</span>
+                </div>
+              ),
+            },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
             { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
-            { key: 'status', header: 'Status', render: (r) => <Badge color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge translate color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'status', header: 'Status', render: (r) => <Badge translate color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
             {
@@ -325,6 +443,7 @@ export const ImplementsPage: React.FC = () => {
               label: 'Ownership Type',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: OwnerShipType.Own,
@@ -339,6 +458,7 @@ export const ImplementsPage: React.FC = () => {
               label: 'Status',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: AssetStatus.Active,
@@ -369,6 +489,48 @@ export const ImplementsPage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
+          getDetailProfile={(master) => ({
+            modalTitle: 'Implementation Master Details',
+            initials: (master.implementationName || 'IM').slice(0, 2).toUpperCase(),
+            title: master.implementationName,
+            subtitle: master.typeName || t('Implement Category'),
+            statusText: master.isActive ? 'Active' : 'Inactive',
+            statusColor: master.isActive ? 'green' : 'red',
+            metaChips: [
+              {
+                label: master.tenantId === 0 ? 'All Tenants' : 'Organization',
+                icon: <Layers className="w-3 h-3 text-secondary" />,
+              },
+            ],
+            sections: [
+              {
+                title: 'Master Specification',
+                icon: <Layers className="w-4 h-4" />,
+                fields: [
+                  { label: 'Implementation Name', value: master.implementationName },
+                  { label: 'Vehicle Type', value: master.typeName || '-' },
+                  {
+                    label: 'Scope',
+                    value: (
+                      <Badge translate color={master.tenantId === 0 ? 'blue' : 'slate'}>
+                        {master.tenantId === 0 ? 'All Tenants' : 'Organization'}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={master.isActive ? 'green' : 'red'}>
+                        {master.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                  { label: 'Created', value: formatDateTime(master.createdAt) },
+                ],
+                note: master.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -393,9 +555,9 @@ export const ImplementsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.implementationName}</span> },
             { key: 'type', header: 'Vehicle Type', render: (r) => r.typeName || '-' },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },

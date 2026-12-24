@@ -8,6 +8,7 @@ interface BadgeProps {
   children: React.ReactNode;
   color?: BadgeColor;
   className?: string;
+  translate?: boolean;
 }
 
 const colorClasses: Record<BadgeColor, string> = {
@@ -21,14 +22,14 @@ const colorClasses: Record<BadgeColor, string> = {
   slate: 'bg-subtle text-ink border-line',
 };
 
-export const Badge: React.FC<BadgeProps> = ({ children, color = 'slate', className = '' }) => {
+export const Badge: React.FC<BadgeProps> = ({ children, color = 'slate', className = '', translate = false }) => {
   const { t } = useTranslation();
 
   return (
     <span
       className={`inline-flex items-center max-w-full px-2.5 py-0.5 rounded text-[11px] font-semibold leading-tight break-words border ${colorClasses[color]} ${className}`}
     >
-      {translateReactNode(children, t)}
+      {translate ? translateReactNode(children, t) : children}
     </span>
   );
 };

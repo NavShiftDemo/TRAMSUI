@@ -17,7 +17,7 @@ import {
   Wallet,
   Wrench,
 } from 'lucide-react';
-import { DataTable, type ColumnDef } from '@/components/common';
+import { DataTable, RecordDetailModal, TableImageThumb, type ColumnDef } from '@/components/common';
 import { Badge, StatCard } from '@/components/ui';
 import { EmptyState, Spinner } from '@/components/feedback';
 import { ROUTES } from '@/constants';
@@ -52,6 +52,10 @@ export const DashboardPage: React.FC = () => {
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummaryDto | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [activityTab, setActivityTab] = useState<ActivityFeedTab>('fleet');
+  const [inspectingVehicle, setInspectingVehicle] = useState<VehicleDto | null>(null);
+  const [inspectingExpense, setInspectingExpense] = useState<ExpenseDto | null>(null);
+  const [inspectingMaintenance, setInspectingMaintenance] =
+    useState<VehicleMaintenanceRecordDto | null>(null);
   const recordsSectionRef = useRef<HTMLElement | null>(null);
   const recordsHeaderRef = useRef<HTMLDivElement | null>(null);
   const [canStickRecordsHeader, setCanStickRecordsHeader] = useState(false);
@@ -151,27 +155,45 @@ export const DashboardPage: React.FC = () => {
     {
       key: 'veh',
       header: 'Vehicle',
-      render: (r) => (
-        <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-accent text-accent-ink text-[11px] font-bold inline-flex items-center justify-center shrink-0">
-            {(r.vehicleNumber || 'V').slice(0, 2).toUpperCase()}
-          </span>
-          <span className="font-mono text-xs font-semibold text-heading">{r.vehicleNumber}</span>
-        </div>
-      ),
+      render: (r) => {
+        const hasMedia = Boolean(
+          r.imageUrl || r.rcBookUrl || r.insuranceUrl || r.fitnessCertUrl || r.permitUrl
+        );
+        return (
+          <div className="flex items-center gap-2.5">
+            {hasMedia ? (
+              <TableImageThumb
+                size="sm"
+                images={[
+                  { label: 'Vehicle Photo', url: r.imageUrl },
+                  { label: 'RC Book', url: r.rcBookUrl },
+                  { label: 'Insurance', url: r.insuranceUrl },
+                  { label: 'Fitness Certificate', url: r.fitnessCertUrl },
+                  { label: 'Permit', url: r.permitUrl },
+                ]}
+              />
+            ) : (
+              <span className="w-7 h-7 rounded-full bg-accent text-accent-ink text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+                {(r.vehicleNumber || 'V').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <span className="font-mono text-xs font-semibold text-heading">{r.vehicleNumber}</span>
+          </div>
+        );
+      },
     },
     {
       key: 'spec',
       header: 'Type & Brand',
       render: (r) =>
-        [r.brandName, r.modelName, r.typeName ? t(r.typeName) : undefined]
+        [r.brandName, r.modelName, r.typeName]
           .filter(Boolean)
           .join(' • ') || t('Registered Asset'),
     },
     {
       key: 'fuel',
       header: 'Fuel',
-      render: (r) => (r.fuelName ? t(r.fuelName) : '-'),
+      render: (r) => r.fuelName || '-',
     },
     {
       key: 'odo',
@@ -186,7 +208,7 @@ export const DashboardPage: React.FC = () => {
       key: 'status',
       header: 'Status',
       render: (r) => (
-        <Badge color={getAssetStatusBadgeColor(r.vehicleStatus)}>
+        <Badge translate color={getAssetStatusBadgeColor(r.vehicleStatus)}>
           {r.vehicleStatusLabel || AssetStatus[r.vehicleStatus]}
         </Badge>
       ),
@@ -199,10 +221,17 @@ export const DashboardPage: React.FC = () => {
       header: 'Expense Title',
       render: (r) => (
         <div className="flex items-center gap-2.5">
-          <span className="w-7 h-7 rounded-full bg-orange/15 text-orange-text text-[11px] font-bold inline-flex items-center justify-center shrink-0">
-            ₹
-          </span>
-          <span className="font-medium text-heading">{t(r.title)}</span>
+          {r.billImageUrl ? (
+            <TableImageThumb
+              size="sm"
+              images={[{ label: 'Bill / Receipt Image', url: r.billImageUrl }]}
+            />
+          ) : (
+            <span className="w-7 h-7 rounded-full bg-orange/15 text-orange-text text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+              ₹
+            </span>
+          )}
+          <span className="font-medium text-heading">{r.title}</span>
         </div>
       ),
     },
@@ -211,7 +240,7 @@ export const DashboardPage: React.FC = () => {
       header: 'Category / Vehicle',
       render: (r) => (
         <Badge color={r.isForVehicle ? 'amber' : 'info'}>
-          {r.vehicleNumber || (r.categoryName ? t(r.categoryName) : t('General'))}
+          {r.vehicleNumber || r.categoryName || t('General')}
         </Badge>
       ),
     },
@@ -241,9 +270,15 @@ export const DashboardPage: React.FC = () => {
       key: 'veh',
       header: 'Vehicle',
       render: (r) => (
-        <span className="font-mono text-xs font-semibold text-heading">
-          {r.vehicleNumber || `#${r.vehicleId}`}
-        </span>
+        <div className="flex items-center gap-2">
+          <TableImageThumb
+            size="sm"
+            images={[{ label: 'Service Invoice', url: r.invoiceUrl }]}
+          />
+          <span className="font-mono text-xs font-semibold text-heading">
+            {r.vehicleNumber || `#${r.vehicleId}`}
+          </span>
+        </div>
       ),
     },
     {
@@ -451,10 +486,10 @@ export const DashboardPage: React.FC = () => {
                       <div key={j.jobId} className="relative flex items-start gap-3">
                         <span
                           className={`absolute -left-6 top-1 w-5 h-5 rounded-full border-2 border-surface inline-flex items-center justify-center shrink-0 ${isDone
-                              ? 'bg-success text-white'
-                              : isCancelled
-                                ? 'bg-danger text-white'
-                                : 'bg-orange text-white'
+                            ? 'bg-success text-white'
+                            : isCancelled
+                              ? 'bg-danger text-white'
+                              : 'bg-orange text-white'
                             }`}
                         >
                           {isDone ? (
@@ -469,10 +504,10 @@ export const DashboardPage: React.FC = () => {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono ${isDone
-                                    ? 'bg-success/10 text-success-text'
-                                    : isCancelled
-                                      ? 'bg-danger/10 text-danger-text'
-                                      : 'bg-orange/10 text-orange-text'
+                                  ? 'bg-success/10 text-success-text'
+                                  : isCancelled
+                                    ? 'bg-danger/10 text-danger-text'
+                                    : 'bg-orange/10 text-orange-text'
                                   }`}
                               >
                                 {j.jobKey}
@@ -659,8 +694,8 @@ export const DashboardPage: React.FC = () => {
                   type="button"
                   onClick={() => setActivityTab(opt.key)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${active
-                      ? 'bg-accent text-accent-ink font-semibold'
-                      : 'text-secondary hover:text-heading hover:bg-surface'
+                    ? 'bg-accent text-accent-ink font-semibold'
+                    : 'text-secondary hover:text-heading hover:bg-surface'
                     }`}
                 >
                   <span>{t(opt.label)}</span>
@@ -682,6 +717,8 @@ export const DashboardPage: React.FC = () => {
           <DataTable
             flat
             variant="embedded"
+            selectedRowKey={inspectingVehicle?.vehicleId ?? null}
+            onRowClick={(row) => setInspectingVehicle(row)}
             data={fleetVehicles.data}
             columns={fleetColumns}
             rowKey={(r) => r.vehicleId}
@@ -700,6 +737,8 @@ export const DashboardPage: React.FC = () => {
           <DataTable
             flat
             variant="embedded"
+            selectedRowKey={inspectingExpense?.expenseId ?? null}
+            onRowClick={(row) => setInspectingExpense(row)}
             data={recentExpenses.data}
             columns={expenseColumns}
             rowKey={(r) => r.expenseId}
@@ -718,6 +757,8 @@ export const DashboardPage: React.FC = () => {
           <DataTable
             flat
             variant="embedded"
+            selectedRowKey={inspectingMaintenance?.vehicleMaintenanceRecordId ?? null}
+            onRowClick={(row) => setInspectingMaintenance(row)}
             data={recentMaintenance.data}
             columns={maintenanceColumns}
             rowKey={(r) => r.vehicleMaintenanceRecordId}
@@ -732,6 +773,150 @@ export const DashboardPage: React.FC = () => {
           />
         )}
       </section>
+
+      <RecordDetailModal
+        isOpen={Boolean(inspectingVehicle)}
+        onClose={() => setInspectingVehicle(null)}
+        title="Vehicle Details"
+        profile={
+          inspectingVehicle
+            ? {
+                modalTitle: 'Vehicle Details',
+                initials: (inspectingVehicle.vehicleNumber || 'VH').slice(0, 2).toUpperCase(),
+                avatarUrl: inspectingVehicle.imageUrl,
+                title: inspectingVehicle.vehicleNumber,
+                subtitle:
+                  [inspectingVehicle.brandName, inspectingVehicle.modelName, inspectingVehicle.typeName]
+                    .filter(Boolean)
+                    .join(' • ') || t('Registered Asset'),
+                statusText:
+                  inspectingVehicle.vehicleStatusLabel ||
+                  AssetStatus[inspectingVehicle.vehicleStatus],
+                statusColor: getAssetStatusBadgeColor(inspectingVehicle.vehicleStatus),
+                sections: [
+                  {
+                    title: 'Asset Specification',
+                    icon: <Truck className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Vehicle Number', value: <span className="font-mono">{inspectingVehicle.vehicleNumber}</span> },
+                      { label: 'Vehicle Type', value: inspectingVehicle.typeName || '-' },
+                      { label: 'Brand', value: inspectingVehicle.brandName || '-' },
+                      { label: 'Model Name', value: inspectingVehicle.modelName || '-' },
+                      { label: 'Fuel Type', value: inspectingVehicle.fuelName || '-' },
+                      {
+                        label: 'Current KM / Hours',
+                        value:
+                          inspectingVehicle.currentKilometers != null
+                            ? `${inspectingVehicle.currentKilometers}`
+                            : '-',
+                      },
+                    ],
+                    note: inspectingVehicle.description || undefined,
+                  },
+                ],
+                images: [
+                  { label: 'Vehicle Photo', url: inspectingVehicle.imageUrl },
+                  { label: 'RC Book', url: inspectingVehicle.rcBookUrl },
+                  { label: 'Insurance', url: inspectingVehicle.insuranceUrl },
+                  { label: 'Fitness Certificate', url: inspectingVehicle.fitnessCertUrl },
+                  { label: 'Permit', url: inspectingVehicle.permitUrl },
+                ],
+              }
+            : null
+        }
+      />
+
+      <RecordDetailModal
+        isOpen={Boolean(inspectingExpense)}
+        onClose={() => setInspectingExpense(null)}
+        title="Expense Details"
+        profile={
+          inspectingExpense
+            ? {
+                modalTitle: 'Expense Details',
+                initials: (inspectingExpense.categoryName || inspectingExpense.title || 'EX')
+                  .slice(0, 2)
+                  .toUpperCase(),
+                title: inspectingExpense.title,
+                subtitle: inspectingExpense.categoryName || `#${inspectingExpense.expenseCategoryId}`,
+                statusText: formatCurrency(inspectingExpense.amount),
+                statusColor: 'amber',
+                sections: [
+                  {
+                    title: 'Expense Voucher',
+                    icon: <Receipt className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Category', value: inspectingExpense.categoryName || `#${inspectingExpense.expenseCategoryId}` },
+                      { label: 'Scope', value: inspectingExpense.vehicleNumber || inspectingExpense.implementCode || t('General') },
+                      { label: 'Date', value: inspectingExpense.expenseDate },
+                      { label: 'Payment Mode', value: inspectingExpense.paymentMode },
+                      { label: 'Vendor Name', value: inspectingExpense.vendorName || '-' },
+                      { label: 'Bill Number', value: inspectingExpense.billNumber || '-' },
+                    ],
+                    note: inspectingExpense.description || undefined,
+                  },
+                ],
+                images: [{ label: 'Bill / Receipt Image', url: inspectingExpense.billImageUrl }],
+              }
+            : null
+        }
+      />
+
+      <RecordDetailModal
+        isOpen={Boolean(inspectingMaintenance)}
+        onClose={() => setInspectingMaintenance(null)}
+        title="Maintenance Record Details"
+        profile={
+          inspectingMaintenance
+            ? {
+                modalTitle: 'Maintenance Record Details',
+                initials: 'MN',
+                title:
+                  inspectingMaintenance.implementCode ||
+                  inspectingMaintenance.vehicleNumber ||
+                  `#${inspectingMaintenance.vehicleMaintenanceRecordId}`,
+                subtitle:
+                  inspectingMaintenance.maintenanceName ||
+                  `#${inspectingMaintenance.maintenanceTypeId}`,
+                statusText: inspectingMaintenance.serviceDate,
+                statusColor: 'amber',
+                sections: [
+                  {
+                    title: 'Service Details',
+                    icon: <Wrench className="w-4 h-4" />,
+                    fields: [
+                      {
+                        label: 'Vehicle / Implement',
+                        value:
+                          inspectingMaintenance.implementCode ||
+                          inspectingMaintenance.vehicleNumber ||
+                          '-',
+                      },
+                      {
+                        label: 'Service Type',
+                        value:
+                          inspectingMaintenance.maintenanceName ||
+                          `#${inspectingMaintenance.maintenanceTypeId}`,
+                      },
+                      { label: 'Service Date', value: inspectingMaintenance.serviceDate },
+                      { label: 'Service Reading', value: inspectingMaintenance.serviceReading ?? '-' },
+                      { label: 'Next Service Reading', value: inspectingMaintenance.nextServiceReading ?? '-' },
+                      {
+                        label: 'Performed By / Provider',
+                        value:
+                          inspectingMaintenance.servicePerformedBy ||
+                          inspectingMaintenance.serviceProviderName ||
+                          '-',
+                      },
+                    ],
+                    note: inspectingMaintenance.description || undefined,
+                  },
+                ],
+                images: [{ label: 'Service Invoice', url: inspectingMaintenance.invoiceUrl }],
+              }
+            : null
+        }
+      />
     </div>
   );
 };

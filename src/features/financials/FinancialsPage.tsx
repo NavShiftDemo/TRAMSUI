@@ -37,6 +37,7 @@ import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
   formatCurrency,
+  formatDateTime,
   formatDigitsInput,
   formatUpperCodeInput,
   parseApiDateMs,
@@ -256,6 +257,41 @@ export const FinancialsPage: React.FC = () => {
           onSaved={() => {
             void loadUnsettledCrew();
           }}
+          getDetailProfile={(tally) => ({
+            modalTitle: 'Amount Tally Details',
+            initials: (tally.userName || 'AT').slice(0, 2).toUpperCase(),
+            title: tally.userName || `${t('User')} #${tally.userId}`,
+            subtitle: tally.jobKey ? `${tally.jobKey}${tally.workDate ? ` • ${tally.workDate}` : ''}` : t('Payroll Entry'),
+            statusText: tally.transactionTypeLabel || TransactionType[tally.transactionType],
+            statusColor:
+              tally.transactionType === TransactionType.Fine ||
+              tally.transactionType === TransactionType.Withdrawal
+                ? 'red'
+                : 'green',
+            sections: [
+              {
+                title: 'Ledger & Amount',
+                icon: <IndianRupee className="w-4 h-4" />,
+                fields: [
+                  { label: 'Employee', value: tally.userName || `#${tally.userId}` },
+                  { label: 'Transaction Type', value: tally.transactionTypeLabel || TransactionType[tally.transactionType] },
+                  { label: 'Amount', value: formatCurrency(tally.amount) },
+                  { label: 'Incentive', value: tally.incentive ? formatCurrency(tally.incentive) : '-' },
+                  { label: 'Created', value: formatDateTime(tally.createdAt) },
+                ],
+              },
+              {
+                title: 'Linked Job Assignment',
+                icon: <Clock className="w-4 h-4" />,
+                fields: [
+                  { label: 'Job Key', value: tally.jobKey ? <span className="font-mono">{tally.jobKey}</span> : '-' },
+                  { label: 'Work Date', value: tally.workDate || '-' },
+                  { label: 'Vehicle', value: tally.vehicleNumber || '-' },
+                  { label: 'Crew Role', value: tally.crewRoleLabel || (tally.roleId ? roleNameMap.get(tally.roleId) : '-') || '-' },
+                ],
+              },
+            ],
+          })}
           kpiStrip={
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
               <StatCard
@@ -346,7 +382,7 @@ export const FinancialsPage: React.FC = () => {
               key: 'tx',
               header: 'Type',
               render: (r) => (
-                <Badge color={r.transactionType === TransactionType.Fine || r.transactionType === TransactionType.Withdrawal ? 'red' : 'green'}>
+                <Badge translate color={r.transactionType === TransactionType.Fine || r.transactionType === TransactionType.Withdrawal ? 'red' : 'green'}>
                   {r.transactionTypeLabel || TransactionType[r.transactionType]}
                 </Badge>
               ),
@@ -387,7 +423,7 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: TransactionType.Salary, options: txTypeOptions },
+            { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, translateOptions: true, required: true, clearable: false, min: 1, defaultValue: TransactionType.Salary, options: txTypeOptions },
             {
               name: 'amount',
               label: 'Amount',
@@ -421,6 +457,44 @@ export const FinancialsPage: React.FC = () => {
           canEdit={canAction('salary_configs', 'Edit')}
           canDelete={canAction('salary_configs', 'Delete')}
           extraQuery={salaryExtraQuery}
+          getDetailProfile={(rule) => ({
+            modalTitle: 'Salary & Wage Rule Details',
+            initials: (rule.userName || 'FL').slice(0, 2).toUpperCase(),
+            title: rule.userName || t('Fleet Default Rule'),
+            subtitle: `${rule.roleName || roleNameMap.get(rule.roleId) || '-'} • ${formatEnumLabel(rule.salaryBasisLabel || SalaryBasisType[rule.salaryBasis])}`,
+            statusText: rule.isActive ? 'Active' : 'Inactive',
+            statusColor: rule.isActive ? 'green' : 'red',
+            metaChips: rule.isTemporaryOverride
+              ? [{ label: t('Temp Override'), icon: <CalendarClock className="w-3 h-3 text-secondary" /> }]
+              : [],
+            sections: [
+              {
+                title: 'Rule Scope & Rate',
+                icon: <Calculator className="w-4 h-4" />,
+                fields: [
+                  { label: 'Employee', value: rule.userName || t('Fleet Default') },
+                  { label: 'Crew Role', value: rule.roleName || roleNameMap.get(rule.roleId) || '-' },
+                  { label: 'Pay Basis', value: formatEnumLabel(rule.salaryBasisLabel || SalaryBasisType[rule.salaryBasis]) },
+                  { label: 'Salary / Rate', value: formatCurrency(rule.salaryAmount) },
+                  { label: 'Default Bata', value: rule.defaultBata != null ? formatCurrency(rule.defaultBata) : '-' },
+                  { label: 'Vehicle Type Scope', value: rule.vehicleTypeName || '-' },
+                  { label: 'Vehicle Scope', value: rule.vehicleNumber || '-' },
+                  { label: 'Implement Scope', value: rule.implementCode || rule.implementationName || '-' },
+                ],
+              },
+              {
+                title: 'Validity Window',
+                icon: <CalendarClock className="w-4 h-4" />,
+                fields: [
+                  { label: 'Effective From', value: rule.effectiveFrom },
+                  { label: 'Effective To', value: rule.effectiveTo || '-' },
+                  { label: 'Temporary Override', value: rule.isTemporaryOverride ? 'Yes' : 'No' },
+                  { label: 'Created', value: formatDateTime(rule.createdAt) },
+                ],
+                note: rule.notes || undefined,
+              },
+            ],
+          })}
           statusFilter={{
             variant: 'badges',
             includeCounts: true,
@@ -518,7 +592,7 @@ export const FinancialsPage: React.FC = () => {
               render: (r) => (
                 <div className="space-y-0.5">
                   <div className="font-medium text-ink">
-                    {r.userName ? r.userName : <Badge color="info">Fleet Default</Badge>}
+                    {r.userName ? r.userName : <Badge translate color="info">Fleet Default</Badge>}
                   </div>
                   <div className="text-xs text-secondary">
                     {r.vehicleNumber || r.vehicleTypeName || (r.implementCode ? `${t('Implement')}: ${r.implementCode}` : t('All Vehicles'))}
@@ -537,7 +611,7 @@ export const FinancialsPage: React.FC = () => {
               key: 'typ',
               header: 'Pay Basis',
               render: (r) => (
-                <Badge color="blue">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
+                <Badge translate color="blue">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
               ),
             },
             {
@@ -560,14 +634,14 @@ export const FinancialsPage: React.FC = () => {
                   <span className="font-mono text-secondary">
                     {r.effectiveFrom} → {r.effectiveTo || '∞'}
                   </span>
-                  {r.isTemporaryOverride && <Badge color="amber">Temp Override</Badge>}
+                  {r.isTemporaryOverride && <Badge translate color="amber">Temp Override</Badge>}
                 </div>
               ),
             },
             {
               key: 'st',
               header: 'Status',
-              render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+              render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
             },
           ]}
           fields={[
@@ -595,6 +669,7 @@ export const FinancialsPage: React.FC = () => {
               label: 'Salary Basis',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: SalaryBasisType.Daily_Wage,
@@ -699,6 +774,28 @@ export const FinancialsPage: React.FC = () => {
           canCreate={canAction('bank_accounts', 'Create')}
           canEdit={canAction('bank_accounts', 'Edit')}
           canDelete={canAction('bank_accounts', 'Delete')}
+          getDetailProfile={(acc) => ({
+            modalTitle: 'Bank Account Details',
+            initials: (acc.userName || acc.bankName || 'BK').slice(0, 2).toUpperCase(),
+            title: acc.userName || `${t('User')} #${acc.userId}`,
+            subtitle: `${acc.bankName} • ${acc.branchName}`,
+            metaChips: [{ label: acc.ifsc, icon: <Landmark className="w-3 h-3 text-secondary" /> }],
+            sections: [
+              {
+                title: 'Bank & Account Information',
+                icon: <Landmark className="w-4 h-4" />,
+                fields: [
+                  { label: 'Account Holder', value: acc.userName || `#${acc.userId}` },
+                  { label: 'Masked Account No.', value: <span className="font-mono">{formatMaskedAccountNo(acc.accountNo, acc.nonencrypted)}</span> },
+                  { label: 'Bank Name', value: acc.bankName },
+                  { label: 'Branch Name', value: acc.branchName },
+                  { label: 'IFSC', value: <span className="font-mono">{acc.ifsc}</span> },
+                  { label: 'Linked Mobile', value: acc.mobileNumber },
+                  { label: 'Created', value: formatDateTime(acc.createdAt) },
+                ],
+              },
+            ],
+          })}
           sortOptions={[
             { value: 'holderAsc', label: 'Holder Name (A–Z)', compare: (a, b) => (a.userName || '').localeCompare(b.userName || '') },
             { value: 'bankAsc', label: 'Bank Name (A–Z)', compare: (a, b) => (a.bankName || '').localeCompare(b.bankName || '') },

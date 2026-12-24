@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Tags, Wrench } from 'lucide-react';
-import { CrudPanel } from '@/components/common';
+import { Calendar, Gauge, Tags, Wrench } from 'lucide-react';
+import { CrudPanel, TableImageThumb } from '@/components/common';
 import { Badge, DatePicker, Select, Tabs } from '@/components/ui';
 import {
   implementAssetsService,
@@ -9,10 +9,11 @@ import {
   vehiclesService,
 } from '@/services/modules.service';
 import { ImplementAssetDto, MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
-import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
+  formatDateTime,
   formatVehicleOptionLabel,
   toApiDateOnly,
   toInputDateOnly,
@@ -20,6 +21,7 @@ import {
 } from '@/utils';
 
 export const MaintenancePage: React.FC = () => {
+  const { t } = useTranslation();
   const { hasRole } = useAuth();
   const { canAction } = usePermissions();
   const isDeveloper = hasRole('Developer');
@@ -241,24 +243,28 @@ export const MaintenancePage: React.FC = () => {
             {
               key: 'asset',
               header: 'Vehicle / Implement',
-              render: (r) =>
-                r.implementAssetId ? (
-                  <div className="flex flex-col">
-                    <span className="font-mono font-semibold text-ink">
-                      {r.implementCode || `#${r.implementAssetId}`}
-                    </span>
-                    <span className="text-[11px] text-secondary">
-                      Implement{r.implementName ? ` • ${r.implementName}` : ''}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex flex-col">
-                    <span className="font-mono font-semibold text-ink">
-                      {r.vehicleNumber || (r.vehicleId ? `#${r.vehicleId}` : '-')}
-                    </span>
-                    <span className="text-[11px] text-secondary">Vehicle</span>
-                  </div>
-                ),
+              render: (r) => (
+                <div className="flex items-center gap-2">
+                  <TableImageThumb images={[{ label: 'Service Invoice', url: r.invoiceUrl }]} />
+                  {r.implementAssetId ? (
+                    <div className="flex flex-col">
+                      <span className="font-mono font-semibold text-ink">
+                        {r.implementCode || `#${r.implementAssetId}`}
+                      </span>
+                      <span className="text-[11px] text-secondary">
+                        {t('Implement')}{r.implementName ? ` • ${r.implementName}` : ''}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col">
+                      <span className="font-mono font-semibold text-ink">
+                        {r.vehicleNumber || (r.vehicleId ? `#${r.vehicleId}` : '-')}
+                      </span>
+                      <span className="text-[11px] text-secondary">{t('Vehicle')}</span>
+                    </div>
+                  )}
+                </div>
+              ),
             },
             { key: 'type', header: 'Service Type', render: (r) => <Badge color="amber">{r.maintenanceName || `#${r.maintenanceTypeId}`}</Badge> },
             { key: 'date', header: 'Service Date', render: (r) => r.serviceDate },
@@ -266,6 +272,62 @@ export const MaintenancePage: React.FC = () => {
             { key: 'next', header: 'Next Reading', render: (r) => r.nextServiceReading ?? '-' },
             { key: 'perf', header: 'Performed By', render: (r) => r.servicePerformedBy || r.serviceProviderName || '-' },
           ]}
+          getDetailProfile={(rec) => {
+            const targetLabel = rec.implementAssetId
+              ? `${rec.implementCode || `#${rec.implementAssetId}`}${rec.implementName ? ` - ${rec.implementName}` : ''}`
+              : rec.vehicleNumber || (rec.vehicleId ? `#${rec.vehicleId}` : '-');
+            return {
+              modalTitle: 'Maintenance Record Details',
+              initials: 'MN',
+              title: targetLabel,
+              subtitle: rec.maintenanceName || `#${rec.maintenanceTypeId}`,
+              statusText: rec.serviceDate,
+              statusColor: 'amber',
+              metaChips: [
+                {
+                  label: rec.implementAssetId ? t('Implement') : t('Vehicle'),
+                  icon: <Wrench className="w-3 h-3 text-secondary" />,
+                },
+                {
+                  label: rec.serviceDate,
+                  icon: <Calendar className="w-3 h-3 text-secondary" />,
+                },
+                ...(rec.serviceReading != null
+                  ? [
+                      {
+                        label: `${rec.serviceReading}`,
+                        icon: <Gauge className="w-3 h-3 text-secondary" />,
+                      },
+                    ]
+                  : []),
+              ],
+              sections: [
+                {
+                  title: 'Service Summary',
+                  icon: <Wrench className="w-4 h-4" />,
+                  fields: [
+                    { label: 'Asset Type', value: rec.implementAssetId ? 'Implement' : 'Vehicle' },
+                    { label: 'Vehicle / Implement', value: <span className="font-mono">{targetLabel}</span> },
+                    { label: 'Service Type', value: rec.maintenanceName || `#${rec.maintenanceTypeId}` },
+                    { label: 'Service Date', value: rec.serviceDate },
+                    { label: 'Created', value: formatDateTime(rec.createdAt) },
+                  ],
+                },
+                {
+                  title: 'Readings & Provider',
+                  icon: <Gauge className="w-4 h-4" />,
+                  fields: [
+                    { label: 'Service Reading', value: rec.serviceReading ?? '-' },
+                    { label: 'Next Service Reading', value: rec.nextServiceReading ?? '-' },
+                    { label: 'Performed By', value: rec.servicePerformedBy || '-' },
+                    { label: 'Service Provider', value: rec.serviceProviderName || '-' },
+                  ],
+                  note: rec.description || undefined,
+                },
+              ],
+              images: [{ label: 'Service Invoice', url: rec.invoiceUrl }],
+            };
+          }}
           mapRowToForm={(row) => ({
             assetType: row.implementAssetId ? 'implement' : 'vehicle',
             vehicleId: row.vehicleId ?? '',
@@ -369,6 +431,47 @@ export const MaintenancePage: React.FC = () => {
           allowGlobalTenantToggle={isDeveloper}
           canEditRow={(r) => isDeveloper || r.tenantId !== 0}
           canDeleteRow={(r) => isDeveloper || r.tenantId !== 0}
+          getDetailProfile={(mt) => ({
+            modalTitle: 'Maintenance Type Details',
+            initials: (mt.maintenanceName || 'MT').slice(0, 2).toUpperCase(),
+            title: mt.maintenanceName,
+            subtitle: t('Service Category'),
+            statusText: mt.isActive ? 'Active' : 'Inactive',
+            statusColor: mt.isActive ? 'green' : 'red',
+            metaChips: [
+              {
+                label: mt.tenantId === 0 ? 'All Tenants' : 'Organization',
+                icon: <Tags className="w-3 h-3 text-secondary" />,
+              },
+            ],
+            sections: [
+              {
+                title: 'Maintenance Type Information',
+                icon: <Tags className="w-4 h-4" />,
+                fields: [
+                  { label: 'Maintenance Name', value: mt.maintenanceName },
+                  {
+                    label: 'Scope',
+                    value: (
+                      <Badge translate color={mt.tenantId === 0 ? 'blue' : 'slate'}>
+                        {mt.tenantId === 0 ? 'All Tenants' : 'Organization'}
+                      </Badge>
+                    ),
+                  },
+                  {
+                    label: 'Status',
+                    value: (
+                      <Badge translate color={mt.isActive ? 'green' : 'red'}>
+                        {mt.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    ),
+                  },
+                  { label: 'Created', value: formatDateTime(mt.createdAt) },
+                ],
+                note: mt.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => void loadLookups()}
           statusFilter={{
             variant: 'segmented',
@@ -396,9 +499,9 @@ export const MaintenancePage: React.FC = () => {
           ]}
           columns={[
             { key: 'name', header: 'Maintenance Name', render: (r) => <span className="font-medium text-ink">{r.maintenanceName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'maintenanceName', label: 'Maintenance Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Full Engine Service' },

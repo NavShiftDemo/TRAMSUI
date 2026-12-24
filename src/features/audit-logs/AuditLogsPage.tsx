@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertOctagon, Building2, Database, Eye, HardDrive, History, RefreshCw, Table2, Trash2 } from 'lucide-react';
-import { DataTable, FilterToolbarCard } from '@/components/common';
-import { Badge, Button, Card, Modal, Tabs } from '@/components/ui';
+import { DataTable, FilterToolbarCard, RecordDetailModal } from '@/components/common';
+import { Badge, Button, Card, Tabs } from '@/components/ui';
 import { useAuth, usePaginatedResource, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { systemLogsService } from '@/services/modules.service';
 import { errorLogger } from '@/services/errorLogger.service';
@@ -82,6 +82,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
       <DataTable
         hideToolbar
         variant="standalone"
+        onRowClick={(row) => onSelectAudit(row)}
         data={filteredAudits}
         loading={audits.loading}
         pageNumber={audits.pageNumber}
@@ -107,7 +108,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             key: 'tnt',
             header: 'Tenant',
             render: (r) => (
-              <Badge color={r.tenantId && r.tenantId > 0 ? 'blue' : 'slate'}>
+              <Badge translate color={r.tenantId && r.tenantId > 0 ? 'blue' : 'slate'}>
                 {r.tenantId && r.tenantId > 0 ? `#${r.tenantId}` : 'Global'}
               </Badge>
             ),
@@ -118,13 +119,13 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             key: 'act',
             header: 'Action',
             render: (r) => (
-              <Badge color={r.action === AuditActionType.INSERT ? 'green' : r.action === AuditActionType.DELETE ? 'red' : 'amber'}>
+              <Badge translate color={r.action === AuditActionType.INSERT ? 'green' : r.action === AuditActionType.DELETE ? 'red' : 'amber'}>
                 {r.actionLabel || AuditActionType[r.action]}
               </Badge>
             ),
           },
           { key: 'cols', header: 'Changed Columns', render: (r) => <span className="text-xs text-secondary break-words md:max-w-xs md:truncate block">{r.changedColumns || '-'}</span> },
-          { key: 'usr', header: 'User ID', render: (r) => r.userId ?? 'System' },
+          { key: 'usr', header: 'User ID', render: (r) => r.userId ?? t('System') },
           { key: 'ts', header: 'Timestamp', render: (r) => formatDateTime(r.timestamp) },
         ]}
       />
@@ -141,6 +142,8 @@ export const AuditLogsPage: React.FC = () => {
 
   const [selectedAudit, setSelectedAudit] = useState<DataAuditDto | null>(null);
   const [selectedError, setSelectedError] = useState<ErrorLogDto | null>(null);
+  const [selectedLogin, setSelectedLogin] = useState<UserLoginHistoryDto | null>(null);
+  const [selectedTable, setSelectedTable] = useState<TableListDto | null>(null);
   const [cachedErrors, setCachedErrors] = useState<CachedClientError[]>(() => errorLogger.getCachedErrors());
   const [errorSourceFilter, setErrorSourceFilter] = useState('all');
   const [loginEventFilter, setLoginEventFilter] = useState('all');
@@ -250,6 +253,8 @@ export const AuditLogsPage: React.FC = () => {
           <DataTable
             hideToolbar
             variant="standalone"
+            selectedRowKey={selectedError?.errorLogId ?? null}
+            onRowClick={(row) => setSelectedError(row)}
             data={filteredErrors}
             loading={errorLogs.loading}
             pageNumber={errorLogs.pageNumber}
@@ -357,6 +362,8 @@ export const AuditLogsPage: React.FC = () => {
           <DataTable
             hideToolbar
             variant="standalone"
+            selectedRowKey={selectedLogin?.loginHistoryId ?? null}
+            onRowClick={(row) => setSelectedLogin(row)}
             data={filteredLogins}
             loading={logins.loading}
             pageNumber={logins.pageNumber}
@@ -372,7 +379,7 @@ export const AuditLogsPage: React.FC = () => {
                 key: 'evt',
                 header: 'Event',
                 render: (r) => (
-                  <Badge color={r.eventType === EventType.LOGIN ? 'green' : r.eventType === EventType.FAILED_LOGIN ? 'red' : 'slate'}>
+                  <Badge translate color={r.eventType === EventType.LOGIN ? 'green' : r.eventType === EventType.FAILED_LOGIN ? 'red' : 'slate'}>
                     {r.eventTypeLabel || EventType[r.eventType]}
                   </Badge>
                 ),
@@ -408,6 +415,8 @@ export const AuditLogsPage: React.FC = () => {
           <DataTable
             hideToolbar
             variant="standalone"
+            selectedRowKey={selectedTable?.tableListId ?? null}
+            onRowClick={(row) => setSelectedTable(row)}
             data={tables.data}
             loading={tables.loading}
             pageNumber={tables.pageNumber}
@@ -426,7 +435,7 @@ export const AuditLogsPage: React.FC = () => {
       )}
 
       {/* Audit Detail Modal */}
-      <Modal
+      <RecordDetailModal
         isOpen={Boolean(selectedAudit)}
         onClose={() => setSelectedAudit(null)}
         title={selectedAudit ? `${t('Data Audit')} #${selectedAudit.dataAuditId}` : t('Data Audit')}
@@ -435,43 +444,167 @@ export const AuditLogsPage: React.FC = () => {
             ? `${selectedAudit.tableName || ''} • ${t('Record')} ${selectedAudit.recordId || ''}`
             : ''
         }
-        size="lg"
-      >
-        {selectedAudit && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="min-w-0">
-              <p className="font-semibold text-secondary mb-1">{t('Old Values')}</p>
-              <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
-                {selectedAudit.oldValues || 'null'}
-              </pre>
+        profile={
+          selectedAudit
+            ? {
+                modalTitle: `${t('Data Audit')} #${selectedAudit.dataAuditId}`,
+                modalSubtitle: `${selectedAudit.tableName || ''} • ${t('Record')} ${selectedAudit.recordId || ''}`,
+                initials: 'AU',
+                title: selectedAudit.tableName,
+                subtitle: `${t('Record')} #${selectedAudit.recordId}`,
+                statusText: selectedAudit.actionLabel || AuditActionType[selectedAudit.action],
+                statusColor:
+                  selectedAudit.action === AuditActionType.INSERT
+                    ? 'green'
+                    : selectedAudit.action === AuditActionType.DELETE
+                      ? 'red'
+                      : 'amber',
+                sections: [
+                  {
+                    title: 'Audit Metadata',
+                    icon: <Database className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Audit ID', value: `#${selectedAudit.dataAuditId}` },
+                      { label: 'Table', value: <span className="font-mono">{selectedAudit.tableName}</span> },
+                      { label: 'Record ID', value: <span className="font-mono">{selectedAudit.recordId}</span> },
+                      { label: 'User ID', value: selectedAudit.userId ?? t('System') },
+                      { label: 'Changed Columns', value: selectedAudit.changedColumns || '-' },
+                      { label: 'Timestamp', value: formatDateTime(selectedAudit.timestamp) },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+        extraContent={
+          selectedAudit ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold text-secondary mb-1">{t('Old Values')}</p>
+                <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
+                  {selectedAudit.oldValues || 'null'}
+                </pre>
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-secondary mb-1">{t('New Values')}</p>
+                <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
+                  {selectedAudit.newValues || 'null'}
+                </pre>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-secondary mb-1">{t('New Values')}</p>
-              <pre className="p-3 bg-elevated border border-line text-ink rounded-xl overflow-auto max-h-64 font-mono">
-                {selectedAudit.newValues || 'null'}
-              </pre>
-            </div>
-          </div>
-        )}
-      </Modal>
+          ) : null
+        }
+      />
 
       {/* Error Detail Modal */}
-      <Modal
+      <RecordDetailModal
         isOpen={Boolean(selectedError)}
         onClose={() => setSelectedError(null)}
         title={selectedError ? `${t('Error Log')} #${selectedError.errorLogId}` : t('Error Log')}
         subtitle={selectedError?.exceptionType || ''}
-        size="lg"
-      >
-        {selectedError && (
-          <div className="space-y-3 text-xs">
-            <p className="font-semibold text-danger-text">{selectedError.errorMessage}</p>
-            <pre className="p-3 bg-sidebar text-sidebar-text border border-sidebar-border rounded-xl overflow-auto max-h-80 font-mono">
-              {selectedError.stackTrace || t('No stack trace captured.')}
-            </pre>
-          </div>
-        )}
-      </Modal>
+        profile={
+          selectedError
+            ? {
+                modalTitle: `${t('Error Log')} #${selectedError.errorLogId}`,
+                modalSubtitle: selectedError.exceptionType || '',
+                initials: 'ER',
+                title: selectedError.exceptionType || t('Application Error'),
+                subtitle: [selectedError.httpMethodLabel, selectedError.requestPath].filter(Boolean).join(' ') || selectedError.source || 'API',
+                statusText: selectedError.statusCode != null ? String(selectedError.statusCode) : 'Error',
+                statusColor: (selectedError.statusCode ?? 500) >= 500 ? 'red' : 'amber',
+                sections: [
+                  {
+                    title: 'Error Summary',
+                    icon: <AlertOctagon className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Source', value: selectedError.source || 'API' },
+                      { label: 'Status Code', value: selectedError.statusCode ?? '-' },
+                      { label: 'Path', value: [selectedError.httpMethodLabel, selectedError.requestPath].filter(Boolean).join(' ') || '-' },
+                      { label: 'User ID', value: selectedError.userId ?? '-' },
+                      { label: 'Occurred At', value: formatDateTime(selectedError.createdAt) },
+                      { label: 'Message', value: selectedError.errorMessage || '-' },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+        extraContent={
+          selectedError ? (
+            <div className="space-y-2 text-xs">
+              <p className="font-semibold text-secondary">{t('Stack Trace')}</p>
+              <pre className="p-3 bg-sidebar text-sidebar-text border border-sidebar-border rounded-xl overflow-auto max-h-80 font-mono">
+                {selectedError.stackTrace || t('No stack trace captured.')}
+              </pre>
+            </div>
+          ) : null
+        }
+      />
+
+      {/* Login History Detail Modal */}
+      <RecordDetailModal
+        isOpen={Boolean(selectedLogin)}
+        onClose={() => setSelectedLogin(null)}
+        title="Login Event Details"
+        profile={
+          selectedLogin
+            ? {
+                modalTitle: 'Login Event Details',
+                initials: (selectedLogin.userName || selectedLogin.userEmail || 'LG').slice(0, 2).toUpperCase(),
+                title: selectedLogin.userName || selectedLogin.userEmail || `User #${selectedLogin.userId ?? 'Unknown'}`,
+                subtitle: selectedLogin.userEmail || '-',
+                statusText: selectedLogin.eventTypeLabel || EventType[selectedLogin.eventType],
+                statusColor:
+                  selectedLogin.eventType === EventType.LOGIN
+                    ? 'green'
+                    : selectedLogin.eventType === EventType.FAILED_LOGIN
+                      ? 'red'
+                      : 'blue',
+                sections: [
+                  {
+                    title: 'Session & Client Details',
+                    icon: <History className="w-4 h-4" />,
+                    fields: [
+                      { label: 'User', value: selectedLogin.userName || selectedLogin.userEmail || `#${selectedLogin.userId ?? 'Unknown'}` },
+                      { label: 'Event', value: selectedLogin.eventTypeLabel || EventType[selectedLogin.eventType] },
+                      { label: 'IP Address', value: <span className="font-mono">{selectedLogin.ipAddress || '-'}</span> },
+                      { label: 'Event Time', value: formatDateTime(selectedLogin.eventTime) },
+                      { label: 'Device / Agent', value: selectedLogin.deviceInfo || '-' },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+      />
+
+      {/* Audited Table Detail Modal */}
+      <RecordDetailModal
+        isOpen={Boolean(selectedTable)}
+        onClose={() => setSelectedTable(null)}
+        title="Table Catalog Details"
+        profile={
+          selectedTable
+            ? {
+                modalTitle: 'Table Catalog Details',
+                initials: 'TB',
+                title: selectedTable.tableName,
+                subtitle: `${t('Table ID')}: #${selectedTable.tableListId}`,
+                sections: [
+                  {
+                    title: 'Catalog Entry',
+                    icon: <Database className="w-4 h-4" />,
+                    fields: [
+                      { label: 'Table ID', value: selectedTable.tableListId },
+                      { label: 'PostgreSQL Table Name', value: <span className="font-mono">{selectedTable.tableName}</span> },
+                      { label: 'Registered At', value: formatDateTime(selectedTable.createdAt) },
+                    ],
+                  },
+                ],
+              }
+            : null
+        }
+      />
     </div>
   );
 };
