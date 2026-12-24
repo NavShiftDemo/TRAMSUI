@@ -6,10 +6,10 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
+import { UI_TIMING } from '@/constants';
 import { PagedResult } from '@/types';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
-import { translateReactNode } from '@/utils';
 import { EmptyState, Spinner } from '../feedback';
 
 export interface ColumnDef<T> {
@@ -125,7 +125,7 @@ export function DataTable<T>({
       if (localSearch !== search) {
         onSearchChange(localSearch);
       }
-    }, 320);
+    }, UI_TIMING.SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [localSearch, search, onSearchChange]);
 
@@ -553,7 +553,19 @@ export function DataTable<T>({
                   return (
                     <div
                       key={key}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                      onClick={
+                        onRowClick
+                          ? (e) => {
+                              if (
+                                e.target instanceof Element &&
+                                e.target.closest('button, a, input, select, textarea, label, [role="button"]')
+                              ) {
+                                return;
+                              }
+                              onRowClick(row);
+                            }
+                          : undefined
+                      }
                       className={`p-3.5 space-y-2.5 transition-colors ${
                         onRowClick ? 'cursor-pointer' : ''
                       } ${isSelected ? 'bg-accent-soft/80' : 'hover:bg-elevated'}`}
@@ -577,7 +589,7 @@ export function DataTable<T>({
                           )}
                           {primaryCol && (
                             <div className="text-sm font-medium text-heading mt-0.5 break-words [overflow-wrap:anywhere]">
-                              {translateReactNode(primaryCol.render(row), t)}
+                              {primaryCol.render(row)}
                             </div>
                           )}
                         </div>
@@ -594,7 +606,7 @@ export function DataTable<T>({
                                 {t(col.header)}
                               </dt>
                               <dd className="text-[13px] text-ink mt-0.5 break-words [overflow-wrap:anywhere]">
-                                {translateReactNode(col.render(row), t)}
+                                {col.render(row)}
                               </dd>
                             </div>
                           ))}
@@ -680,7 +692,19 @@ export function DataTable<T>({
                       return (
                         <tr
                           key={key}
-                          onClick={onRowClick ? () => onRowClick(row) : undefined}
+                          onClick={
+                            onRowClick
+                              ? (e) => {
+                                  if (
+                                    e.target instanceof Element &&
+                                    e.target.closest('button, a, input, select, textarea, label, [role="button"]')
+                                  ) {
+                                    return;
+                                  }
+                                  onRowClick(row);
+                                }
+                              : undefined
+                          }
                           className={`group transition-colors ${
                             onRowClick ? 'cursor-pointer' : ''
                           } ${
@@ -701,7 +725,7 @@ export function DataTable<T>({
                               key={col.key}
                               className={`px-3.5 lg:px-4 py-3 align-middle ${col.className || ''}`}
                             >
-                              {translateReactNode(col.render(row), t)}
+                              {col.render(row)}
                             </td>
                           ))}
                           {hasActions && (

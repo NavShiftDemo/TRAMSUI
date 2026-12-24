@@ -14,6 +14,7 @@ import {
   DataTable,
   FilterToolbarCard,
   GeneratedCodeBanner,
+  RecordDetailModal,
 } from '@/components/common';
 import { Badge, Button, ConfirmDialog, DatePicker, Select, StatCard, Tabs } from '@/components/ui';
 import {
@@ -47,6 +48,7 @@ import {
   exportRowsToCsv,
   extractErrorMessage,
   formatCurrency,
+  formatDateTime,
   formatVehicleOptionLabel,
   parseApiDateMs,
   toIsoDateBoundary,
@@ -61,9 +63,29 @@ import { ClientPaymentModal } from './ClientPaymentModal';
 import { JobFormModal } from './JobFormModal';
 import { RateCardFormModal } from './RateCardFormModal';
 
+const MakePaymentIcon: React.FC<{ className?: string }> = ({
+  className = 'w-[18px] h-[18px]',
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <rect x="8.5" y="2.5" width="11" height="14.5" rx="1.75" />
+    <circle cx="14" cy="9.75" r="2.25" />
+    <path d="M5.5 19.5V12.5a1.5 1.5 0 0 1 3 0V15h2.25a1.5 1.5 0 0 1 0 3H8.5" />
+    <path d="M5.5 19.5H10a2 2 0 0 1 2 2H4.5a1 1 0 0 1-1-1v-.5a.5.5 0 0 1 .5-.5h1.5Z" />
+  </svg>
+);
+
 export const JobsPage: React.FC = () => {
   const { t } = useTranslation();
-  const { canAction } = usePermissions();
+  const { canAction, canViewMenu } = usePermissions();
   const invalidateCache = useCacheStore((s) => s.invalidate);
   const getOrFetch = useCacheStore((s) => s.getOrFetch);
   const toastSuccess = useToastStore((s) => s.success);
@@ -101,6 +123,7 @@ export const JobsPage: React.FC = () => {
   const [jobSortBy, setJobSortBy] = useState('newest');
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<JobDto | null>(null);
+  const [inspectingJob, setInspectingJob] = useState<JobDto | null>(null);
   const [deletingJob, setDeletingJob] = useState<JobDto | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
@@ -113,12 +136,18 @@ export const JobsPage: React.FC = () => {
   const [rateSortBy, setRateSortBy] = useState('nameAsc');
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [editingRateCard, setEditingRateCard] = useState<RateCardDto | null>(null);
+  const [inspectingRateCard, setInspectingRateCard] = useState<RateCardDto | null>(null);
   const [deletingRateCard, setDeletingRateCard] = useState<RateCardDto | null>(null);
 
   // Payment filters & client batch modal state
   const [paymentFilterSettlement, setPaymentFilterSettlement] = useState('');
+  const [paymentInitialSearch, setPaymentInitialSearch] = useState('');
+  const [paymentPrefill, setPaymentPrefill] = useState<{ customerId: number; jobId: number } | null>(null);
   const [clientPaymentOpen, setClientPaymentOpen] = useState(false);
   const [paymentPanelKey, setPaymentPanelKey] = useState(0);
+
+  const canOpenPaymentsTab = canViewMenu('job_payments');
+  const canCreateJobPayment = canAction('job_payments', 'Create');
 
   const jobsResource = usePaginatedResource<JobDto>(jobsService.getAll);
   const rateCardsResource = usePaginatedResource<RateCardDto>(rateCardsService.getAll);
@@ -365,6 +394,79 @@ export const JobsPage: React.FC = () => {
     }
   };
 
+  const getJobPaymentMeta = (row: JobDto) => {
+    if (row.jobStatus === JobStatusType.Cancelled) {
+      return {
+        kind: 'disabled' as const,
+        className: 'border-line bg-subtle/60 text-muted/60',
+        tooltip: t('Cancelled'),
+      };
+    }
+
+    const total = Math.max(0, Number(row.totalAmount || 0));
+    const paid = Math.max(0, Number(row.paidAmount ?? 0));
+    const due = Math.max(0, Number(row.balanceAmount ?? Math.max(0, total - paid)));
+
+    if (total > 0.01 && due <= 0.01) {
+      const settledAmt = paid > 0.01 ? paid : total;
+      return {
+        kind: 'paid' as const,
+        className: 'border-success/35 bg-success/15 text-success-text hover:bg-success/25',
+        tooltip: `${t('Paid')} (${formatCurrency(settledAmt)}) — ${t('View Payments')}`,
+      };
+    }
+
+    if (paid > 0.01 && due > 0.01) {
+      return {
+        kind: 'partial' as const,
+        className: 'border-warning/45 bg-warning/15 text-warning-text hover:bg-warning/25',
+        tooltip: `${t('Partially Paid')} (${formatCurrency(paid)} / ${formatCurrency(total)}) — ${t('Make Payment')}`,
+      };
+    }
+
+    if (due > 0.01) {
+      return {
+        kind: 'unpaid' as const,
+        className: 'border-danger/35 bg-danger/15 text-danger-text hover:bg-danger/25',
+        tooltip: `${t('Unpaid')} (${formatCurrency(due)}) — ${t('Make Payment')}`,
+      };
+    }
+
+    return {
+      kind: 'disabled' as const,
+      className: 'border-line bg-subtle/60 text-muted/60',
+      tooltip: t('No balance due'),
+    };
+  };
+
+  const handleJobPaymentClick = (row: JobDto) => {
+    const meta = getJobPaymentMeta(row);
+    if (meta.kind === 'disabled' || !canOpenPaymentsTab) return;
+    setPaymentInitialSearch(row.jobKey);
+    setPaymentPanelKey((k) => k + 1);
+    if (meta.kind === 'paid' || !canCreateJobPayment) {
+      setPaymentPrefill(null);
+      setClientPaymentOpen(false);
+    } else {
+      setPaymentPrefill({ customerId: row.customerId, jobId: row.jobId });
+      setClientPaymentOpen(true);
+    }
+    setTab('payments');
+  };
+
+  const handleTabChange = (nextTab: string) => {
+    if (nextTab === 'payments') {
+      setPaymentInitialSearch('');
+      setPaymentPrefill(null);
+      setClientPaymentOpen(false);
+      setPaymentPanelKey((k) => k + 1);
+    } else {
+      setPaymentPrefill(null);
+      setClientPaymentOpen(false);
+    }
+    setTab(nextTab);
+  };
+
   const jobColumns: ColumnDef<JobDto>[] = [
     {
       key: 'key',
@@ -380,7 +482,7 @@ export const JobsPage: React.FC = () => {
       key: 'status',
       header: 'Status',
       render: (r) => (
-        <Badge color={getJobStatusBadgeColor(r.jobStatus)}>
+        <Badge translate color={getJobStatusBadgeColor(r.jobStatus)}>
           {formatEnumLabel(r.jobStatusLabel, 'Scheduled')}
         </Badge>
       ),
@@ -430,6 +532,43 @@ export const JobsPage: React.FC = () => {
       header: 'Total Amount',
       render: (r) => <span className="font-semibold text-ink tabular-nums">{formatCurrency(r.totalAmount)}</span>,
     },
+    {
+      key: 'payment',
+      header: 'Payment',
+      className: 'text-center whitespace-nowrap',
+      render: (r) => {
+        const meta = getJobPaymentMeta(r);
+        const disabled = meta.kind === 'disabled' || !canOpenPaymentsTab;
+        const labelText =
+          meta.kind === 'paid'
+            ? t('Paid')
+            : meta.kind === 'partial'
+              ? t('Partial')
+              : meta.kind === 'unpaid'
+                ? t('Unpaid')
+                : '-';
+        return (
+          <div className="inline-flex items-center justify-center">
+            <button
+              type="button"
+              disabled={disabled}
+              title={meta.tooltip}
+              aria-label={meta.tooltip}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleJobPaymentClick(r);
+              }}
+              className={`min-h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-colors ${meta.className} ${
+                disabled ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+            >
+              <MakePaymentIcon className="w-4 h-4 shrink-0" />
+              <span className="md:hidden">{labelText}</span>
+            </button>
+          </div>
+        );
+      },
+    },
   ];
 
   const rateCardColumns: ColumnDef<RateCardDto>[] = [
@@ -466,7 +605,7 @@ export const JobsPage: React.FC = () => {
                 key={it.rateCardItemId}
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-subtle border border-line text-xs tabular-nums"
               >
-                <span className="text-secondary">{formatEnumLabel(it.unitTypeLabel)}:</span>
+                <span className="text-secondary">{t(formatEnumLabel(it.unitTypeLabel))}:</span>
                 <span className="font-semibold text-success-text tabular-nums">
                   {formatCurrency(it.unitRate)}
                 </span>
@@ -486,7 +625,7 @@ export const JobsPage: React.FC = () => {
     {
       key: 'act',
       header: 'Status',
-      render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+      render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
     },
   ];
 
@@ -522,7 +661,7 @@ export const JobsPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <Tabs activeKey={tab} onChange={setTab} tabs={visibleTabs} />
+      <Tabs activeKey={tab} onChange={handleTabChange} tabs={visibleTabs} />
 
       {tab === 'jobs' && (
         <div className="space-y-4">
@@ -770,6 +909,8 @@ export const JobsPage: React.FC = () => {
           <DataTable
             variant="standalone"
             hideToolbar
+            selectedRowKey={inspectingJob?.jobId ?? editingJob?.jobId ?? null}
+            onRowClick={(row) => setInspectingJob(row)}
             data={sortedJobsData}
             loading={jobsResource.loading}
             pageNumber={jobsResource.pageNumber}
@@ -819,6 +960,149 @@ export const JobsPage: React.FC = () => {
             isLoading={deletingBusy}
             title="Delete Job Order"
             message={`${t('Are you sure you want to remove Job')} ${deletingJob?.jobKey || ''}?`}
+          />
+
+          <RecordDetailModal
+            isOpen={Boolean(inspectingJob)}
+            onClose={() => setInspectingJob(null)}
+            title="Job Order Details"
+            profile={
+              inspectingJob
+                ? {
+                    modalTitle: 'Job Order Details',
+                    initials: 'JB',
+                    title: inspectingJob.jobKey,
+                    subtitle: inspectingJob.customerName || `${t('Client')} #${inspectingJob.customerId}`,
+                    statusText: formatEnumLabel(inspectingJob.jobStatusLabel, 'Scheduled'),
+                    statusColor: getJobStatusBadgeColor(inspectingJob.jobStatus),
+                    metaChips: [
+                      {
+                        label:
+                          inspectingJob.jobEndDate && inspectingJob.jobEndDate !== inspectingJob.jobStartDate
+                            ? `${inspectingJob.jobStartDate} → ${inspectingJob.jobEndDate}`
+                            : inspectingJob.jobStartDate,
+                        icon: <Clock className="w-3 h-3 text-secondary" />,
+                      },
+                      ...(inspectingJob.workLocation
+                        ? [{ label: inspectingJob.workLocation }]
+                        : []),
+                    ],
+                    sections: [
+                      {
+                        title: 'Dispatch & Schedule',
+                        icon: <ClipboardList className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Job Key', value: <span className="font-mono">{inspectingJob.jobKey}</span> },
+                          { label: 'Client', value: inspectingJob.customerName || `#${inspectingJob.customerId}` },
+                          {
+                            label: 'Schedule',
+                            value:
+                              inspectingJob.jobEndDate && inspectingJob.jobEndDate !== inspectingJob.jobStartDate
+                                ? `${inspectingJob.jobStartDate} → ${inspectingJob.jobEndDate}`
+                                : inspectingJob.jobStartDate,
+                          },
+                          { label: 'Work Location', value: inspectingJob.workLocation || '-' },
+                          {
+                            label: 'Vehicles',
+                            value: inspectingJob.vehicleSummary || `${inspectingJob.vehicleLogs?.length || 0} ${t('log(s)')}`,
+                          },
+                          { label: 'Crew', value: inspectingJob.crewSummary || t('Unassigned Crew') },
+                        ],
+                      },
+                      {
+                        title: 'Billing Summary',
+                        icon: <CreditCard className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Work Subtotal', value: formatCurrency(inspectingJob.subtotalAmount) },
+                          { label: 'Waiting Charges', value: formatCurrency(inspectingJob.additionalAmount) },
+                          { label: 'Total Amount', value: formatCurrency(inspectingJob.totalAmount) },
+                          { label: 'Paid Amount', value: formatCurrency(inspectingJob.paidAmount ?? 0) },
+                          {
+                            label: 'Balance',
+                            value: formatCurrency(
+                              inspectingJob.balanceAmount ??
+                                Math.max(0, inspectingJob.totalAmount - (inspectingJob.paidAmount ?? 0))
+                            ),
+                          },
+                          { label: 'Created', value: formatDateTime(inspectingJob.createdAt) },
+                          { label: 'Updated', value: inspectingJob.updatedAt ? formatDateTime(inspectingJob.updatedAt) : '-' },
+                        ],
+                        note: inspectingJob.notes || undefined,
+                      },
+                    ],
+                    tables: [
+                      {
+                        title: 'Vehicle Work Logs, Billing & Crew',
+                        emptyText: 'No vehicle logs recorded for this job.',
+                        columns: [
+                          { key: 'workDate', header: 'Work Date' },
+                          { key: 'vehicle', header: 'Vehicle / Implement' },
+                          { key: 'rateCard', header: 'Rate Card' },
+                          { key: 'readings', header: 'Readings' },
+                          { key: 'crew', header: 'Crew' },
+                          { key: 'billing', header: 'Billing Items' },
+                          { key: 'total', header: 'Line Total', align: 'right' },
+                        ],
+                        rows: (inspectingJob.vehicleLogs || []).map((log) => ({
+                          workDate: <span className="font-mono text-xs">{log.workDate}</span>,
+                          vehicle: (
+                            <div className="space-y-0.5">
+                              <span className="font-mono font-semibold text-ink">
+                                {log.vehicleNumber || `#${log.vehicleId}`}
+                              </span>
+                              {log.implementCode && (
+                                <p className="text-[11px] text-secondary">
+                                  {log.implementCode}
+                                  {log.implementName ? ` — ${log.implementName}` : ''}
+                                </p>
+                              )}
+                            </div>
+                          ),
+                          rateCard: log.rateCardName || (log.rateCardId ? `#${log.rateCardId}` : '-'),
+                          readings:
+                            log.startReading != null || log.endReading != null
+                              ? `${log.startReading ?? '-'} → ${log.endReading ?? '-'}`
+                              : '-',
+                          crew:
+                            log.crewAssignments && log.crewAssignments.length > 0
+                              ? log.crewAssignments
+                                  .map(
+                                    (c) =>
+                                      `${c.userName || `#${c.userId}`}${c.roleName ? ` (${c.roleName})` : ''}`
+                                  )
+                                  .join(', ')
+                              : '-',
+                          billing:
+                            log.billingItems && log.billingItems.length > 0
+                              ? log.billingItems
+                                  .map(
+                                    (b) =>
+                                      `${formatEnumLabel(b.unitTypeLabel)}: ${b.quantity} × ${formatCurrency(b.ratePerUnit)}`
+                                  )
+                                  .join('; ')
+                              : '-',
+                          total: <span className="font-semibold text-ink">{formatCurrency(log.lineTotalAmount)}</span>,
+                        })),
+                      },
+                    ],
+                  }
+                : null
+            }
+            canEdit={canAction('jobs', 'Edit')}
+            onEdit={() => {
+              if (!inspectingJob) return;
+              const target = inspectingJob;
+              setInspectingJob(null);
+              setEditingJob(target);
+              setJobModalOpen(true);
+            }}
+            canDelete={canAction('jobs', 'Delete')}
+            onDelete={() => {
+              if (!inspectingJob) return;
+              const target = inspectingJob;
+              setInspectingJob(null);
+              setDeletingJob(target);
+            }}
           />
         </div>
       )}
@@ -946,7 +1230,8 @@ export const JobsPage: React.FC = () => {
           <DataTable
             variant="standalone"
             hideToolbar
-            selectedRowKey={editingRateCard?.rateCardId ?? null}
+            selectedRowKey={inspectingRateCard?.rateCardId ?? editingRateCard?.rateCardId ?? null}
+            onRowClick={(row) => setInspectingRateCard(row)}
             data={sortedRateCardsData}
             loading={rateCardsResource.loading}
             pageNumber={rateCardsResource.pageNumber}
@@ -996,6 +1281,84 @@ export const JobsPage: React.FC = () => {
             title="Delete Rate Card"
             message={`${t('Are you sure you want to remove rate card')} "${deletingRateCard?.rateCardName || ''}"?`}
           />
+
+          <RecordDetailModal
+            isOpen={Boolean(inspectingRateCard)}
+            onClose={() => setInspectingRateCard(null)}
+            title="Rate Card Details"
+            profile={
+              inspectingRateCard
+                ? {
+                    modalTitle: 'Rate Card Details',
+                    initials: 'RC',
+                    title: inspectingRateCard.rateCardName,
+                    subtitle: inspectingRateCard.customerName
+                      ? `${t('Client')}: ${inspectingRateCard.customerName}`
+                      : t('Standard Fleet Rate Card'),
+                    statusText: inspectingRateCard.isActive ? 'Active' : 'Inactive',
+                    statusColor: inspectingRateCard.isActive ? 'green' : 'red',
+                    sections: [
+                      {
+                        title: 'Rate Card Configuration',
+                        icon: <Calculator className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Rate Card Name', value: inspectingRateCard.rateCardName },
+                          { label: 'Client Contract', value: inspectingRateCard.customerName || t('All Customers') },
+                          { label: 'Vehicle Type', value: inspectingRateCard.vehicleTypeName || '-' },
+                          { label: 'Vehicle', value: inspectingRateCard.vehicleNumber || '-' },
+                          { label: 'Implement Master', value: inspectingRateCard.implementationName || '-' },
+                          { label: 'Implement Asset', value: inspectingRateCard.implementCode || '-' },
+                          {
+                            label: 'Waiting Charge / Hr',
+                            value:
+                              inspectingRateCard.waitingChargePerHour != null
+                                ? formatCurrency(inspectingRateCard.waitingChargePerHour)
+                                : '-',
+                          },
+                          { label: 'Created', value: formatDateTime(inspectingRateCard.createdAt) },
+                        ],
+                        note: inspectingRateCard.description || undefined,
+                      },
+                    ],
+                    tables: [
+                      {
+                        title: 'Multi-Unit Rate Rules',
+                        emptyText: 'No rate line items configured.',
+                        columns: [
+                          { key: 'chargeType', header: 'Charge Type' },
+                          { key: 'unitType', header: 'Unit Type' },
+                          { key: 'rate', header: 'Unit Rate', align: 'right' },
+                          { key: 'minUnits', header: 'Min Units', align: 'right' },
+                          { key: 'mandatory', header: 'Mandatory' },
+                        ],
+                        rows: (inspectingRateCard.items || []).map((it) => ({
+                          chargeType: formatEnumLabel(it.chargeTypeLabel, 'Base Charge'),
+                          unitType: formatEnumLabel(it.unitTypeLabel, 'Hours'),
+                          rate: <span className="font-semibold text-success-text">{formatCurrency(it.unitRate)}</span>,
+                          minUnits: it.minUnits ?? '-',
+                          mandatory: it.isMandatory ? <Badge color="blue">Yes</Badge> : 'No',
+                        })),
+                      },
+                    ],
+                  }
+                : null
+            }
+            canEdit={canAction('rate_cards', 'Edit')}
+            onEdit={() => {
+              if (!inspectingRateCard) return;
+              const target = inspectingRateCard;
+              setInspectingRateCard(null);
+              setEditingRateCard(target);
+              setRateModalOpen(true);
+            }}
+            canDelete={canAction('rate_cards', 'Delete')}
+            onDelete={() => {
+              if (!inspectingRateCard) return;
+              const target = inspectingRateCard;
+              setInspectingRateCard(null);
+              setDeletingRateCard(target);
+            }}
+          />
         </div>
       )}
 
@@ -1012,11 +1375,49 @@ export const JobsPage: React.FC = () => {
             canDelete={canAction('job_payments', 'Delete')}
             cacheInvalidatePrefix="lookup:jobs"
             extraQuery={paymentExtraQuery}
-            onCreateClick={() => setClientPaymentOpen(true)}
+            initialSearch={paymentInitialSearch}
+            onCreateClick={() => {
+              setPaymentPrefill(null);
+              setClientPaymentOpen(true);
+            }}
             onSaved={() => {
               jobsResource.refresh();
               void loadLookups();
             }}
+            getDetailProfile={(payment) => ({
+              modalTitle: 'Job Payment Details',
+              initials: 'JP',
+              title: payment.jobKey,
+              subtitle: payment.customerName || (payment.customerId ? `#${payment.customerId}` : t('Client Payment')),
+              statusText:
+                payment.settlementStatus === SettlementType.Fully_Paid
+                  ? 'Fully Paid'
+                  : payment.settlementStatus === SettlementType.Partially_Paid
+                    ? 'Partially Paid'
+                    : undefined,
+              statusColor:
+                payment.settlementStatus === SettlementType.Fully_Paid
+                  ? 'green'
+                  : payment.settlementStatus === SettlementType.Partially_Paid
+                    ? 'amber'
+                    : 'slate',
+              sections: [
+                {
+                  title: 'Payment & Settlement',
+                  icon: <CreditCard className="w-4 h-4" />,
+                  fields: [
+                    { label: 'Job Key', value: <span className="font-mono">{payment.jobKey}</span> },
+                    { label: 'Client', value: payment.customerName || (payment.customerId ? `#${payment.customerId}` : '-') },
+                    { label: 'Job Total', value: payment.jobTotalAmount != null ? formatCurrency(payment.jobTotalAmount) : '-' },
+                    { label: 'Collected Amount', value: <span className="text-success-text">{formatCurrency(payment.collectedAmount)}</span> },
+                    { label: 'Discount', value: payment.discount ? formatCurrency(payment.discount) : '-' },
+                    { label: 'Payment Method', value: payment.paymentType ? t(payment.paymentType) : '-' },
+                    { label: 'Recorded At', value: formatDateTime(payment.createdAt) },
+                    { label: 'Updated At', value: payment.updatedAt ? formatDateTime(payment.updatedAt) : '-' },
+                  ],
+                },
+              ],
+            })}
             statusFilter={{
               label: 'Settlement',
               variant: 'badges',
@@ -1068,7 +1469,7 @@ export const JobsPage: React.FC = () => {
                 key: 'st',
                 header: 'Settlement',
                 render: (r) => (
-                  <Badge color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
+                  <Badge translate color={r.settlementStatus === SettlementType.Fully_Paid ? 'green' : r.settlementStatus === SettlementType.Partially_Paid ? 'amber' : 'slate'}>
                     {r.settlementStatus === SettlementType.Fully_Paid
                       ? 'Fully Paid'
                       : r.settlementStatus === SettlementType.Partially_Paid
@@ -1077,7 +1478,7 @@ export const JobsPage: React.FC = () => {
                   </Badge>
                 ),
               },
-              { key: 'type', header: 'Payment Method', render: (r) => r.paymentType || '-' },
+              { key: 'type', header: 'Payment Method', render: (r) => (r.paymentType ? t(r.paymentType) : '-') },
             ]}
             fields={[
               {
@@ -1120,11 +1521,12 @@ export const JobsPage: React.FC = () => {
                 placeholder: 'e.g. 100.00',
                 validate: validateCurrencyAmount,
               },
-              { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
+              { name: 'settlementStatus', label: 'Settlement Status', type: 'select', numericSelect: true, translateOptions: true, defaultValue: SettlementType.Fully_Paid, options: settlementOptions },
               {
                 name: 'paymentType',
                 label: 'Payment Mode',
                 type: 'select',
+                translateOptions: true,
                 defaultValue: 'UPI',
                 options: [
                   { value: 'Cash', label: 'Cash' },
@@ -1140,8 +1542,14 @@ export const JobsPage: React.FC = () => {
             isOpen={clientPaymentOpen}
             customers={customers}
             allJobs={jobsList}
-            onClose={() => setClientPaymentOpen(false)}
+            initialCustomerId={paymentPrefill?.customerId ?? null}
+            initialJobId={paymentPrefill?.jobId ?? null}
+            onClose={() => {
+              setClientPaymentOpen(false);
+              setPaymentPrefill(null);
+            }}
             onSaved={() => {
+              setPaymentPrefill(null);
               setPaymentPanelKey((k) => k + 1);
               jobsResource.refresh();
               invalidateCache('lookup:jobs');

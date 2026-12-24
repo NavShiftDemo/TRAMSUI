@@ -249,7 +249,6 @@ export const RegisterPage: React.FC = () => {
             <CarLoader
               dark={false}
               accentColor="rgb(var(--trams-accent))"
-              speed={1.2}
               label={
                 step === 'form'
                   ? t('Creating organization workspace...')

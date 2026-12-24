@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 import { formatCurrency } from '@/utils';
 
@@ -16,12 +16,12 @@ interface ExpenseDonutChartProps {
 }
 
 const SLICE_COLORS = [
-  '#CCF500',
-  '#10C481',
-  '#14B8A6',
-  '#8B6CFF',
-  '#F5A623',
-  '#F25C62',
+  'rgb(var(--trams-accent))',
+  'rgb(var(--trams-success))',
+  'rgb(var(--trams-orange))',
+  'rgb(var(--trams-warning))',
+  'rgb(var(--trams-sidebar))',
+  'rgb(var(--trams-text-secondary))',
 ];
 
 export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
@@ -29,22 +29,12 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   totalAmount,
   totalCount,
 }) => {
-  const { t, enqueueStrings } = useTranslation();
+  const { t } = useTranslation();
   const [hoveredId, setHoveredId] = useState<number | null>(null);
 
-  const categoryKey = categories.map((c) => c.categoryName).join('\0');
-
-  useEffect(() => {
-    if (categories.length > 0) {
-      enqueueStrings(categoryKey.split('\0'));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryKey, enqueueStrings]);
-
-  const safeTotal =
-    totalAmount > 0 ? totalAmount : categories.reduce((acc, c) => acc + c.totalAmount, 0);
-  const size = 168;
-  const strokeWidth = 22;
+  const safeTotal = totalAmount > 0 ? totalAmount : categories.reduce((acc, c) => acc + c.totalAmount, 0);
+  const size = 180;
+  const strokeWidth = 24;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -86,7 +76,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
               cy={size / 2}
               r={radius}
               fill="none"
-              stroke="rgba(255, 255, 255, 0.06)"
+              stroke="rgb(var(--trams-border))"
               strokeWidth={strokeWidth}
             />
             {segments.filter((seg) => seg.hasArc).map((seg) => {
@@ -118,14 +108,14 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
             })}
           </svg>
 
-          <div className="absolute inset-4 rounded-full bg-[#111512]/90 border border-white/[0.06] flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-            <span className="text-[9.5px] font-semibold uppercase tracking-wider text-secondary truncate max-w-[92px]">
-              {activeItem ? t(activeItem.categoryName) : t('Total Spend')}
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pointer-events-none">
+            <span className="text-[11px] font-medium text-secondary break-words leading-tight max-w-[116px]">
+              {activeItem ? activeItem.categoryName : t('Total Spend')}
             </span>
-            <span className="text-sm font-bold text-ink tabular-nums mt-0.5">
+            <span className="text-base font-bold text-ink tabular-nums mt-0.5">
               {formatCurrency(activeItem ? activeItem.totalAmount : safeTotal)}
             </span>
-            <span className="text-[10.5px] text-muted tabular-nums">
+            <span className="text-[11px] text-secondary tabular-nums">
               {activeItem
                 ? `${activeItem.sharePct}% (${activeItem.count})`
                 : `${totalCount} ${t('entries')}`}
@@ -151,33 +141,29 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
               onMouseLeave={() => setHoveredId(null)}
               onFocus={() => setHoveredId(seg.expenseCategoryId)}
               onBlur={() => setHoveredId(null)}
-              className={`w-full text-left px-2.5 py-2 rounded-xl border transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isHovered
-                ? 'bg-accent/10 border-accent/35'
-                : 'bg-white/[0.025] border-white/[0.06] hover:bg-white/[0.05] hover:border-white/[0.12]'
-                }`}
+              className={`w-full text-left flex flex-wrap min-[380px]:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3 py-2 rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                isHovered
+                  ? 'bg-accent-soft border-accent-border'
+                  : 'bg-elevated border-line hover:border-line-strong'
+              }`}
             >
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: seg.color }}
-                  />
-                  <span className="font-medium text-ink truncate">{t(seg.categoryName)}</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                  <span className="font-semibold text-ink">
-                    {formatCurrency(seg.totalAmount)}
-                  </span>
-                  <span className="text-[10.5px] font-semibold text-secondary min-w-[32px] text-right">
-                    {seg.sharePct}%
-                  </span>
-                </div>
-              </div>
-              <div className="mt-1.5 h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{ width: `${Math.max(4, seg.sharePct)}%`, backgroundColor: seg.color }}
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-line"
+                  style={{ backgroundColor: seg.color }}
                 />
+                <span className="text-xs font-medium text-ink truncate">{seg.categoryName}</span>
+                <span className="text-[11px] text-secondary tabular-nums shrink-0">
+                  ({seg.count})
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                <span className="text-xs font-semibold text-ink">
+                  {formatCurrency(seg.totalAmount)}
+                </span>
+                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-surface border border-line text-secondary min-w-[42px] text-center">
+                  {seg.sharePct}%
+                </span>
               </div>
             </button>
           );

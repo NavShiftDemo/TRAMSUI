@@ -188,6 +188,7 @@ export interface TenantDto {
   tenantCode: string;
   companyEmail?: string | null;
   companyPhoneNo?: string | null;
+  logoUrl?: string | null;
   isActive: boolean;
   createdAt: string;
   createdBy?: number | null;
@@ -207,6 +208,7 @@ export interface UserDto {
   phoneNo: string;
   alternatePhoneNo?: string | null;
   address?: string | null;
+  profileImageUrl?: string | null;
   isSystemUser: boolean;
   isActive: boolean;
   createdAt: string;
@@ -245,6 +247,8 @@ export interface DriverOperatorDto {
   driverPhone?: string | null;
   licenseNo?: string | null;
   licenseExpiryDate?: string | null;
+  licenseFrontUrl?: string | null;
+  licenseBackUrl?: string | null;
   experienceYears?: number | null;
   specialization?: string | null;
   isActive: boolean;
@@ -384,6 +388,10 @@ export interface VehicleDto {
   vehicleStatus: AssetStatus;
   vehicleStatusLabel?: string;
   imageUrl?: string | null;
+  rcBookUrl?: string | null;
+  insuranceUrl?: string | null;
+  fitnessCertUrl?: string | null;
+  permitUrl?: string | null;
   description?: string | null;
   createdAt: string;
 }
@@ -438,6 +446,7 @@ export interface VehicleMaintenanceRecordDto {
   serviceReading?: number | null;
   servicePerformedBy?: string | null;
   serviceProviderName?: string | null;
+  invoiceUrl?: string | null;
   description?: string | null;
   nextServiceReading?: number | null;
   createdAt: string;
@@ -469,6 +478,7 @@ export interface ExpenseCategoryDto {
 export interface ExpenseFilter extends PaginationQuery {
   ExpenseCategoryId?: number;
   VehicleId?: number;
+  ImplementAssetId?: number;
   VehicleMaintenanceRecordId?: number;
   IsForVehicle?: boolean;
   FromDate?: string;
@@ -496,6 +506,7 @@ export interface ExpenseDto {
   paymentMode: string;
   vendorName?: string | null;
   billNumber?: string | null;
+  billImageUrl?: string | null;
   description?: string | null;
   createdAt: string;
 }
@@ -512,6 +523,7 @@ export interface ExpenseMutationPayload {
   paymentMode: string;
   vendorName: string | null;
   billNumber: string | null;
+  billImageUrl?: string | null;
   description: string | null;
 }
 
@@ -1065,4 +1077,35 @@ export interface TranslateBatchRequest {
 export interface TranslateBatchResponse {
   targetLanguage: AppLanguage;
   translations: Record<string, string>;
+}
+
+export interface UploadAssetResponse {
+  url: string;
+  publicId?: string | null;
+  folder?: string | null;
+  resourceType?: string | null;
+  deliveryType?: string | null;
+  format?: string | null;
+  bytes?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface DeleteUploadRequest {
+  publicId?: string | null;
+  url?: string | null;
+  resourceType?: string | null;
+  deliveryType?: string | null;
+}
+
+export interface ApiHealthStatus {
+  status: string;
+  databaseConnected?: boolean;
+  totalTablesSeeded?: number;
+  seededAdminUser?: {
+    userId?: number;
+    name?: string;
+    email?: string;
+    isActive?: boolean;
+  };
 }

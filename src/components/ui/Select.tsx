@@ -40,6 +40,7 @@ export interface SelectProps {
   pill?: boolean;
   active?: boolean;
   className?: string;
+  translateOptions?: boolean;
   onCreateOption?: (inputText: string) => Promise<string | number | null | void>;
   children?: React.ReactNode;
 }
@@ -58,6 +59,7 @@ export interface MultiSelectProps {
   searchable?: boolean;
   clearable?: boolean;
   className?: string;
+  translateOptions?: boolean;
 }
 
 interface FloatingPos {
@@ -71,15 +73,16 @@ interface FloatingPos {
 function useFloatingDropdown(
   resolvedOptions: SelectOption[],
   searchable: boolean,
-  hasCreateAction: boolean
+  hasCreateAction: boolean,
+  translateOptions = false
 ) {
   const { t, enqueueStrings } = useTranslation();
 
   useEffect(() => {
-    if (resolvedOptions.length > 0) {
+    if (translateOptions && resolvedOptions.length > 0) {
       enqueueStrings(resolvedOptions.map((o) => o.label));
     }
-  }, [resolvedOptions, enqueueStrings]);
+  }, [translateOptions, resolvedOptions, enqueueStrings]);
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -105,9 +108,9 @@ function useFloatingDropdown(
     () =>
       resolvedOptions.map((o) => ({
         ...o,
-        translatedLabel: t(o.label),
+        translatedLabel: translateOptions ? t(o.label) : o.label,
       })),
-    [resolvedOptions, t]
+    [resolvedOptions, t, translateOptions]
   );
 
   const filteredOptions = useMemo(() => {
@@ -235,6 +238,7 @@ export const Select: React.FC<SelectProps> = ({
   pill = false,
   active = false,
   className = '',
+  translateOptions = false,
   onCreateOption,
   children,
 }) => {
@@ -264,7 +268,7 @@ export const Select: React.FC<SelectProps> = ({
     toggleVoiceSearch,
     translatedOptions,
     filteredOptions,
-  } = useFloatingDropdown(resolvedOptions, searchable, Boolean(onCreateOption));
+  } = useFloatingDropdown(resolvedOptions, searchable, Boolean(onCreateOption), translateOptions);
 
   const [creating, setCreating] = useState(false);
 
@@ -619,6 +623,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   searchable = true,
   clearable = true,
   className = '',
+  translateOptions = false,
 }) => {
   const autoId = useId();
   const fieldId = id ?? autoId;
@@ -640,7 +645,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     toggleVoiceSearch,
     translatedOptions,
     filteredOptions,
-  } = useFloatingDropdown(options, searchable, false);
+  } = useFloatingDropdown(options, searchable, false, translateOptions);
 
   const selectedKeySet = useMemo(
     () => new Set((value || []).map((v) => String(v))),
