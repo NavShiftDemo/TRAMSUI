@@ -382,7 +382,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
               ),
             },
-            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'name', label: 'Full Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Ravi Kumar' },
@@ -443,8 +443,8 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Role Name', render: (r) => <span className="font-medium text-ink">{r.roleName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'sys', header: 'System / Scope', render: (r) => <Badge color={r.isGlobal || r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.isSystemRole ? 'System' : r.isGlobal || r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
-            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'sys', header: 'System / Scope', render: (r) => <Badge translate color={r.isGlobal || r.tenantId === 0 || r.isSystemRole ? 'lime' : 'slate'}>{r.isSystemRole ? 'System' : r.isGlobal || r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'roleName', label: 'Role Name', type: 'text', required: true, maxLength: 50, placeholder: 'e.g. Site Supervisor' },
@@ -496,7 +496,7 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'usr', header: 'User', render: (r) => r.userName || r.userEmail || `#${r.userId}` },
             { key: 'role', header: 'Role', render: (r) => <Badge color="blue">{r.roleName || `#${r.roleId}`}</Badge> },
-            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             {
@@ -635,7 +635,7 @@ export const SettingsPage: React.FC = () => {
                               {menu.menuKey}
                             </span>
                             {menu.isSystemMenu && (
-                              <Badge color="amber">System Only</Badge>
+                              <Badge translate color="amber">System Only</Badge>
                             )}
                           </label>
                           <Badge color={checkedCount > 0 ? 'lime' : 'slate'}>
@@ -732,12 +732,12 @@ export const SettingsPage: React.FC = () => {
               key: 'scope',
               header: 'Scope',
               render: (r) => (
-                <Badge color={r.isSystemMenu ? 'amber' : 'lime'}>
+                <Badge translate color={r.isSystemMenu ? 'amber' : 'lime'}>
                   {r.isSystemMenu ? 'System Only' : r.parentMenuId ? 'Sub-Menu' : 'Tenant Menu'}
                 </Badge>
               ),
             },
-            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'menuName', label: 'Menu Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Fuel Types' },
@@ -788,7 +788,7 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Action Name', render: (r) => <span className="font-mono text-xs font-semibold text-ink">{r.actionName}</span> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'actionName', label: 'Action Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. VEHICLES_CREATE', validate: validateKeyIdentifier },
@@ -837,7 +837,7 @@ export const SettingsPage: React.FC = () => {
           columns={[
             { key: 'menu', header: 'Menu', render: (r) => `${r.menuName || r.menuId} (${r.menuKey || ''})` },
             { key: 'act', header: 'Action', render: (r) => <Badge color="blue">{r.actionName || `#${r.actionId}`}</Badge> },
-            { key: 'st', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'st', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             {

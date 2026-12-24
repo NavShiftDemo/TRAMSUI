@@ -31,6 +31,10 @@ import {
   type ToolbarFilterSlot,
 } from './FilterToolbar';
 import { InfoCalloutPair } from './WorkspaceLayout';
+import {
+  RecordDetailModal,
+  type RecordDetailProfileConfig,
+} from './RecordDetailModal';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -74,6 +78,7 @@ export interface FieldConfig {
   fullWidth?: boolean;
   searchable?: boolean;
   clearable?: boolean;
+  translateOptions?: boolean;
   min?: number;
   max?: number;
   minLength?: number;
@@ -138,6 +143,8 @@ interface CrudPanelProps<T> {
   procedureSteps?: string[];
   selectedRowKey?: string | number | null;
   onRowClick?: (row: T) => void;
+  getDetailProfile?: (row: T) => RecordDetailProfileConfig;
+  enableDetailModal?: boolean;
   renderActions?: (row: T) => React.ReactNode;
   kpiStrip?: React.ReactNode;
   headerIcon?: React.ReactNode;
@@ -198,6 +205,8 @@ export function CrudPanel<T>({
   procedureSteps,
   selectedRowKey,
   onRowClick,
+  getDetailProfile,
+  enableDetailModal = true,
   renderActions,
   kpiStrip,
   headerIcon,
@@ -232,6 +241,7 @@ export function CrudPanel<T>({
   const [modalOpen, setModalOpen] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
   const [editing, setEditing] = useState<T | null>(null);
+  const [inspecting, setInspecting] = useState<T | null>(null);
 
   const buildDefaultFormState = useCallback((): Record<string, unknown> => {
     const defaults: Record<string, unknown> = {};
@@ -711,6 +721,9 @@ export function CrudPanel<T>({
         setEditing(null);
         setFormState(allowCreate ? buildDefaultFormState() : {});
       }
+      if (inspecting && rowKey(inspecting) === rowKey(deleting)) {
+        setInspecting(null);
+      }
       setDeleting(null);
       resource.refresh();
       onSaved?.();
@@ -827,6 +840,7 @@ export function CrudPanel<T>({
             placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={val === undefined || val === null ? '' : String(val)}
             options={resolvedOptions}
+            translateOptions={field.translateOptions}
             onCreateOption={field.onCreateOption}
             onChange={(e) => updateFormField(field, e.target.value)}
           />
@@ -853,6 +867,7 @@ export function CrudPanel<T>({
             placeholder={resolvedPlaceholder || `${t('Select')} ${t(field.label)}`}
             value={selectedValues}
             options={resolvedOptions}
+            translateOptions={field.translateOptions}
             onChange={(nextValues) => updateFormField(field, nextValues)}
           />
           {!err && field.hint && <p className="text-xs text-secondary mt-1">{t(field.hint)}</p>}
@@ -999,7 +1014,56 @@ export function CrudPanel<T>({
   const resolvedProcedures = procedureSteps ?? [];
 
   const effectiveSelectedRowKey =
-    selectedRowKey ?? (editing ? rowKey(editing) : null);
+    selectedRowKey ??
+    (inspecting ? rowKey(inspecting) : editing ? rowKey(editing) : null);
+
+  const handleTableRowClick =
+    onRowClick ?? (enableDetailModal ? (row: T) => setInspecting(row) : undefined);
+
+  const detailProfile = inspecting && getDetailProfile ? getDetailProfile(inspecting) : null;
+  const detailFields =
+    inspecting && !detailProfile
+      ? columns.map((col) => ({
+          label: col.header,
+          value: col.render(inspecting),
+        }))
+      : [];
+  const canEditInspected = Boolean(
+    inspecting && allowEdit && (!canEditRow || canEditRow(inspecting))
+  );
+  const canDeleteInspected = Boolean(
+    inspecting && allowDelete && (!canDeleteRow || canDeleteRow(inspecting))
+  );
+
+  const detailModalNode = (
+    <RecordDetailModal
+      isOpen={Boolean(inspecting)}
+      onClose={() => setInspecting(null)}
+      title={title ? `${title} Details` : 'Record Details'}
+      profile={detailProfile}
+      fields={detailFields}
+      canEdit={canEditInspected}
+      onEdit={
+        canEditInspected && inspecting
+          ? () => {
+              const target = inspecting;
+              setInspecting(null);
+              openEdit(target);
+            }
+          : undefined
+      }
+      canDelete={canDeleteInspected}
+      onDelete={
+        canDeleteInspected && inspecting
+          ? () => {
+              const target = inspecting;
+              setInspecting(null);
+              setDeleting(target);
+            }
+          : undefined
+      }
+    />
+  );
 
   if (isSplitMode) {
     const showLeftForm = hasAnyWriteAction && formVisible;
@@ -1115,7 +1179,7 @@ export function CrudPanel<T>({
               canDeleteRow={canDeleteRow}
               renderActions={renderActions}
               selectedRowKey={effectiveSelectedRowKey}
-              onRowClick={onRowClick}
+              onRowClick={handleTableRowClick}
             />
           </div>
         </div>
@@ -1134,6 +1198,7 @@ export function CrudPanel<T>({
           isLoading={deleteLoading}
           message="Are you sure you want to delete this record? This action performs a soft-delete and logs an audit entry."
         />
+        {detailModalNode}
       </div>
     );
   }
@@ -1247,6 +1312,7 @@ export function CrudPanel<T>({
         isLoading={deleteLoading}
         message="Are you sure you want to delete this record? This action performs a soft-delete and logs an audit entry."
       />
+      {detailModalNode}
     </div>
   );
 }

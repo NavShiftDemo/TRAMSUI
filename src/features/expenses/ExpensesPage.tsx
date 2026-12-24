@@ -15,6 +15,7 @@ import {
   DataTable,
   DraftNoticeBanner,
   FilterToolbarCard,
+  RecordDetailModal,
 } from '@/components/common';
 import { Alert } from '@/components/feedback';
 import {
@@ -183,8 +184,10 @@ export const ExpensesPage: React.FC = () => {
 
   const allowCreateExpense = canAction('expenses', 'Create');
   const allowEditExpense = canAction('expenses', 'Edit');
+  const allowDeleteExpense = canAction('expenses', 'Delete');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ExpenseDto | null>(null);
+  const [inspectingExpense, setInspectingExpense] = useState<ExpenseDto | null>(null);
   const [form, setForm] = useState<ExpenseFormState>(createDefaultExpenseForm);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
@@ -815,7 +818,7 @@ export const ExpensesPage: React.FC = () => {
               />
               <StatCard
                 label="Top Spend Category"
-                value={summary.byCategory[0]?.categoryName ? t(summary.byCategory[0].categoryName) : t('N/A')}
+                value={summary.byCategory[0]?.categoryName || t('N/A')}
                 icon={<Wallet className="w-4 h-4" />}
                 accent="emerald"
                 active={Boolean(
@@ -883,6 +886,7 @@ export const ExpensesPage: React.FC = () => {
                     clearable
                     placeholder="All Modes"
                     value={filterPaymentMode}
+                    translateOptions
                     onChange={(e) => setFilterPaymentMode(e.target.value)}
                     options={PAYMENT_MODE_OPTIONS}
                   />
@@ -898,6 +902,7 @@ export const ExpensesPage: React.FC = () => {
                     clearable
                     placeholder="All Scopes"
                     value={filterIsForVehicle}
+                    translateOptions
                     onChange={(e) => setFilterIsForVehicle(e.target.value)}
                     options={[
                       { value: 'true', label: 'Vehicle Specific' },
@@ -971,7 +976,8 @@ export const ExpensesPage: React.FC = () => {
           <DataTable<ExpenseDto>
             variant="standalone"
             hideToolbar
-            selectedRowKey={editing?.expenseId ?? null}
+            selectedRowKey={inspectingExpense?.expenseId ?? editing?.expenseId ?? null}
+            onRowClick={(row) => setInspectingExpense(row)}
             data={sortedExpensesData}
             rowKey={(r) => r.expenseId}
             loading={expensesResource.loading}
@@ -982,7 +988,7 @@ export const ExpensesPage: React.FC = () => {
             onPageChange={expensesResource.setPageNumber}
             onPageSizeChange={expensesResource.handlePageSizeChange}
             onEdit={allowEditExpense ? openEditModal : undefined}
-            onDelete={canAction('expenses', 'Delete') ? (row) => setDeleting(row) : undefined}
+            onDelete={allowDeleteExpense ? (row) => setDeleting(row) : undefined}
             columns={[
               { key: 'title', header: 'Title', render: (r) => <span className="font-medium text-ink">{r.title}</span> },
               { key: 'cat', header: 'Category', render: (r) => <Badge color="blue">{r.categoryName || `#${r.expenseCategoryId}`}</Badge> },
@@ -991,21 +997,21 @@ export const ExpensesPage: React.FC = () => {
                 header: 'Scope',
                 render: (r) =>
                   r.isForVehicle ? (
-                    <Badge color="amber">{r.vehicleNumber || 'Vehicle'}</Badge>
+                    <Badge color="amber">{r.vehicleNumber || t('Vehicle')}</Badge>
                   ) : r.implementAssetId ? (
                     <Badge color="blue">
                       {r.implementCode
                         ? r.implementName
                           ? `${r.implementCode} - ${r.implementName}`
                           : r.implementCode
-                        : `Implement #${r.implementAssetId}`}
+                        : `${t('Implement')} #${r.implementAssetId}`}
                     </Badge>
                   ) : (
-                    <Badge color="slate">General</Badge>
+                    <Badge translate color="slate">General</Badge>
                   ),
               },
               { key: 'date', header: 'Date', render: (r) => r.expenseDate },
-              { key: 'mode', header: 'Mode', render: (r) => r.paymentMode },
+              { key: 'mode', header: 'Mode', render: (r) => t(r.paymentMode) },
               { key: 'vendor', header: 'Vendor / Bill', render: (r) => [r.vendorName, r.billNumber].filter(Boolean).join(' • ') || '-' },
               { key: 'amt', header: 'Amount', render: (r) => <span className="font-semibold text-danger-text tabular-nums">{formatCurrency(r.amount)}</span> },
             ]}
@@ -1396,6 +1402,90 @@ export const ExpensesPage: React.FC = () => {
             isLoading={deleteLoading}
             message="Are you sure you want to delete this record? This action performs a soft-delete and logs an audit entry."
           />
+
+          <RecordDetailModal
+            isOpen={Boolean(inspectingExpense)}
+            onClose={() => setInspectingExpense(null)}
+            title="Expense Details"
+            profile={
+              inspectingExpense
+                ? {
+                    modalTitle: 'Expense Details',
+                    initials: (inspectingExpense.categoryName || inspectingExpense.title || 'EX')
+                      .slice(0, 2)
+                      .toUpperCase(),
+                    title: inspectingExpense.title,
+                    subtitle: inspectingExpense.categoryName || `#${inspectingExpense.expenseCategoryId}`,
+                    statusText: formatCurrency(inspectingExpense.amount),
+                    statusColor: 'amber',
+                    metaChips: [
+                      { label: inspectingExpense.expenseDate, icon: <Calendar className="w-3 h-3 text-secondary" /> },
+                      { label: inspectingExpense.paymentMode, icon: <Wallet className="w-3 h-3 text-secondary" /> },
+                    ],
+                    sections: [
+                      {
+                        title: 'Voucher & Asset Scope',
+                        icon: <Receipt className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Category', value: inspectingExpense.categoryName || `#${inspectingExpense.expenseCategoryId}` },
+                          {
+                            label: 'Scope',
+                            value: inspectingExpense.isForVehicle
+                              ? inspectingExpense.vehicleNumber || 'Vehicle'
+                              : inspectingExpense.implementAssetId
+                                ? inspectingExpense.implementCode
+                                  ? inspectingExpense.implementName
+                                    ? `${inspectingExpense.implementCode} - ${inspectingExpense.implementName}`
+                                    : inspectingExpense.implementCode
+                                  : `Implement #${inspectingExpense.implementAssetId}`
+                                : 'General',
+                          },
+                          { label: 'Date', value: inspectingExpense.expenseDate },
+                          { label: 'Payment Mode', value: inspectingExpense.paymentMode },
+                          {
+                            label: 'Amount',
+                            value: (
+                              <span className="text-danger-text font-semibold">
+                                {formatCurrency(inspectingExpense.amount)}
+                              </span>
+                            ),
+                          },
+                        ],
+                      },
+                      {
+                        title: 'Vendor & Billing',
+                        icon: <Wrench className="w-4 h-4" />,
+                        fields: [
+                          { label: 'Vendor Name', value: inspectingExpense.vendorName || '-' },
+                          { label: 'Bill Number', value: inspectingExpense.billNumber || '-' },
+                          {
+                            label: 'Maintenance Record',
+                            value: inspectingExpense.vehicleMaintenanceRecordId
+                              ? `#${inspectingExpense.vehicleMaintenanceRecordId}`
+                              : '-',
+                          },
+                        ],
+                        note: inspectingExpense.description || undefined,
+                      },
+                    ],
+                  }
+                : null
+            }
+            canEdit={allowEditExpense}
+            onEdit={() => {
+              if (!inspectingExpense) return;
+              const target = inspectingExpense;
+              setInspectingExpense(null);
+              openEditModal(target);
+            }}
+            canDelete={allowDeleteExpense}
+            onDelete={() => {
+              if (!inspectingExpense) return;
+              const target = inspectingExpense;
+              setInspectingExpense(null);
+              setDeleting(target);
+            }}
+          />
         </div>
       )}
 
@@ -1440,9 +1530,9 @@ export const ExpensesPage: React.FC = () => {
           ]}
           columns={[
             { key: 'name', header: 'Category Name', render: (r) => <span className="font-medium text-ink">{r.categoryName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'categoryName', label: 'Category Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Fuel / Spare Parts' },

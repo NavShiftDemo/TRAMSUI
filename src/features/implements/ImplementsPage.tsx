@@ -163,6 +163,34 @@ export const ImplementsPage: React.FC = () => {
           canDelete={canAction('implements', 'Delete')}
           cacheInvalidatePrefix="lookup:impl-assets"
           extraQuery={assetExtraQuery}
+          getDetailProfile={(asset) => ({
+            modalTitle: 'Implement Asset Details',
+            initials: (asset.implementCode || 'IM').slice(0, 2).toUpperCase(),
+            avatarUrl: asset.imageUrl,
+            title: asset.name ? `${asset.implementCode} — ${asset.name}` : asset.implementCode,
+            subtitle: asset.implementationName || t('Implement Attachment'),
+            statusText: asset.statusLabel || AssetStatus[asset.status],
+            statusColor: getAssetStatusBadgeColor(asset.status),
+            metaChips: [
+              {
+                label: asset.ownershipTypeLabel || OwnerShipType[asset.ownershipType],
+                icon: <Hammer className="w-3 h-3 text-secondary" />,
+              },
+            ],
+            sections: [
+              {
+                title: 'Implement Specification',
+                icon: <Hammer className="w-4 h-4" />,
+                fields: [
+                  { label: 'Implement Code', value: <span className="font-mono">{asset.implementCode}</span> },
+                  { label: 'Display Name', value: asset.name || '-' },
+                  { label: 'Master Type', value: asset.implementationName || '-' },
+                  { label: 'Ownership', value: asset.ownershipTypeLabel || OwnerShipType[asset.ownershipType] },
+                ],
+                note: asset.description || undefined,
+              },
+            ],
+          })}
           onSaved={() => {
             invalidate('lookup:impl-assets');
             void loadLookups();
@@ -296,8 +324,8 @@ export const ImplementsPage: React.FC = () => {
             { key: 'code', header: 'Code', render: (r) => <span className="font-mono font-semibold text-ink">{r.implementCode}</span> },
             { key: 'name', header: 'Name', render: (r) => r.name || '-' },
             { key: 'master', header: 'Master Type', render: (r) => r.implementationName || '-' },
-            { key: 'own', header: 'Ownership', render: (r) => <Badge color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
-            { key: 'status', header: 'Status', render: (r) => <Badge color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
+            { key: 'own', header: 'Ownership', render: (r) => <Badge translate color="blue">{r.ownershipTypeLabel || OwnerShipType[r.ownershipType]}</Badge> },
+            { key: 'status', header: 'Status', render: (r) => <Badge translate color={getAssetStatusBadgeColor(r.status)}>{r.statusLabel || AssetStatus[r.status]}</Badge> },
           ]}
           fields={[
             {
@@ -325,6 +353,7 @@ export const ImplementsPage: React.FC = () => {
               label: 'Ownership Type',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: OwnerShipType.Own,
@@ -339,6 +368,7 @@ export const ImplementsPage: React.FC = () => {
               label: 'Status',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: AssetStatus.Active,
@@ -393,9 +423,9 @@ export const ImplementsPage: React.FC = () => {
           columns={[
             { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink">{r.implementationName}</span> },
             { key: 'type', header: 'Vehicle Type', render: (r) => r.typeName || '-' },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'implementationName', label: 'Implementation Name', type: 'text', required: true, maxLength: 150, placeholder: 'e.g. Hydraulic Rock Breaker' },

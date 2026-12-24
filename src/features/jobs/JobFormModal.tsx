@@ -1775,6 +1775,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                             clearable={false}
                             label="Charge Type"
                             value={bi.chargeType}
+                            translateOptions
                             onChange={
                               !isFirstWorkedRow
                                 ? (e) =>
@@ -1826,6 +1827,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                             clearable={false}
                             label="Unit"
                             value={bi.unitType}
+                            translateOptions
                             onChange={
                               !isFirstWorkedRow
                                 ? (e) =>
@@ -2258,7 +2260,7 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-line/60">
                           <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
                             {crew.matchTier && (
-                              <Badge color={tierColor}>{formatEnumLabel(crew.matchTier)}</Badge>
+                              <Badge translate color={tierColor}>{formatEnumLabel(crew.matchTier)}</Badge>
                             )}
                             {crew.resolvedBasisLabel && (
                               <span className="text-secondary">

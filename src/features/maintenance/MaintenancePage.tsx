@@ -9,7 +9,7 @@ import {
   vehiclesService,
 } from '@/services/modules.service';
 import { ImplementAssetDto, MaintenanceTypeDto, VehicleDto, VehicleMaintenanceRecordDto } from '@/types';
-import { useAuth, usePermissions, usePermittedTabs } from '@/hooks';
+import { useAuth, usePermissions, usePermittedTabs, useTranslation } from '@/hooks';
 import { useCacheStore, useToastStore } from '@/store';
 import {
   extractErrorMessage,
@@ -20,6 +20,7 @@ import {
 } from '@/utils';
 
 export const MaintenancePage: React.FC = () => {
+  const { t } = useTranslation();
   const { hasRole } = useAuth();
   const { canAction } = usePermissions();
   const isDeveloper = hasRole('Developer');
@@ -248,7 +249,7 @@ export const MaintenancePage: React.FC = () => {
                       {r.implementCode || `#${r.implementAssetId}`}
                     </span>
                     <span className="text-[11px] text-secondary">
-                      Implement{r.implementName ? ` • ${r.implementName}` : ''}
+                      {t('Implement')}{r.implementName ? ` • ${r.implementName}` : ''}
                     </span>
                   </div>
                 ) : (
@@ -256,7 +257,7 @@ export const MaintenancePage: React.FC = () => {
                     <span className="font-mono font-semibold text-ink">
                       {r.vehicleNumber || (r.vehicleId ? `#${r.vehicleId}` : '-')}
                     </span>
-                    <span className="text-[11px] text-secondary">Vehicle</span>
+                    <span className="text-[11px] text-secondary">{t('Vehicle')}</span>
                   </div>
                 ),
             },
@@ -396,9 +397,9 @@ export const MaintenancePage: React.FC = () => {
           ]}
           columns={[
             { key: 'name', header: 'Maintenance Name', render: (r) => <span className="font-medium text-ink">{r.maintenanceName}</span> },
-            { key: 'scope', header: 'Scope', render: (r) => <Badge color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
+            { key: 'scope', header: 'Scope', render: (r) => <Badge translate color={r.tenantId === 0 ? 'blue' : 'slate'}>{r.tenantId === 0 ? 'All Tenants' : 'Organization'}</Badge> },
             { key: 'desc', header: 'Description', render: (r) => r.description || '-' },
-            { key: 'act', header: 'Status', render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
+            { key: 'act', header: 'Status', render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge> },
           ]}
           fields={[
             { name: 'maintenanceName', label: 'Maintenance Name', type: 'text', required: true, maxLength: 100, placeholder: 'e.g. Full Engine Service' },

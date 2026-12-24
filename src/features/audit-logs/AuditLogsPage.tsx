@@ -107,7 +107,7 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             key: 'tnt',
             header: 'Tenant',
             render: (r) => (
-              <Badge color={r.tenantId && r.tenantId > 0 ? 'blue' : 'slate'}>
+              <Badge translate color={r.tenantId && r.tenantId > 0 ? 'blue' : 'slate'}>
                 {r.tenantId && r.tenantId > 0 ? `#${r.tenantId}` : 'Global'}
               </Badge>
             ),
@@ -118,13 +118,13 @@ const DataAuditsTab: React.FC<{ onSelectAudit: (row: DataAuditDto) => void }> = 
             key: 'act',
             header: 'Action',
             render: (r) => (
-              <Badge color={r.action === AuditActionType.INSERT ? 'green' : r.action === AuditActionType.DELETE ? 'red' : 'amber'}>
+              <Badge translate color={r.action === AuditActionType.INSERT ? 'green' : r.action === AuditActionType.DELETE ? 'red' : 'amber'}>
                 {r.actionLabel || AuditActionType[r.action]}
               </Badge>
             ),
           },
           { key: 'cols', header: 'Changed Columns', render: (r) => <span className="text-xs text-secondary break-words md:max-w-xs md:truncate block">{r.changedColumns || '-'}</span> },
-          { key: 'usr', header: 'User ID', render: (r) => r.userId ?? 'System' },
+          { key: 'usr', header: 'User ID', render: (r) => r.userId ?? t('System') },
           { key: 'ts', header: 'Timestamp', render: (r) => formatDateTime(r.timestamp) },
         ]}
       />
@@ -372,7 +372,7 @@ export const AuditLogsPage: React.FC = () => {
                 key: 'evt',
                 header: 'Event',
                 render: (r) => (
-                  <Badge color={r.eventType === EventType.LOGIN ? 'green' : r.eventType === EventType.FAILED_LOGIN ? 'red' : 'slate'}>
+                  <Badge translate color={r.eventType === EventType.LOGIN ? 'green' : r.eventType === EventType.FAILED_LOGIN ? 'red' : 'slate'}>
                     {r.eventTypeLabel || EventType[r.eventType]}
                   </Badge>
                 ),

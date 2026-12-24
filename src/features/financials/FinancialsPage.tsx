@@ -346,7 +346,7 @@ export const FinancialsPage: React.FC = () => {
               key: 'tx',
               header: 'Type',
               render: (r) => (
-                <Badge color={r.transactionType === TransactionType.Fine || r.transactionType === TransactionType.Withdrawal ? 'red' : 'green'}>
+                <Badge translate color={r.transactionType === TransactionType.Fine || r.transactionType === TransactionType.Withdrawal ? 'red' : 'green'}>
                   {r.transactionTypeLabel || TransactionType[r.transactionType]}
                 </Badge>
               ),
@@ -387,7 +387,7 @@ export const FinancialsPage: React.FC = () => {
               disabledOnEdit: true,
               options: users.map((u) => ({ value: u.userId, label: `${u.name} (${u.phoneNo})` })),
             },
-            { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, required: true, clearable: false, min: 1, defaultValue: TransactionType.Salary, options: txTypeOptions },
+            { name: 'transactionType', label: 'Transaction Type', type: 'select', numericSelect: true, translateOptions: true, required: true, clearable: false, min: 1, defaultValue: TransactionType.Salary, options: txTypeOptions },
             {
               name: 'amount',
               label: 'Amount',
@@ -518,7 +518,7 @@ export const FinancialsPage: React.FC = () => {
               render: (r) => (
                 <div className="space-y-0.5">
                   <div className="font-medium text-ink">
-                    {r.userName ? r.userName : <Badge color="info">Fleet Default</Badge>}
+                    {r.userName ? r.userName : <Badge translate color="info">Fleet Default</Badge>}
                   </div>
                   <div className="text-xs text-secondary">
                     {r.vehicleNumber || r.vehicleTypeName || (r.implementCode ? `${t('Implement')}: ${r.implementCode}` : t('All Vehicles'))}
@@ -537,7 +537,7 @@ export const FinancialsPage: React.FC = () => {
               key: 'typ',
               header: 'Pay Basis',
               render: (r) => (
-                <Badge color="blue">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
+                <Badge translate color="blue">{formatEnumLabel(r.salaryBasisLabel || SalaryBasisType[r.salaryBasis])}</Badge>
               ),
             },
             {
@@ -560,14 +560,14 @@ export const FinancialsPage: React.FC = () => {
                   <span className="font-mono text-secondary">
                     {r.effectiveFrom} → {r.effectiveTo || '∞'}
                   </span>
-                  {r.isTemporaryOverride && <Badge color="amber">Temp Override</Badge>}
+                  {r.isTemporaryOverride && <Badge translate color="amber">Temp Override</Badge>}
                 </div>
               ),
             },
             {
               key: 'st',
               header: 'Status',
-              render: (r) => <Badge color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
+              render: (r) => <Badge translate color={r.isActive ? 'green' : 'red'}>{r.isActive ? 'Active' : 'Inactive'}</Badge>,
             },
           ]}
           fields={[
@@ -595,6 +595,7 @@ export const FinancialsPage: React.FC = () => {
               label: 'Salary Basis',
               type: 'select',
               numericSelect: true,
+              translateOptions: true,
               required: true,
               clearable: false,
               defaultValue: SalaryBasisType.Daily_Wage,
