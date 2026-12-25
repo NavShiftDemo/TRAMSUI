@@ -397,8 +397,6 @@ export const TramsBrandAuthShell: React.FC<TramsBrandAuthShellProps> = ({
 
   const contourX = useTransform(smoothX, [-1, 1], [-5, 5]);
   const contourY = useTransform(smoothY, [-1, 1], [-3, 3]);
-  const limeX = useTransform(smoothX, [-1, 1], [-10, 10]);
-  const limeY = useTransform(smoothY, [-1, 1], [-6, 6]);
   const heroX = useTransform(smoothX, [-1, 1], [7, -7]);
   const heroY = useTransform(smoothY, [-1, 1], [4, -4]);
 
@@ -426,7 +424,11 @@ export const TramsBrandAuthShell: React.FC<TramsBrandAuthShellProps> = ({
         'relative flex min-h-dvh w-full flex-col overflow-x-clip bg-canvas text-heading antialiased transition-colors duration-300 selection:bg-accent selection:text-accent-ink',
         allowCardScroll ? 'lg:min-h-dvh lg:overflow-x-hidden' : 'lg:h-dvh lg:overflow-hidden'
       )}
-      style={{ fontFamily: BODY_FONT }}
+      style={{
+        fontFamily: BODY_FONT,
+        backgroundImage:
+          'linear-gradient(135deg, rgb(var(--trams-bg)) 0%, rgb(var(--trams-surface)) 58%, rgb(var(--trams-bg)) 100%)',
+      }}
     >
       {/* ── Original Master Background Scene (Theme-aware ribbon, wedge, contours & neutral-paint cutouts) ── */}
       <motion.div
@@ -492,92 +494,38 @@ export const TramsBrandAuthShell: React.FC<TramsBrandAuthShellProps> = ({
               />
               <stop offset="100%" stopColor="rgb(var(--trams-accent))" stopOpacity="0" />
             </radialGradient>
-            {/* Subtle soft neutral rim highlight behind vehicles on dark themes for crisp silhouette separation */}
-            <radialGradient id="tramsDarkThemeLift" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.14" />
-              <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.05" />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-            </radialGradient>
-            {/* Subtle moving daylight sheen across diagonal ribbon */}
-            <linearGradient id="tramsRibbonSheen" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
-              <stop offset="48%" stopColor="#FFFFFF" stopOpacity={darkMode ? '0.18' : '0.26'} />
-              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-            </linearGradient>
-            {/* Whisper-quiet theme-accent glow & dot texture for the lower-left canvas */}
-            <radialGradient id="tramsLowerLeftGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="rgb(var(--trams-accent))" stopOpacity="0.11" />
-              <stop offset="52%" stopColor="rgb(var(--trams-accent))" stopOpacity="0.04" />
+            {/* Soft studio spotlight radial glow behind vehicle (blends seamlessly into cream-to-white canvas) */}
+            <radialGradient id="tramsSoftSpotlight" cx="50%" cy="50%" r="50%">
+              <stop
+                offset="0%"
+                stopColor="rgb(var(--trams-accent))"
+                stopOpacity={darkMode ? '0.2' : '0.26'}
+              />
+              <stop
+                offset="38%"
+                stopColor="rgb(var(--trams-accent))"
+                stopOpacity={darkMode ? '0.1' : '0.13'}
+              />
+              <stop
+                offset="70%"
+                stopColor="rgb(var(--trams-accent))"
+                stopOpacity={darkMode ? '0.03' : '0.04'}
+              />
               <stop offset="100%" stopColor="rgb(var(--trams-accent))" stopOpacity="0" />
             </radialGradient>
-            <radialGradient id="tramsDotFadeMask" cx="18%" cy="84%" r="36%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
-              <stop offset="60%" stopColor="#FFFFFF" stopOpacity="0.45" />
+            {/* Subtle overhead studio light lift separating dark machinery cleanly from the background */}
+            <radialGradient id="tramsStudioLift" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity={darkMode ? '0.12' : '0.55'} />
+              <stop offset="55%" stopColor="#FFFFFF" stopOpacity={darkMode ? '0.04' : '0.18'} />
               <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
             </radialGradient>
-            <pattern id="tramsDotGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1.2" fill="rgb(var(--trams-accent))" fillOpacity="0.22" />
-            </pattern>
-            <mask id="tramsLowerLeftDotMask">
-              <rect x="0" y="340" width="900" height="601" fill="url(#tramsDotFadeMask)" />
-            </mask>
-            <clipPath id="tramsRibbonClip">
-              <polygon points="690,610 754,500 811,400 879,300 955,220 1009,179 1009,466 915,610" />
-            </clipPath>
           </defs>
 
-          {/* 0. Subtle lower-left atmosphere (soft theme glow + faded dot texture, desktop only) */}
+          {/* 1. Minimal Soft Spotlight Backdrop behind vehicle showcase (no harsh polygon edges) */}
           <g pointerEvents="none">
-            <ellipse cx="240" cy="835" rx="440" ry="265" fill="url(#tramsLowerLeftGlow)" />
-            <rect
-              x="0"
-              y="340"
-              width="900"
-              height="601"
-              fill="url(#tramsDotGrid)"
-              mask="url(#tramsLowerLeftDotMask)"
-            />
+            <ellipse cx="838" cy="595" rx="430" ry="340" fill="url(#tramsSoftSpotlight)" />
+            <ellipse cx="830" cy="545" rx="280" ry="200" fill="url(#tramsStudioLift)" />
           </g>
-
-          {/* 1. Theme-aware diagonal accent ribbon — Mid parallax layer with subtle daylight sheen */}
-          <motion.g
-            style={reduce ? undefined : { x: limeX, y: limeY }}
-            initial={reduce ? { opacity: 1 } : { opacity: 0.9, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduce ? 0.2 : 0.7, ease }}
-          >
-            <motion.polygon
-              points="690,610 754,500 811,400 879,300 955,220 1009,179 1009,466 915,610"
-              fill="rgb(var(--trams-accent))"
-              fillOpacity={darkMode ? 0.88 : 1}
-              animate={reduce ? undefined : { y: [0, -6, 0] }}
-              transition={
-                reduce
-                  ? undefined
-                  : { duration: 10, repeat: Infinity, ease: 'easeInOut' }
-              }
-            />
-            {!reduce && (
-              <g clipPath="url(#tramsRibbonClip)">
-                <motion.rect
-                  x="660"
-                  y="150"
-                  width="120"
-                  height="480"
-                  fill="url(#tramsRibbonSheen)"
-                  style={{ transform: 'skewX(-28deg)' }}
-                  initial={{ x: -160, opacity: 0 }}
-                  animate={{ x: 460, opacity: [0, 0.65, 0] }}
-                  transition={{
-                    duration: 5.5,
-                    repeat: Infinity,
-                    repeatDelay: 4.5,
-                    ease: 'easeInOut',
-                  }}
-                />
-              </g>
-            )}
-          </motion.g>
 
           {/* 2. Foreground Hero Layer: Transparent Neutral-Trim Vehicle Cutouts + Theme-Safe Grounded Shadows */}
           <motion.g
@@ -605,11 +553,6 @@ export const TramsBrandAuthShell: React.FC<TramsBrandAuthShellProps> = ({
               }
               style={{ transformOrigin: '832px 672px' }}
             />
-
-            {/* Soft neutral halo on dark themes so dark slate vehicles keep crisp silhouette contrast */}
-            {darkMode && (
-              <ellipse cx="825" cy="685" rx="260" ry="155" fill="url(#tramsDarkThemeLift)" />
-            )}
 
             {/* Dual-layer grounded shadow (ambient body + tight tire contact) synchronized to active vehicle */}
             <AnimatePresence mode="sync" initial={false}>
